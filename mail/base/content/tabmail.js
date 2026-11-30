@@ -1435,10 +1435,10 @@ ChromeUtils.defineESModuleGetters(this, {
     get currentAboutMessage() {
       switch (this.currentTabInfo.mode.name) {
         case "mail3PaneTab": {
-          const messageBrowser = this.currentAbout3Pane.messageBrowser;
-          return messageBrowser && !messageBrowser.hidden
-            ? messageBrowser.contentWindow
-            : null;
+          return (
+            this.currentAbout3Pane.messagePane?.activeMessageBrowser
+              ?.contentWindow ?? null
+          );
         }
         case "mailMessageTab":
           return this.currentTabInfo.chromeBrowser.contentWindow;

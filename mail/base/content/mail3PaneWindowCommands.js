@@ -311,14 +311,9 @@ function SwitchPaneFocus(event) {
       }
 
       if (paneLayout.messagePaneVisible) {
-        if (messagePane.isWebBrowserVisible()) {
-          panes.push(messagePane.webBrowser);
-        } else if (messagePane.isMessageBrowserVisible()) {
-          panes.push(
-            messagePane.messageBrowser.contentWindow.getMessagePaneBrowser()
-          );
-        } else if (messagePane.isMultiMessageBrowserVisible()) {
-          panes.push(messagePane.multiMessageBrowser);
+        const reader = messagePane.visibleMessagePaneBrowser();
+        if (reader) {
+          panes.push(reader);
         }
       }
 
@@ -343,9 +338,11 @@ function SwitchPaneFocus(event) {
         ) {
           focusedElement = threadTree.table.body;
           adjustment = event.shiftKey ? 0 : -1;
-        } else if (focusedElement == messagePane.messageBrowser) {
-          focusedElement =
-            messagePane.messageBrowser.contentWindow.getMessagePaneBrowser();
+        } else if (
+          focusedElement == messagePane.messageBrowser ||
+          focusedElement == messagePane.conversationView
+        ) {
+          focusedElement = messagePane.visibleMessagePaneBrowser();
         }
       }
       break;

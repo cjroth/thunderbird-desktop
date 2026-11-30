@@ -273,13 +273,13 @@ body.account-central .reader-open-first {
 
   container: mail-reader / size;
 
-  &:has(> #messageBrowser:not([hidden]), > .reader-compose:not([inert])) {
+  &:has(> :is(#messageBrowser, conversation-view):not([hidden]), > .reader-compose:not([inert])) {
     --reader-frame-inset: clamp(6px, 1.25vw, 20px);
     --reader-frame-radius: 12px;
     padding: calc(var(--reader-frame-inset) + 1px);
 
     /* The closed reply entry shares the message sheet. */
-    &:not(:has(> .reader-compose:not([inert])))::before {
+    &:has(> #messageBrowser:not([hidden])):not(:has(> .reader-compose:not([inert])))::before {
       content: "";
       position: absolute;
       z-index: -1;

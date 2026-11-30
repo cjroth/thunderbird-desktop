@@ -679,7 +679,7 @@ show-conversation-view-label =
     .label = Show conversation view
     .accesskey = c
 
-conversation-view-limitations-description = Group related messages into a conversation. New messages may not appear in conversations right away, and some messages may appear more than once.
+conversation-view-limitations-description = Open a thread with its newest message expanded. Select an individual message to open it in the same conversation.
 
 conversation-view-settings-link = Configure Conversation View in Beta Features
 
@@ -687,7 +687,7 @@ conversation-view-callout-description = Group related messages into a conversati
 
 conversation-view-beta-badge = Beta
 
-conversation-view-try-beta-link = Try it in Beta Features
+conversation-view-try-beta-link = Manage in Beta Features
 
 dark-mode-message-appearance = Message appearance
 

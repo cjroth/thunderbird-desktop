@@ -25,3 +25,5 @@ unread-message-count =
       [one] one unread
       *[other] { $count } unread
   }
+
+conversation-collapse-message = Collapse message

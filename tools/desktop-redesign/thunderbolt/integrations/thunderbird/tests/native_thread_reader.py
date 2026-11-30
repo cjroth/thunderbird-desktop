@@ -1,0 +1,204 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""Exercise thread selection, native message bodies and reply targeting in Thunderbird."""
+import argparse
+from pathlib import Path
+
+from native_chat import until
+from native_smoke import execute, launch
+
+
+def run(binary, gecko, *, indexed):
+    with launch(binary, gecko) as request:
+        def chrome(script, *args):
+            return execute(request, """
+                const win = Services.wm.getMostRecentWindow("mail:3pane");
+                const pane = win.document.getElementById("tabmail").currentAbout3Pane;
+                const view = pane.messagePane?.conversationView;
+                const articles = Array.from(view?.shadowRoot?.querySelectorAll("#mainConversation > article") ?? []);
+                const card = pane.document.querySelector(".reader-compose:not([inert])");
+                const editor = card?.querySelector("browser").contentWindow;
+            """ + script, *args)
+
+        chrome(r"""
+            const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
+            Services.prefs.setBoolPref("mailnews.database.global.indexer.enabled", arguments[0]);
+            const server = MailServices.accounts.localFoldersServer;
+            const account = MailServices.accounts.findAccountForServer(server);
+            const identity = MailServices.accounts.createIdentity();
+            identity.email = "reader@example.invalid";
+            identity.fullName = "Reader";
+            account.addIdentity(identity);
+            server.rootFolder.createSubfolder("Thread Reader", null);
+            const folder = server.rootFolder.getChildNamed("Thread Reader").QueryInterface(Ci.nsIMsgLocalMailFolder);
+            server.rootFolder.createSubfolder("Thread Archive", null);
+            const archive = server.rootFolder.getChildNamed("Thread Archive").QueryInterface(Ci.nsIMsgLocalMailFolder);
+            const ids = ["original", "middle", "latest", "archived", "standalone"];
+            for (const [index, id] of ids.entries()) {
+              const parents = id === "standalone" ? [] : ids.slice(0, index);
+              const raw = [
+                "From reader@example.invalid Tue Nov 24 12:00:00 2026",
+                `From: ${id} <${id}@example.invalid>`,
+                "To: reader@example.invalid",
+                `Date: Tue, 24 Nov 2026 ${10 + index}:00:00 +0000`,
+                `Subject: ${parents.length ? "Re: " : ""}${id === "standalone" ? "Independent" : "Thread fixture"}`,
+                `Message-ID: <${id}@example.invalid>`,
+                ...(parents.length ? [
+                  `References: ${parents.map(parent => "<" + parent + "@example.invalid>").join(" ")}`,
+                  `In-Reply-To: <${parents.at(-1)}@example.invalid>`,
+                ] : []),
+                "Content-Type: text/html; charset=UTF-8",
+                "",
+                "<p>" + "Opening paragraph. ".repeat(40) + "</p>",
+                `<p><strong>Closing paragraph from ${id}.</strong></p>`,
+                "",
+              ].join("\r\n");
+              if (id !== "archived") {
+                folder.addMessage(raw);
+              }
+              if (id === "archived" || id === "middle") {
+                archive.addMessage(raw);
+              }
+            }
+            pane.displayFolder(folder.URI);
+        """, indexed)
+        until(lambda: chrome("return pane.gDBView?.rowCount >= 2"), "fixture folder")
+        chrome("""
+            pane.paneLayout.messagePaneVisible = true;
+            pane.gViewWrapper.showThreaded = true;
+            pane.gDBView.doCommand(Ci.nsMsgViewCommandType.collapseAll);
+        """)
+        until(lambda: chrome("return pane.gDBView.rowCount === 2"), "collapsed message list")
+
+        def click_row(name, *, twisty=False, extend=False):
+            chrome("""
+                const index = Array.from({ length: pane.gDBView.rowCount }, (_, i) => i)
+                  .find(i => pane.gDBView.getMsgHdrAt(i).messageId === arguments[0] + "@example.invalid");
+                const row = pane.threadTree.getRowAtIndex(index);
+                const target = arguments[1] ? row.querySelector(".twisty") : row;
+                target.dispatchEvent(new pane.MouseEvent("click", {
+                  bubbles: true, detail: 1, ctrlKey: arguments[2], metaKey: arguments[2],
+                }));
+            """, name, twisty, extend)
+
+        def expect_thread(active):
+            names = ["original", "middle", "latest"]
+            if indexed:
+                names.append("archived")
+            expected = [
+                [name + "@example.invalid", str(name == active).lower()]
+                for name in names
+            ]
+            until(lambda: chrome("""
+                return articles.length === arguments[1] && !view.hidden &&
+                  view.currentMessage?.messageId === arguments[0] + "@example.invalid";
+            """, active, len(expected)), f"expanded {active} message", seconds=12)
+            state = chrome("""
+                return articles.map(row => [row.dataset.messageId, row.querySelector("button").ariaExpanded]);
+            """)
+            assert state == expected, state
+            until(lambda: chrome("""
+                const doc = view.messageBrowser?.contentWindow.getMessagePaneBrowser?.()?.contentDocument;
+                const tail = doc?.querySelector("strong");
+                return tail?.textContent === "Closing paragraph from " + arguments[0] + "." &&
+                  tail.getBoundingClientRect().height > 0 && view.messageBrowser.getBoundingClientRect().height > 0;
+            """, active), f"full HTML body of {active}")
+            assert chrome("""
+                return articles.every(row => row.querySelector("button").getBoundingClientRect().height > 0 &&
+                  (row.querySelector(".message-body").getBoundingClientRect().height > 0) ===
+                    (row.dataset.messageId === arguments[0] + "@example.invalid"));
+            """, active)
+
+        def expect_reply_to(active, *, via_button=False):
+            if via_button:
+                until(lambda: chrome("""
+                    return !!pane.messagePane.querySelector(".reader-reply-launch")?.getBoundingClientRect().width;
+                """), "reader reply button")
+                chrome('pane.messagePane.querySelector(".reader-reply-launch").click()')
+            else:
+                chrome('pane.commandController.doCommand("cmd_reply")')
+            until(lambda: chrome("return editor?.composeEditorReady"), f"inline reply to {active}")
+            assert chrome('return editor.gMsgCompose.compFields.to.includes(arguments[0] + "@example.invalid")', active)
+            assert chrome('return !Services.wm.getMostRecentWindow("msgcompose")')
+            chrome('card.querySelector(".reader-compose-close").click()')
+            until(lambda: chrome("return !card"), "closed composer")
+
+        if indexed:
+            jobs = chrome("""
+                ChromeUtils.importESModule("resource:///modules/gloda/GlodaPublic.sys.mjs");
+                const { GlodaMsgIndexer } = ChromeUtils.importESModule("resource:///modules/gloda/IndexMsg.sys.mjs");
+                const folders = [pane.gFolder, pane.gFolder.parent.getChildNamed("Thread Archive")];
+                return Promise.all(folders.map(folder => new Promise(callback => {
+                  folder.callFilterPlugins(null);
+                  if (!GlodaMsgIndexer.indexFolder(folder, { callback, force: true })) {
+                    callback(false);
+                  }
+                })));
+            """)
+            assert jobs == [True, True], jobs
+            until(lambda: chrome("""
+                const { Gloda } = ChromeUtils.importESModule("resource:///modules/gloda/GlodaPublic.sys.mjs");
+                return [pane.gFolder, pane.gFolder.parent.getChildNamed("Thread Archive")]
+                  .every(folder => Array.from(folder.messages).every(hdr => Gloda.isMessageIndexed(hdr)));
+            """), "all physical message copies indexed")
+            click_row("original")
+            expect_thread("archived")
+            assert chrome('return view.currentMessage.folder.name === "Thread Archive"')
+            expect_reply_to("archived")
+            click_row("original", twisty=True)
+            until(lambda: chrome("return pane.gDBView.rowCount === 4"), "expanded indexed message list")
+            click_row("middle")
+            expect_thread("middle")
+            assert chrome("return view.currentMessage.folder.URI === pane.gFolder.URI")
+            print("Verified indexed cross-folder conversation, deduplication, selected copy, and reply targeting.")
+            return
+
+        click_row("original")
+        expect_thread("latest")
+        expect_reply_to("latest")
+
+        click_row("original", twisty=True)
+        until(lambda: chrome("return pane.gDBView.rowCount === 4"), "expanded message list")
+        click_row("middle")
+        expect_thread("middle")
+        click_row("original")
+        expect_thread("original")
+        click_row("middle")
+        expect_thread("middle")
+        chrome('articles[0].querySelector("button").click()')
+        expect_thread("original")
+        expect_reply_to("original", via_button=True)
+        chrome('articles[0].querySelector("button").click()')
+        assert chrome("""
+            return articles.length === 3 &&
+              articles.every(row => row.querySelector("button").ariaExpanded === "false") &&
+              pane.messagePane.querySelector(".reader-reply-entry").hidden &&
+              !pane.commandController.isCommandEnabled("cmd_reply");
+        """)
+        click_row("standalone")
+        until(lambda: chrome("""
+            return pane.messagePane.isMessageBrowserVisible() &&
+              pane.messagePane.messageBrowser.contentWindow.gMessage?.messageId === "standalone@example.invalid";
+        """), "independent message")
+        click_row("middle", extend=True)
+        until(lambda: chrome("return pane.messagePane.isMultiMessageBrowserVisible()"), "mixed selection summary")
+        click_row("latest")
+        expect_thread("latest")
+
+        click_row("standalone")
+        chrome('Services.prefs.setBoolPref("mail.operate_on_msgs_in_collapsed_threads", false)')
+        click_row("original", twisty=True)
+        until(lambda: chrome("return pane.gDBView.rowCount === 2"), "collapsed thread with per-message actions")
+        click_row("original")
+        expect_thread("latest")
+        print("Verified default thread selection, full HTML bodies, targeted reply, child selection, and mixed selection.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("gecko", type=Path)
+    options = parser.parse_args()
+    for indexed in (False, True):
+        run(options.binary.resolve(), options.gecko.resolve(), indexed=indexed)

@@ -94,7 +94,9 @@ async function ComposeMessage(
       !canEmbed ||
       !identity ||
       !reader?.messagePane ||
-      (hdr && reader.gDBView?.hdrForFirstSelectedMessage !== hdr) ||
+      (hdr &&
+        (reader.messagePane.activeMessageBrowser?.contentWindow.gMessage ??
+          reader.gDBView?.hdrForFirstSelectedMessage) !== hdr) ||
       reader.document.body.classList.contains("account-central") ||
       !Services.prefs.getBoolPref("mail.compose.inReader", true)
     ) {

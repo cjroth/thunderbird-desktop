@@ -27,6 +27,10 @@ const generator = new MessageGenerator();
 let rootFolder, sourceMessageIDs;
 
 add_setup(async function () {
+  // These cases exercise the delete buttons in the single and summary readers.
+  await SpecialPowers.pushPrefEnv({
+    set: [["mail.thread.conversation.enabled", false]],
+  });
   const account = MailServices.accounts.createLocalMailAccount();
   account.addIdentity(MailServices.accounts.createIdentity());
   rootFolder = account.incomingServer.rootFolder.QueryInterface(

@@ -29,7 +29,10 @@ const customizeData = {
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [["ui.prefersReducedMotion", 1]],
+    set: [
+      ["mail.thread.conversation.enabled", false],
+      ["ui.prefersReducedMotion", 1],
+    ],
   });
   const generator = new MessageGenerator();
 

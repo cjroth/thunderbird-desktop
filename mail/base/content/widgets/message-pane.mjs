@@ -90,13 +90,23 @@ class MessagePane extends HTMLElement {
     return this.messageBrowser && !this.messageBrowser.hidden;
   }
 
+  /** The native reader for the single message or expanded conversation card. */
+  get activeMessageBrowser() {
+    if (this.conversationView && !this.conversationView.hidden) {
+      return this.conversationView.messageBrowser;
+    }
+    return this.isMessageBrowserVisible() ? this.messageBrowser : null;
+  }
+
   /**
    * The findbar element for the message browser.
    *
    * @type {?MozFindbar}
    */
   get messageFindbar() {
-    return this.messageBrowser?.contentDocument.querySelector("#findToolbar");
+    return this.activeMessageBrowser?.contentDocument?.querySelector(
+      "#findToolbar"
+    );
   }
 
   /**
@@ -151,6 +161,9 @@ class MessagePane extends HTMLElement {
           (card.dataset.uri === uri && card.hasAttribute("data-current"))
       );
     }
+    if (target) {
+      this.conversationView?.keepCurrentMessage();
+    }
     for (const card of cards) {
       card.inert = card !== target;
       if (card === target) {
@@ -185,6 +198,7 @@ class MessagePane extends HTMLElement {
   }
 
   openComposer(params) {
+    this.conversationView?.keepCurrentMessage();
     const uri = params.originalMsgURI || "";
     // A sender-only reply and a reply-all can have very different recipients.
     // Each mode/format keeps its own draft and editing history.
@@ -309,10 +323,14 @@ class MessagePane extends HTMLElement {
         ShortcutUtils.prettifyShortcut(key);
     }
     entry.querySelector("button").addEventListener("click", event => {
-      window.commandController.doCommand("cmd_reply", event);
+      this.activeMessageBrowser?.contentWindow.commandController.doCommand(
+        "cmd_reply",
+        event
+      );
     });
-    this.messageBrowser.addEventListener("MsgLoaded", () => {
-      const message = this.messageBrowser.contentWindow.gMessage;
+    const updateReplyEntry = () => {
+      const reader = this.activeMessageBrowser?.contentWindow;
+      const message = reader?.gMessage;
       const excluded =
         Ci.nsMsgFolderFlags.Drafts |
         Ci.nsMsgFolderFlags.Templates |
@@ -321,7 +339,7 @@ class MessagePane extends HTMLElement {
         !message ||
         message.folder?.isSpecialFolder(excluded, true) ||
         ["rss", "nntp"].includes(message.folder?.server.type) ||
-        !window.commandController.isCommandEnabled("cmd_reply");
+        !reader.commandController.isCommandEnabled("cmd_reply");
       if (entry.hidden) {
         return;
       }
@@ -340,6 +358,16 @@ class MessagePane extends HTMLElement {
       } else {
         document.l10n.setAttributes(label, "reader-write-reply");
       }
+    };
+    this.messageBrowser.addEventListener("MsgLoaded", updateReplyEntry);
+    this.addEventListener("conversation-message-changed", event => {
+      const header = event.detail;
+      entry.hidden = true;
+      this.#showComposer(header ? header.folder.getUriForMsg(header) : null);
+      this.conversationView.messageBrowser?.addEventListener(
+        "MsgLoaded",
+        updateReplyEntry
+      );
     });
   }
 
@@ -488,8 +516,7 @@ class MessagePane extends HTMLElement {
   #clearMessage() {
     this.querySelector(".reader-reply-entry").hidden = true;
     this.#showComposer(null);
-    if (this.conversationView) {
-      this.conversationView.hidden = true;
+    if (this.conversationView && !this.conversationView.hidden) {
       this.conversationView.clear();
     }
 
@@ -535,11 +562,41 @@ class MessagePane extends HTMLElement {
   }
 
   /**
+   * Display one folder thread, keeping its native reader and editor together.
+   *
+   * @param {nsIMsgDBHdr[]} headers - Members of the thread in the current view.
+   * @param {?nsIMsgDBHdr} selected - Explicitly selected row, or null for newest.
+   */
+  displayConversation(headers, selected) {
+    this.#requestSelectedCountUpdate();
+    if (this.#isCollapsed()) {
+      return;
+    }
+
+    if (!this.conversationView || this.conversationView.hidden) {
+      this.#hideCurrentFindBar();
+      this.clearWebPage();
+      this.#clearMessage();
+      this.#clearMessages();
+    }
+    if (!this.conversationView) {
+      ChromeUtils.importESModule(
+        "chrome://messenger/content/conversation-view.mjs",
+        {
+          global: "current",
+        }
+      );
+      this.conversationView = document.createElement("conversation-view");
+      this.querySelector(".reader-reply-entry").before(this.conversationView);
+    }
+    this.conversationView.show(headers, selected);
+  }
+
+  /**
    * Ensure the multi-message browser is not displaying messages.
    */
   #clearMessages() {
-    if (this.conversationView) {
-      this.conversationView.hidden = true;
+    if (this.conversationView && !this.conversationView.hidden) {
       this.conversationView.clear();
     }
 
@@ -579,25 +636,6 @@ class MessagePane extends HTMLElement {
 
     this.clearWebPage();
     this.#clearMessage();
-
-    // Show the new conversation view UI if the user requests it and if
-    // gDBView.selection.count is 1, which means that a thread has been
-    // selected and not multiple single messages.
-    if (this.isConversationView && gDBView?.selection.count == 1) {
-      this.conversationView = document.querySelector("conversation-view");
-      // Set up the conversation view element if we don't have one.
-      if (!this.conversationView) {
-        ChromeUtils.importESModule(
-          "chrome://messenger/content/conversation-view.mjs",
-          { global: "current" }
-        );
-        this.conversationView = document.createElement("conversation-view");
-        this.append(this.conversationView);
-      }
-      this.conversationView.show(gDBView.hdrForFirstSelectedMessage);
-      // TODO: Trigger findbar search continuation if needed.
-      return;
-    }
 
     const getThreadId = message =>
       gDBView.getThreadContainingMsgHdr(message).getRootHdr().messageKey;
@@ -668,11 +706,14 @@ class MessagePane extends HTMLElement {
       return this.webBrowser;
     }
 
-    if (this.isMessageBrowserVisible()) {
+    if (this.activeMessageBrowser) {
       // If the message browser is the one visible, actually return the
       // element showing the message's content, since that's the one zoom
       // commands should apply to.
-      return this.messageBrowser.contentWindow.getMessagePaneBrowser();
+      return (
+        this.activeMessageBrowser.contentWindow.getMessagePaneBrowser?.() ??
+        null
+      );
     }
 
     if (this.isMultiMessageBrowserVisible()) {
@@ -691,7 +732,7 @@ class MessagePane extends HTMLElement {
   browserPaneVisible() {
     return (
       this.isWebBrowserVisible() ||
-      this.isMessageBrowserVisible() ||
+      !!this.activeMessageBrowser ||
       this.isMultiMessageBrowserVisible()
     );
   }
@@ -703,7 +744,9 @@ class MessagePane extends HTMLElement {
    * @param {string} command - The XUL command that needs to be triggered.
    */
   doMessageBrowserCommand(command) {
-    this.messageBrowser?.contentWindow.commandController.doCommand(command);
+    this.activeMessageBrowser?.contentWindow.commandController?.doCommand(
+      command
+    );
   }
 
   /**
@@ -714,7 +757,7 @@ class MessagePane extends HTMLElement {
    * @returns {boolean}
    */
   isMessageBrowserCommandEnabled(command) {
-    return this.messageBrowser?.contentWindow.commandController.isCommandEnabled(
+    return this.activeMessageBrowser?.contentWindow.commandController?.isCommandEnabled(
       command
     );
   }
@@ -723,8 +766,7 @@ class MessagePane extends HTMLElement {
    * Helper method to dispatch the cmd_find to the currently visible findbar.
    */
   onFindCommand() {
-    // TODO: Handle find command in conversation view.
-    if (this.isMessageBrowserVisible()) {
+    if (this.activeMessageBrowser) {
       this.doMessageBrowserCommand("cmd_find");
       return;
     }
@@ -744,7 +786,7 @@ class MessagePane extends HTMLElement {
    * findbar.
    */
   onFindAgainCommand() {
-    if (this.isMessageBrowserVisible()) {
+    if (this.activeMessageBrowser) {
       this.doMessageBrowserCommand("cmd_findAgain");
       return;
     }
@@ -764,7 +806,7 @@ class MessagePane extends HTMLElement {
    * findbar.
    */
   onFindPreviousCommand() {
-    if (this.isMessageBrowserVisible()) {
+    if (this.activeMessageBrowser) {
       this.doMessageBrowserCommand("cmd_findPrevious");
       return;
     }

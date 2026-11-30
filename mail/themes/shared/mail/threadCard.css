@@ -449,10 +449,15 @@
         }
 
         & .tree-button-more {
-          --button-padding: 0;
+          --icon-size: 18px;
+          --card-menu-size: clamp(24px, calc(var(--list-item-min-height) + 2px), 32px);
+          inline-size: var(--card-menu-size);
+          block-size: var(--card-menu-size);
+          border-radius: 50%;
+          flex: none;
           color: inherit;
-          opacity: 0.5;
           background-image: var(--icon-kebab);
+          background-position: center;
           -moz-context-properties: fill, stroke;
           fill: currentColor;
           stroke: currentColor;

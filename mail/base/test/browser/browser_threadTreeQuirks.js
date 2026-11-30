@@ -25,6 +25,10 @@ let rootFolder,
   sourceMessageIDs;
 
 add_setup(async function () {
+  // Exercise switches between the single-message and summary browsers.
+  await SpecialPowers.pushPrefEnv({
+    set: [["mail.thread.conversation.enabled", false]],
+  });
   const generator = new MessageGenerator();
 
   const account = MailServices.accounts.createLocalMailAccount();

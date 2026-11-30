@@ -111,8 +111,8 @@ var commandController = {
   _clearReadTimer() {
     if (window.ClearPendingReadTimer) {
       window.ClearPendingReadTimer();
-    } else if (window.messageBrowser) {
-      window.messageBrowser.contentWindow.ClearPendingReadTimer();
+    } else {
+      window.messagePane?.activeMessageBrowser?.contentWindow.ClearPendingReadTimer?.();
     }
   },
 
@@ -544,10 +544,14 @@ var commandController = {
       let scrollSource;
       let messageScroller;
       if (window.messageBrowser) {
-        messagePaneBrowser =
-          window.messageBrowser.contentWindow.getMessagePaneBrowser();
+        const reader =
+          window.messagePane.activeMessageBrowser ?? window.messageBrowser;
+        messagePaneBrowser = reader.contentWindow.getMessagePaneBrowser?.();
       } else {
         messagePaneBrowser = window.getMessagePaneBrowser();
+      }
+      if (!messagePaneBrowser) {
+        return;
       }
 
       scrollSource = messageScroller = messagePaneBrowser.contentWindow;
@@ -590,8 +594,30 @@ var commandController = {
       command in this._callbackCommands
     );
   },
+  /**
+   * A reply belongs to the open message in the thread reader. A context menu
+   * opened on a different list row uses its own selection instead.
+   */
+  _replyConversation(command) {
+    if (
+      !command.startsWith("cmd_reply") ||
+      mailContextMenu.selectionIsOverridden
+    ) {
+      return null;
+    }
+    const conversation = window.messagePane?.conversationView;
+    return conversation && !conversation.hidden ? conversation : null;
+  },
+
   // eslint-disable-next-line complexity
   isCommandEnabled(command) {
+    const conversation = this._replyConversation(command);
+    if (conversation) {
+      return !!conversation.messageBrowser?.contentWindow.commandController?.isCommandEnabled(
+        command
+      );
+    }
+
     const type = typeof this._isCallbackEnabled[command];
     if (type == "function") {
       return this._isCallbackEnabled[command]();
@@ -843,6 +869,14 @@ var commandController = {
     return false;
   },
   doCommand(command, ...args) {
+    const conversation = this._replyConversation(command);
+    if (conversation) {
+      conversation.messageBrowser?.contentWindow.commandController?.doCommand(
+        command,
+        ...args
+      );
+      return;
+    }
     if (!this.isCommandEnabled(command)) {
       return;
     }

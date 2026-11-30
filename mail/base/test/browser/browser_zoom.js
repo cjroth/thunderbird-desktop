@@ -53,6 +53,9 @@ add_setup(async function () {
  * when viewing a thread.
  */
 add_task(async function testMultiMessageZoom() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["mail.thread.conversation.enabled", false]],
+  });
   // Threads need to be collapsed, otherwise the multi-message view
   // won't be shown.
   const row = threadTree.getRowAtIndex(0);

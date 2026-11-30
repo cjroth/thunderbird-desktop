@@ -26,7 +26,10 @@ let folderA,
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [["mailnews.mark_message_read.auto", false]],
+    set: [
+      ["mail.thread.conversation.enabled", false],
+      ["mailnews.mark_message_read.auto", false],
+    ],
   });
 
   const generator = new MessageGenerator();

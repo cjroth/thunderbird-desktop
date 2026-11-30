@@ -1602,8 +1602,8 @@ pref("mail.community_features.enabled", true);
 pref("mail.experimental_features_settings.enabled", true);
 
 #ifdef NIGHTLY_BUILD
-// Enable the new experimental conversation view based on Gloda.
-pref("mail.thread.conversation.enabled", false);
+// Open a threaded list row in the conversation reader.
+pref("mail.thread.conversation.enabled", true);
 #endif
 
 // Enable the conversion to dark mode for all messages when using a dark theme.

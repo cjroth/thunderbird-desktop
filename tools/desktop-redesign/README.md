@@ -41,4 +41,5 @@ binary="/path/to/new/Thunderbird.app/Contents/MacOS/thunderbird"
 tests=tools/desktop-redesign/thunderbolt/integrations/thunderbird/tests
 python3 "$tests/native_distribution.py" --binary "$binary" --gecko /path/to/gecko
 python3 "$tests/native_reader_compose.py" "$binary" /path/to/gecko
+python3 "$tests/native_thread_reader.py" "$binary" /path/to/gecko
 ```

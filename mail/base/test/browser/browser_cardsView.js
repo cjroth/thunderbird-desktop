@@ -367,7 +367,10 @@ add_task(async function testMessageMenuButton() {
   await clickThreadRow(row2, { shiftKey: true });
   Assert.ok(row1.classList.contains("selected"), "Row 1 should be selected");
   Assert.ok(row2.classList.contains("selected"), "Row 2 should be selected");
-  EventUtils.synthesizeMouseAtCenter(menuButton, {}, about3Pane);
+  const { width, height } = menuButton.getBoundingClientRect();
+  Assert.greaterOrEqual(width, 24, "The card menu has a padded hit target");
+  Assert.equal(width, height, "The card menu has a circular footprint");
+  EventUtils.synthesizeMouse(menuButton, 3, height / 2, {}, about3Pane);
   await BrowserTestUtils.waitForPopupEvent(menuContext, "shown");
   Assert.ok(
     BrowserTestUtils.isVisible(menuContext),

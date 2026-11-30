@@ -39,6 +39,7 @@ INCLUDES = {
     "mail/components/unifiedtoolbar/content/unifiedToolbarTemplates.inc.xhtml": MESSENGER,
     "mail/base/content/msgHdrView.inc.xhtml": "chrome/messenger/content/messenger/aboutMessage.xhtml",
     "mail/components/preferences/appearance.inc.xhtml": "chrome/messenger/content/messenger/preferences/preferences.xhtml",
+    "mail/base/content/templates/conversationViewTemplate.inc.xhtml": "chrome/messenger/content/messenger/about3Pane.xhtml",
     "mail/base/content/templates/messagePaneTemplate.inc.xhtml": "chrome/messenger/content/messenger/about3Pane.xhtml",
 }
 

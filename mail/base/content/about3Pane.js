@@ -4994,6 +4994,30 @@ var threadPane = {
       threadTree.currentIndex = savedIndex;
     }
 
+    // A collapsed row can represent multiple selected messages. An explicitly
+    // selected child belongs to the same thread but opens its own message.
+    const index = threadTree.selectedIndex;
+    if (
+      messagePane.isConversationView &&
+      gViewWrapper?.showThreaded &&
+      gDBView?.selection?.count == 1 &&
+      index >= 0 &&
+      !(gDBView.getFlagsAt(index) & MSG_VIEW_FLAG_DUMMY)
+    ) {
+      const thread = gDBView.getThreadContainingIndex(index);
+      if (thread?.numChildren > 1) {
+        const headers = Array.from({ length: thread.numChildren }, (_, i) =>
+          thread.getChildHdrAt(i)
+        );
+        const selected = gViewWrapper.isCollapsedThreadAtIndex(index)
+          ? null
+          : gDBView.getMsgHdrAt(index);
+        messagePane.displayConversation(headers, selected);
+        updateZoomCommands();
+        return;
+      }
+    }
+
     switch (numSelected) {
       case 0:
         messagePane.displayMessage();
@@ -7282,8 +7306,6 @@ for (const command of [
   commandController.registerCallback(
     command,
     () => messagePane.doMessageBrowserCommand(command),
-    () =>
-      messagePane.isMessageBrowserVisible() &&
-      messagePane.isMessageBrowserCommandEnabled(command)
+    () => messagePane.isMessageBrowserCommandEnabled(command)
   );
 }

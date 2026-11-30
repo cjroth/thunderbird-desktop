@@ -139,9 +139,9 @@ var mailTabType = {
               return null;
             }
 
-            const { messageBrowser, webBrowser } =
-              tab.chromeBrowser.contentWindow;
-            if (messageBrowser && !messageBrowser.hidden) {
+            const { messagePane, webBrowser } = tab.chromeBrowser.contentWindow;
+            const messageBrowser = messagePane?.activeMessageBrowser;
+            if (messageBrowser) {
               return messageBrowser.contentDocument.getElementById(
                 "messagepane"
               );

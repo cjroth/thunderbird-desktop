@@ -180,6 +180,9 @@ add_task(async function testFindAsYouTypeInFreshBrowser() {
  * messageBrowser (in order).
  */
 add_task(async function testMessagePaneFindToolbars() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["mail.thread.conversation.enabled", false]],
+  });
   const messageBrowser = about3Pane.messageBrowser;
   const multiMessageBrowser = about3Pane.multiMessageBrowser;
 
