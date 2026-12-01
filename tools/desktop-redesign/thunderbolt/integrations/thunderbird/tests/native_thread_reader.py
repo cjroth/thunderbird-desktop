@@ -168,6 +168,14 @@ def run(binary, gecko, *, indexed):
             """), "all physical message copies indexed")
             click_row("original")
             expect_thread("archived")
+            chrome("pane.threadTree.focus()")
+            until(lambda: chrome("""
+                const cell = pane.threadTree.querySelector(".card-layout.current .card-container");
+                const style = pane.getComputedStyle(cell);
+                return pane.threadTree.matches(":focus-within") &&
+                  style.borderTopColor !== "rgba(0, 0, 0, 0)" &&
+                  style.borderTopColor === style.borderBottomColor;
+            """), "focused thread has an uninterrupted selection border")
             assert chrome('return view.currentMessage.folder.name === "Thread Archive"')
             expect_reply_to("archived")
             chrome("""

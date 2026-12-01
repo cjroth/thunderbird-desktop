@@ -772,6 +772,10 @@
       border-block-end-color: var(--desk-line);
     }
 
+    &:focus-within .card-layout.current td .card-container {
+      border-block-end-color: var(--tree-card-border);
+    }
+
     & .card-layout td .card-container .date {
       color: var(--desk-muted);
       opacity: 1;
