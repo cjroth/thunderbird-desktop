@@ -267,10 +267,35 @@ var gSpellCheckingEnabled;
 
 var kComposeAttachDirPrefName = "mail.compose.attach.dir";
 
+// Draft MIME decoding delivers its complete compose parameters to a chrome
+// window. Hand requested reader drafts back before initializing a second editor.
+let transferredToReader = false;
 window.addEventListener("unload", () => {
-  ComposeUnload();
+  if (!transferredToReader) {
+    ComposeUnload();
+  }
 });
 window.addEventListener("load", () => {
+  const params = window.arguments?.[0];
+  if (
+    window === window.top &&
+    params instanceof Ci.nsIMsgComposeParams &&
+    params.type === Ci.nsIMsgCompType.Draft
+  ) {
+    for (const win of Services.wm.getEnumerator("mail:3pane")) {
+      const tabs = win.document.getElementById("tabmail")?.tabInfo ?? [];
+      for (const tab of tabs) {
+        if (
+          tab.mode.name === "mail3PaneTab" &&
+          tab.chromeBrowser.contentWindow.messagePane?.takeDecodedDraft(params)
+        ) {
+          transferredToReader = true;
+          window.close();
+          return;
+        }
+      }
+    }
+  }
   ComposeLoad();
   lazy.ComposeShortcuts.setup();
 });

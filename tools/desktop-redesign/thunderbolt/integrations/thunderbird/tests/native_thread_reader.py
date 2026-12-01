@@ -126,6 +126,21 @@ def run(binary, gecko, *, indexed):
 
         if indexed:
             chrome('pane.document.getElementById("threadPaneCompactView").doCommand()')
+            def check_compact_rows():
+                assert chrome("""
+                    const rows = pane.threadTree.querySelectorAll("tr.card-layout");
+                    return rows.length >= 2 && Array.from(rows).every(row => {
+                      const bounds = row.getBoundingClientRect();
+                      const rect = selector => row.querySelector(selector).getBoundingClientRect();
+                      const sender = rect(".sender"), subject = rect(".subject");
+                      return !rect(".twisty").height && sender.width && subject.width &&
+                        [sender, subject].every(item => item.top >= bounds.top - 1 &&
+                          item.bottom <= bounds.bottom + 1) &&
+                        Math.abs((sender.top + sender.bottom) - (subject.top + subject.bottom)) < 4;
+                    });
+                """), "compact rows must fit sender and subject on one line"
+
+            check_compact_rows()
             jobs = chrome("""
                 ChromeUtils.importESModule("resource:///modules/gloda/GlodaPublic.sys.mjs");
                 const { GlodaMsgIndexer } = ChromeUtils.importESModule("resource:///modules/gloda/IndexMsg.sys.mjs");
@@ -152,6 +167,7 @@ def run(binary, gecko, *, indexed):
                 row.dispatchEvent(new pane.KeyboardEvent("keydown", {key: "ArrowRight", bubbles: true}));
             """)
             until(lambda: chrome("return pane.gDBView.rowCount === 4"), "keyboard-expanded compact thread")
+            check_compact_rows()
             click_row("middle")
             expect_thread("middle")
             assert chrome("return view.currentMessage.folder.URI === pane.gFolder.URI")

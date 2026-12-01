@@ -11,6 +11,9 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
 const { MailE10SUtils } = ChromeUtils.importESModule(
   "resource:///modules/MailE10SUtils.sys.mjs"
 );
+const { MailUtils } = ChromeUtils.importESModule(
+  "resource:///modules/MailUtils.sys.mjs"
+);
 const { MailServices } = ChromeUtils.importESModule(
   "resource:///modules/MailServices.sys.mjs"
 );
@@ -197,7 +200,86 @@ class MessagePane extends HTMLElement {
     );
   }
 
-  openComposer(params) {
+  #pendingDrafts = new Map();
+
+  /** Find the newest saved reply, preferring the selected message's parent link. */
+  #findSavedReply(params) {
+    const folder = MailUtils.getExistingFolder(params.identity.draftsFolderURI);
+    if (!folder || !folder.getTotalMessages(false)) {
+      return null;
+    }
+    const parent = params.origMsgHdr;
+    const ids = new Set([parent.messageId]);
+    for (let i = 0; i < parent.numReferences; i++) {
+      ids.add(parent.getStringReference(i));
+    }
+    if (!this.conversationView?.hidden) {
+      for (const hdr of this.conversationView?.messages ?? []) {
+        ids.add(hdr.messageId);
+      }
+    }
+    ids.delete("");
+    let best = null;
+    let bestRank = 0;
+    for (const draft of folder.messages) {
+      const disposition = draft.getStringProperty("queuedDisposition");
+      const identity = draft.getStringProperty("X-Identity-Key");
+      if (
+        (disposition && disposition !== "replied") ||
+        (identity
+          ? identity !== params.identity.key
+          : !MailServices.headerParser
+              .parseEncodedHeader(draft.author)
+              .some(
+                address =>
+                  address.email.toLowerCase() ===
+                  params.identity.email.toLowerCase()
+              ))
+      ) {
+        continue;
+      }
+      const count = draft.numReferences;
+      const last = count && draft.getStringReference(count - 1);
+      let rank = 0;
+      if (
+        draft.getStringProperty("origURIs") === params.originalMsgURI ||
+        (last && last === parent.messageId)
+      ) {
+        rank = 2;
+      } else {
+        for (let i = 0; i < count; i++) {
+          if (ids.has(draft.getStringReference(i))) {
+            rank = 1;
+            break;
+          }
+        }
+      }
+      if (
+        rank &&
+        (rank > bestRank || (rank === bestRank && draft.date > best.date))
+      ) {
+        best = draft;
+        bestRank = rank;
+      }
+    }
+    return best;
+  }
+
+  /** Accept native MIME-decoded fields only for a draft requested by this pane. */
+  takeDecodedDraft(params) {
+    const request = this.#pendingDrafts.get(params.originalMsgURI);
+    if (!request) {
+      return false;
+    }
+    this.#pendingDrafts.delete(params.originalMsgURI);
+    if (this.activeMessageBrowser?.contentWindow.gMessage !== request.origMsgHdr) {
+      return false;
+    }
+    this.openComposer(request, params);
+    return true;
+  }
+
+  openComposer(params, decodedDraft = null) {
     this.conversationView?.keepCurrentMessage();
     const uri = params.originalMsgURI || "";
     // A sender-only reply and a reply-all can have very different recipients.
@@ -214,6 +296,60 @@ class MessagePane extends HTMLElement {
     if (existing) {
       existing.querySelector("browser").focus();
       return;
+    }
+
+    if (
+      !decodedDraft &&
+      params.origMsgHdr &&
+      params.type !== Ci.nsIMsgCompType.ForwardAsAttachment
+    ) {
+      const draft = this.#findSavedReply(params);
+      if (draft) {
+        const draftURI = draft.folder.getUriForMsg(draft);
+        const live = Array.from(this.querySelectorAll(".reader-compose")).find(
+          item =>
+            item.querySelector("browser").contentWindow.gMsgCompose?.compFields
+              .draftId === draftURI
+        );
+        if (live) {
+          live.dataset.uri = uri;
+          live.toggleAttribute("data-current", true);
+          this.#showComposer(uri, live);
+          live.querySelector("browser").focus();
+          return;
+        }
+        for (const win of Services.wm.getEnumerator("msgcompose")) {
+          if (win.gMsgCompose?.compFields.draftId === draftURI) {
+            win.focus();
+            return;
+          }
+        }
+        if (!this.#pendingDrafts.has(draftURI)) {
+          this.#pendingDrafts.set(draftURI, params);
+          // An offline IMAP fetch can fail without delivering compose parameters.
+          window.setTimeout(() => {
+            if (this.#pendingDrafts.get(draftURI) === params) {
+              this.#pendingDrafts.delete(draftURI);
+            }
+          }, 30000);
+          try {
+            MailServices.compose.OpenComposeWindow(
+              null,
+              draft,
+              draftURI,
+              Ci.nsIMsgCompType.Draft,
+              Ci.nsIMsgCompFormat.Default,
+              params.identity,
+              null,
+              true
+            );
+          } catch (error) {
+            this.#pendingDrafts.delete(draftURI);
+            throw error;
+          }
+        }
+        return;
+      }
     }
 
     const card = document.createElement("section");
@@ -263,7 +399,7 @@ class MessagePane extends HTMLElement {
       }
       frame.removeEventListener("DOMDocElementInserted", initialize, true);
       const editor = frame.contentWindow;
-      editor.arguments = [params];
+      editor.arguments = [decodedDraft ?? params];
       editor.document.documentElement.setAttribute("data-reader-compose", kind);
       editor.addEventListener("reader-compose-finished", event => {
         if (event.target === editor) {

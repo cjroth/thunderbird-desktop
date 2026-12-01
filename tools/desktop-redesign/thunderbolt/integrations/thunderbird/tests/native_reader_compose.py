@@ -1,5 +1,6 @@
 """Exercise the packaged Thunderbird reader composer with local fixture mail."""
 import argparse
+import tempfile
 from email import policy
 from email.parser import BytesParser
 from pathlib import Path
@@ -9,7 +10,12 @@ from native_smoke import execute, launch
 
 
 def run(binary, gecko, *, plain_text=False):
-    with launch(binary, gecko) as request:
+    with tempfile.TemporaryDirectory(prefix="tb-reader-draft-") as tmp:
+        check_compose(binary, gecko, Path(tmp), plain_text)
+
+
+def check_compose(binary, gecko, profile, plain_text):
+    with launch(binary, gecko, fixture_profile=profile) as request:
         fixture = execute(request, Path(__file__).with_name("native-fixture.js").read_text())
 
         def chrome(script, *args):
@@ -182,12 +188,37 @@ def run(binary, gecko, *, plain_text=False):
         chrome('card.querySelector(".reader-compose-close").click()')
         until(lambda: chrome("return !card"), "closed new message")
         chrome('pane.messagePane.messageBrowser.contentDocument.getElementById("hdrReplyButton").doCommand()')
-        wait_for_editor("new reply after closing earlier editors")
+        wait_for_editor("saved reply after closing earlier editors")
+        assert chrome('return editor.GetCurrentEditor().document.body.textContent.includes("Reader draft fixture")')
+        assert chrome('return editor.gComposeType === Ci.nsIMsgCompType.Draft && !!editor.gMsgCompose.compFields.draftId')
+        assert chrome('return !Services.wm.getMostRecentWindow("msgcompose")')
         assert chrome('return editor.gMsgCompose.compFields.to.includes("fixture@example.invalid")')
         chrome('card.querySelector(".reader-compose-close").click(); Services.prefs.setBoolPref("mail.compose.inReader", false)')
         chrome('pane.commandController.doCommand("cmd_reply")')
         until(lambda: chrome('return !!Services.wm.getMostRecentWindow("msgcompose") && !card'), "window preference")
-        print("Verified inline reply, threaded draft, navigation, new message, and separate-window preference.")
+        chrome('Services.wm.getMostRecentWindow("msgcompose").close(); Services.prefs.setBoolPref("mail.compose.inReader", true)')
+
+    with launch(binary, gecko, fixture_profile=profile) as request:
+        chrome(r"""
+            const { MailUtils } = ChromeUtils.importESModule("resource:///modules/MailUtils.sys.mjs");
+            const folder = MailUtils.getExistingFolder(arguments[0]).QueryInterface(Ci.nsIMsgLocalMailFolder);
+            const hdr = folder.addMessage([
+              "From fixture@example.invalid Tue Nov 24 13:00:00 2026",
+              "From: Fixture <fixture@example.invalid>", "To: user@example.invalid",
+              "Subject: Re: Thunderbolt MCP sample", "Message-ID: <later@example.invalid>",
+              "References: <thunderbolt-test@example.invalid>",
+              "Date: Tue, 24 Nov 2026 13:00:00 +0000", "", "Later message", "",
+            ].join("\r\n"));
+            pane.displayFolder(folder.URI);
+            pane.selectMessage(hdr);
+        """, fixture["folderURI"])
+        until(lambda: chrome('return pane.messagePane.activeMessageBrowser?.contentWindow.gMessage?.messageId === "later@example.invalid"'), "other message in saved conversation")
+        chrome('pane.commandController.doCommand("cmd_reply")')
+        wait_for_editor("saved draft after process restart")
+        assert chrome('return editor.GetCurrentEditor().document.body.textContent.includes("Reader draft fixture")')
+        assert chrome('return editor.gComposeType === Ci.nsIMsgCompType.Draft')
+        chrome('card.querySelector(".reader-compose-close").click()')
+        print("Verified inline compose and saved reply recovery from another message after restart.")
 
 
 if __name__ == "__main__":

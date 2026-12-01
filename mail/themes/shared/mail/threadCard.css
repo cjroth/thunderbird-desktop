@@ -835,7 +835,9 @@
 
   & .thread-card-row > :not(.sender),
   & .thread-card-dynamic-row > :not(.thread-card-subject-container) {
-    display: none;
+    /* Card states reveal actions and reply counts with more specific rules.
+       Compact always reserves its single row for the sender and subject. */
+    display: none !important;
   }
 
   & .sender {
