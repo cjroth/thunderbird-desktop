@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Check remote image presentation and per-message permission in a disposable mail profile."""
+"""Check image presentation and the privacy menu’s message, sender and site permissions."""
 import argparse
 from base64 import b64decode
 from email.message import EmailMessage
@@ -15,7 +15,8 @@ from native_chat import until
 from native_smoke import execute, launch
 
 
-def exercise(request, url, hits):
+def exercise(request, url, hits, action):
+    other_url = url.replace("127.0.0.1", "localhost")
     message = EmailMessage(policy=SMTP)
     message["From"] = "Fixture <sender@example.invalid>"
     message["To"] = "reader@example.invalid"
@@ -25,7 +26,7 @@ def exercise(request, url, hits):
         <p>Image fixtures</p>
         <img id="decorative" src="{url}/decorative" alt="" width="32" height="32">
         <img id="unlabelled" src="{url}/unlabelled" width="16" height="16">
-        <img id="labelled" src="{url}/labelled" alt="Chart summary" width="120" height="32">
+        <img id="labelled" src="{other_url}/labelled" alt="Chart summary" width="120" height="32">
         <img id="embedded" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Embedded">
     """, subtype="html")
 
@@ -37,6 +38,8 @@ def exercise(request, url, hits):
             const body = reader.getMessagePaneBrowser?.().contentDocument;
             const notice = reader.gMessageNotificationBar?.msgNotificationBar.getNotificationWithValue("remoteContent");
             const popup = reader.document.getElementById("remoteContentOptions");
+            const sites = reader.document.getElementById("remoteContentSites");
+            const sitePopup = reader.document.getElementById("remoteContentSiteOptions");
         """ + script, *args)
 
     chrome("""
@@ -76,17 +79,61 @@ def exercise(request, url, hits):
     assert not hits, hits
     chrome("reader.ReloadMessage()")
     until(lambda: chrome("return !!notice?.buttonContainer.firstElementChild"), "notice on reloading a blocked message")
-    chrome("notice.buttonContainer.firstElementChild.click()")
-    until(lambda: chrome("return popup.state === 'open'"), "privacy options menu")
-    assert not hits, hits
-    chrome("popup.activateItem(reader.document.getElementById('remoteContentOptionAllowForMsg'))")
+    def open_options():
+        chrome("notice.buttonContainer.firstElementChild.click()")
+        until(lambda: chrome("return popup.state === 'open'"), "privacy options menu")
+
+    def open_sites():
+        chrome("sites.openMenu(true)")
+        until(lambda: chrome("return sitePopup.state === 'open'"), "site submenu")
+        return chrome("return [...sitePopup.querySelectorAll('.allow-remote-uri')].map(item => item.value)")
+
+    def permissions():
+        return chrome("""
+            return arguments[0].map(origin => {
+                const principal = Services.scriptSecurityManager.createContentPrincipal(Services.io.newURI(origin), {});
+                return Services.perms.testPermissionFromPrincipal(principal, "image") === Services.perms.ALLOW_ACTION;
+            });
+        """, [url, other_url, "chrome://messenger/content/email=sender@example.invalid"])
+
+    open_options()
+    assert chrome("""
+        return [...popup.children].filter(item =>
+            item.localName !== "menuseparator" && !item.hidden && !item.collapsed).map(item => item.id);
+    """) == ["remoteContentOptionAllowForMsg", "remoteContentOptionAllowSender", "remoteContentSites", "editRemoteContentSettings"]
+    assert not hits and permissions() == [False, False, False]
+    if action == "sender":
+        chrome("popup.activateItem(reader.document.getElementById('remoteContentOptionAllowSender'))")
+    else:
+        assert sorted(open_sites()) == sorted([url, other_url])
+        assert chrome("return !!sitePopup.querySelector('#remoteContentOptionAllowAll').getBoundingClientRect().height")
+        assert not hits and permissions() == [False, False, False]
+        if action == "all sites":
+            chrome("sitePopup.activateItem(reader.document.getElementById('remoteContentOptionAllowAll'))")
+        else:
+            chrome("""
+                const item = [...sitePopup.querySelectorAll('.allow-remote-uri')].find(site => site.value === arguments[0]);
+                sitePopup.activateItem(item);
+            """, url)
+            until(lambda: chrome("""
+                return body?.getElementById('decorative')?.naturalWidth === 1 && !!notice?.buttonContainer.firstElementChild;
+            """), "one site to load with the other still blocked")
+            assert permissions() == [True, False, False] and set(hits) == {"/decorative", "/unlabelled"}
+            open_options()
+            assert open_sites() == [other_url]
+            assert chrome("return !sitePopup.querySelector('#remoteContentOptionAllowAll').getBoundingClientRect().height")
+            chrome("sites.openMenu(false)")
+            until(lambda: chrome("return sitePopup.state === 'closed'"), "site submenu to close")
+            chrome("popup.activateItem(reader.document.getElementById('remoteContentOptionAllowForMsg'))")
     until(lambda: chrome("""
         return !notice && ['decorative', 'unlabelled', 'labelled'].every(id => body?.getElementById(id)?.naturalWidth == 1);
     """), "per-message permission and all remote images")
     assert set(hits) == {"/decorative", "/unlabelled", "/labelled"}, hits
     assert all(opacity == "1" for _, opacity, _, _ in image_styles())
     assert chrome("return Services.prefs.getBoolPref('mailnews.message_display.disable_remote_image')")
-    print("Per-message consent revealed all images. Dismissal and opening the menu made zero image requests.")
+    expected = {"sender": [False, False, True], "all sites": [True, True, False], "one site then message": [True, False, False]}
+    assert permissions() == expected[action]
+    print(f"Verified {action} permissions and image loads.", flush=True)
 
 
 def run(binary, gecko):
@@ -109,8 +156,10 @@ def run(binary, gecko):
         worker = Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
-            with launch(binary, gecko) as request:
-                exercise(request, f"http://127.0.0.1:{server.server_port}", hits)
+            for action in ("one site then message", "all sites", "sender"):
+                hits.clear()
+                with launch(binary, gecko) as request:
+                    exercise(request, f"http://127.0.0.1:{server.server_port}", hits, action)
         finally:
             server.shutdown()
             worker.join()

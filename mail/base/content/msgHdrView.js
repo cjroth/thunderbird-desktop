@@ -4232,60 +4232,49 @@ function LoadMsgWithRemoteContent() {
  * Populate the remote content options for the current message.
  */
 function onRemoteContentOptionsShowing(aEvent) {
-  const origins = aEvent.target.value ? aEvent.target.value.split(" ") : [];
-
-  let addresses = MailServices.headerParser.parseEncodedHeader(gMessage.author);
-  addresses = addresses.slice(0, 1);
-  // If there is an author's email, put it also in the menu.
-  const adrCount = addresses.length;
-  if (adrCount > 0) {
-    const authorEmailAddress = addresses[0].email;
-    const authorEmailAddressURI = Services.io.newURI(
-      "chrome://messenger/content/email=" + authorEmailAddress
-    );
-    const mailPrincipal = Services.scriptSecurityManager.createContentPrincipal(
-      authorEmailAddressURI,
-      {}
-    );
-    origins.push(mailPrincipal.origin);
+  if (aEvent.target != aEvent.currentTarget) {
+    return;
   }
 
-  // Out with the old...
-  const children = aEvent.target.children;
-  for (let i = children.length - 1; i >= 0; i--) {
-    if (children[i].getAttribute("class") == "allow-remote-uri") {
-      children[i].remove();
-    }
-  }
-
-  const urlSepar = document.getElementById("remoteContentAllMenuSeparator");
-
-  // ... and in with the new.
-  for (const origin of origins) {
-    const menuitem = document.createXULElement("menuitem");
-    document.l10n.setAttributes(menuitem, "allow-remote-content-resource", {
-      origin: origin.replace("chrome://messenger/content/email=", ""),
+  const sender = document.getElementById("remoteContentOptionAllowSender");
+  const email = MailServices.headerParser.parseEncodedHeader(
+    gMessage?.author || ""
+  )[0]?.email;
+  sender.hidden = !email;
+  sender.value = email ? "chrome://messenger/content/email=" + email : "";
+  if (email) {
+    document.l10n.setAttributes(sender, "remote-content-allow-sender", {
+      email,
     });
-    menuitem.setAttribute("value", origin);
-    menuitem.setAttribute("class", "allow-remote-uri");
-    menuitem.setAttribute("oncommand", "allowRemoteContentForURI(this.value);");
-    if (origin.startsWith("chrome://messenger/content/email=")) {
-      aEvent.target.appendChild(menuitem);
-    } else {
-      aEvent.target.insertBefore(menuitem, urlSepar);
-    }
   }
 
-  const count = origins.length - adrCount;
-  document.l10n.setAttributes(
-    document.getElementById("remoteContentOptionAllowAll"),
-    "remote-content-option-allow-all",
-    { count }
-  );
+  const origins = aEvent.target.value ? aEvent.target.value.split(" ") : [];
+  const sites = document.getElementById("remoteContentSites");
+  sites.hidden = !origins.length;
 
-  document.getElementById("remoteContentOptionAllowAll").collapsed = count < 2;
-  document.getElementById("remoteContentOriginsMenuSeparator").collapsed =
-    urlSepar.collapsed = count == 0;
+  const sitePopup = document.getElementById("remoteContentSiteOptions");
+  for (const item of sitePopup.querySelectorAll(".allow-remote-uri")) {
+    item.remove();
+  }
+  const separator = document.getElementById("remoteContentAllMenuSeparator");
+  const items = document.createDocumentFragment();
+  for (const origin of origins) {
+    const item = document.createXULElement("menuitem");
+    item.label = origin;
+    item.value = origin;
+    item.classList.add("allow-remote-uri");
+    item.addEventListener("command", () => allowRemoteContentForURI(origin));
+    items.appendChild(item);
+  }
+  sitePopup.insertBefore(items, separator);
+
+  const allowAll = document.getElementById("remoteContentOptionAllowAll");
+  separator.hidden = allowAll.hidden = origins.length < 2;
+  if (!allowAll.hidden) {
+    document.l10n.setAttributes(allowAll, "remote-content-allow-listed-sites", {
+      count: origins.length,
+    });
+  }
 }
 
 /**

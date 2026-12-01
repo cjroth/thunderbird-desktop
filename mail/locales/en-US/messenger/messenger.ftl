@@ -900,19 +900,34 @@ attachment-view-attachment-count = {
 
 ## Remote content blocking
 
-# Variables:
-#    $origin - origin of the remote content to allow
-allow-remote-content-resource =
-    .label = Allow remote content from { $origin }
+remote-content-load-message =
+    .label = Load for this message
+    .accesskey = L
 
 # Variables:
-#    $count - the number of origins to allow
-remote-content-option-allow-all =
-    .label = {
-        $count ->
-            [one] Allow remote content from the { $count } origin listed above
-            *[other] Allow remote content from all { $count } origins listed above
+#   $email (String) - Email address of the message sender.
+remote-content-allow-sender =
+    .label = Always allow from { $email }
+    .accesskey = A
+
+# Submenu of sites from which the user can permanently allow remote content.
+remote-content-allow-by-site =
+    .label = Always allow by website
+    .accesskey = W
+
+# Variables:
+#   $count (Number) - Number of listed sites, always at least two.
+remote-content-allow-listed-sites =
+    .label =
+        { $count ->
+            [one] Allow { $count } listed site
+           *[other] Allow all { $count } listed sites
         }
+    .accesskey = A
+
+remote-content-settings =
+    .label = Remote content settings…
+    .accesskey = S
 
 ## Tags
 

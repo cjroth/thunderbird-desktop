@@ -241,26 +241,23 @@
   </menupopup>
 
   <menupopup id="remoteContentOptions" value=""
-             onpopupshowing="onRemoteContentOptionsShowing(event);"
-             accesskey-conflicts-bug="2075259">
+             onpopupshowing="onRemoteContentOptionsShowing(event);">
     <menuitem id="remoteContentOptionAllowForMsg"
-              label="&remoteContentOptionsAllowForMsg.label;"
-              accesskey="&remoteContentOptionsAllowForMsg.accesskey;"
+              data-l10n-id="remote-content-load-message"
               oncommand="LoadMsgWithRemoteContent();"/>
-    <menuseparator id="remoteContentSettingsMenuSeparator"/>
+    <menuitem id="remoteContentOptionAllowSender" hidden="true"
+              oncommand="allowRemoteContentForURI(this.value);"/>
+    <menuseparator/>
+    <menu id="remoteContentSites" data-l10n-id="remote-content-allow-by-site">
+      <menupopup id="remoteContentSiteOptions">
+        <menuseparator id="remoteContentAllMenuSeparator"/>
+        <menuitem id="remoteContentOptionAllowAll"
+                  oncommand="allowRemoteContentForAll(this.parentNode);"/>
+      </menupopup>
+    </menu>
     <menuitem id="editRemoteContentSettings"
-#ifdef XP_WIN
-              label="&editRemoteContentSettings.label;"
-              accesskey="&editRemoteContentSettings.accesskey;"
-#else
-              label="&editRemoteContentSettingsUnix.label;"
-              accesskey="&editRemoteContentSettingsUnix.accesskey;"
-#endif
+              data-l10n-id="remote-content-settings"
               oncommand="editRemoteContentSettings();"/>
-    <menuseparator id="remoteContentOriginsMenuSeparator"/>
-    <menuseparator id="remoteContentAllMenuSeparator"/>
-    <menuitem id="remoteContentOptionAllowAll"
-              oncommand="allowRemoteContentForAll(this.parentNode);"/>
   </menupopup>
 
   <menupopup id="phishingOptions">

@@ -459,14 +459,12 @@ async function saveAsEMLFile(msgNo) {
 }
 
 /**
- * Helper function to click the "Show remote content in this message" option
- * in the notification bar.
+ * Allow remote content for the displayed message through the privacy menu.
  *
  * @param {Window} aboutMessage - The about:message window showing the
  *   notification.
  */
 async function showRemoteContent(aboutMessage) {
-  // Click on the allow remote content button
   const kBoxId = "mail-notification-top";
   const kNotificationValue = "remoteContent";
   await wait_for_notification_to_show(aboutMessage, kBoxId, kNotificationValue);
@@ -478,20 +476,18 @@ async function showRemoteContent(aboutMessage) {
       popup: "remoteContentOptions",
     }
   );
-  EventUtils.synthesizeMouseAtCenter(
-    prefButton,
-    { clickCount: 1 },
-    aboutMessage
+  const popup = aboutMessage.document.getElementById("remoteContentOptions");
+  const shown = BrowserTestUtils.waitForPopupEvent(popup, "shown");
+  EventUtils.synthesizeMouseAtCenter(prefButton, {}, aboutMessage);
+  await shown;
+
+  Assert.ok(
+    popup.querySelector(":scope > #remoteContentSites > menupopup"),
+    "Site-specific exceptions are grouped in a submenu"
   );
-  await BrowserTestUtils.waitForPopupEvent(
-    aboutMessage.document.getElementById("remoteContentOptions"),
-    "shown"
-  );
-  aboutMessage.document
-    .getElementById("remoteContentOptions")
-    .activateItem(
-      aboutMessage.document.getElementById("remoteContentOptionAllowForMsg")
-    );
+  const allowMessage = popup.querySelector(":scope > #remoteContentOptionAllowForMsg");
+  Assert.ok(allowMessage, "The per-message action is available at the top level");
+  popup.activateItem(allowMessage);
   await wait_for_notification_to_stop(aboutMessage, kBoxId, kNotificationValue);
   await wait_for_message_display_completion(window, true);
 }

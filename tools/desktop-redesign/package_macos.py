@@ -37,6 +37,7 @@ INCLUDES = {
     "mail/base/content/spacesToolbar.inc.xhtml": MESSENGER,
     "mail/components/customizableui/content/panelUI.inc.xhtml": MESSENGER,
     "mail/components/unifiedtoolbar/content/unifiedToolbarTemplates.inc.xhtml": MESSENGER,
+    "mail/base/content/msgHdrPopup.inc.xhtml": "chrome/messenger/content/messenger/aboutMessage.xhtml",
     "mail/base/content/msgHdrView.inc.xhtml": "chrome/messenger/content/messenger/aboutMessage.xhtml",
     "mail/components/preferences/appearance.inc.xhtml": "chrome/messenger/content/messenger/preferences/preferences.xhtml",
     "mail/base/content/templates/conversationViewTemplate.inc.xhtml": "chrome/messenger/content/messenger/about3Pane.xhtml",
@@ -144,6 +145,11 @@ def get_entries(pristine, *, source=SOURCE, base=BASE, packaged_base=None,
                 raise ValueError(f"Cannot locate shipped resource for {path}: {candidates}")
             name = mail[0]
         current = entries.get(name, pristine.read(name))
+        if path.endswith(".xhtml"):
+            # The shipped markup contains only the macOS arm of platform conditionals.
+            unifdef = ["unifdef", "-t", "-x2", "-DXP_MACOSX", "-UXP_WIN"]
+            before = subprocess.check_output(unifdef, input=before)
+            after = subprocess.check_output(unifdef, input=after)
         entries[name] = overlay(path, before, after, current)
     return entries
 
