@@ -141,6 +141,23 @@ def run(args):
             wait_for(lambda: content("return getComputedStyle(document.documentElement).colorScheme") == mode, mode)
             chrome("doc.getElementById('mailButton').click()")
             wait_for(lambda: chrome("return !!tabmail.currentAbout3Pane"), "mail view")
+            chrome("""
+                win.gSpacesToolbar.setPlacement("dropdown");
+                const popup = doc.getElementById("spacesButtonMenuPopup");
+                const shown = new Promise(resolve => popup.addEventListener("popupshown", () => resolve(true), {once: true}));
+                popup.openPopup(doc.getElementById("spacesPinnedButton"), "after_start");
+                return shown;
+            """)
+            assert chrome("""
+                const icons = doc.querySelectorAll("#spacesButtonMenuPopup > .spaces-popup-menuitem > .menu-icon");
+                const reveal = doc.querySelector("#spacesPopupButtonReveal > .menu-icon");
+                return win.getComputedStyle(reveal).transform !== "none" && Array.from(icons).every(icon => {
+                    const style = win.getComputedStyle(icon);
+                    return icon.checkVisibility({visibilityProperty: true}) &&
+                      style.stroke === win.getComputedStyle(icon.parentElement).color;
+                });
+            """), f"Spaces menu icons should use the {mode} menu foreground"
+            chrome('doc.getElementById("spacesButtonMenuPopup").hidePopup(); win.gSpacesToolbar.setPlacement("top")')
             check_mail_palette(chrome, mode)
             def paper_colors():
                 return chrome("""

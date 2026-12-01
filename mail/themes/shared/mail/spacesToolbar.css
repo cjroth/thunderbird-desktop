@@ -192,7 +192,7 @@
 .spaces-toolbar-button > img,
 .spaces-toolbar-statusbar-button > img,
 .spaces-toolbar-pinned-button > img,
-.spaces-popup-menuitem image {
+.spaces-popup-menuitem > .menu-icon {
   -moz-context-properties: fill, stroke, stroke-opacity;
   fill: color-mix(in srgb, currentColor 20%, transparent);
   stroke: currentColor;
@@ -343,12 +343,12 @@ img {
 }
 
 #chatButton > img,
-#spacesPopupButtonChat image {
+#spacesPopupButtonChat > .menu-icon {
   stroke-opacity: 0;
 }
 
 #spacesToolbarReveal img,
-#spacesPopupButtonReveal image {
+#spacesPopupButtonReveal > .menu-icon {
   transform: rotate(-90deg);
 }
 
