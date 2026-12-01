@@ -3915,11 +3915,6 @@ var gMessageNotificationBar = {
     return (this.stringBundle = document.getElementById("bundle_messenger"));
   },
 
-  get brandBundle() {
-    delete this.brandBundle;
-    return (this.brandBundle = document.getElementById("bundle_brand"));
-  },
-
   get msgNotificationBar() {
     if (!this._notificationBox) {
       this._notificationBox = new MozElements.NotificationBox(element => {
@@ -4011,30 +4006,10 @@ var gMessageNotificationBar = {
   },
 
   async setRemoteContentMsg(aMsgHdr, aContentURI, aCanOverride) {
-    // update the allow remote content for sender string
-    const brandName = this.brandBundle.getString("brandShortName");
-    const remoteContentMsg = this.stringBundle.getFormattedString(
-      "remoteContentBarMessage",
-      [brandName]
-    );
-
-    const buttonLabel = this.stringBundle.getString(
-      AppConstants.platform == "win"
-        ? "remoteContentPrefLabel"
-        : "remoteContentPrefLabelUnix"
-    );
-    const buttonAccesskey = this.stringBundle.getString(
-      AppConstants.platform == "win"
-        ? "remoteContentPrefAccesskey"
-        : "remoteContentPrefAccesskeyUnix"
-    );
-
     const buttons = [
       {
-        label: buttonLabel,
-        accessKey: buttonAccesskey,
+        "l10n-id": "message-bar-remote-content-options",
         popup: "remoteContentOptions",
-        callback() {},
       },
     ];
 
@@ -4057,16 +4032,17 @@ var gMessageNotificationBar = {
         .appendNotification(
           "remoteContent",
           {
-            label: remoteContentMsg,
-            image: "chrome://messenger/skin/icons/remote-blocked.svg",
+            label: { "l10n-id": "message-bar-remote-content-blocked" },
             priority: this.msgNotificationBar.PRIORITY_WARNING_MEDIUM,
           },
           aCanOverride ? buttons : []
         )
         .then(notification => {
-          notification.buttonContainer.firstElementChild?.classList.add(
-            "button-menu-list"
-          );
+          const options = notification.buttonContainer.firstElementChild;
+          if (options) {
+            options.classList.add("button-menu-list");
+            options.ariaHasPopup = "menu";
+          }
         }, console.warn);
       await this._remoteContentNotificationPromise;
       delete this._remoteContentNotificationPromise;

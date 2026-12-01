@@ -121,6 +121,12 @@ mailattachcount {
 /* ::::: images ::::: */
 
 img {
+  /* Suppress the broken-image frame while preserving the sender's layout,
+     image links and accessible names. Descriptive alt text stays visible. */
+  &:-moz-broken:is([src^="https://" i], [src^="http://" i], [src^="//"]):is(:not([alt]), [alt=""]) {
+    opacity: 0 !important;
+  }
+
   &[shrinktofit] {
     /* width of the document, minus the margin of the body (8px in the UA
     stylesheet), minus the scrollbar */

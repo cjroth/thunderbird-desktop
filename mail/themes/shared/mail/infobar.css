@@ -86,8 +86,55 @@
   --message-bar-icon-url: var(--icon-spam);
 }
 
-:host(notification-message[value="remoteContent"]) {
-  --message-bar-icon-url: var(--icon-photo-ban);
+:host(notification-message[message-bar-type="infobar"][value="remoteContent"]) {
+  --message-bar-background-color: var(--desk-surface);
+  --message-bar-text-color: var(--desk-muted);
+  --message-bar-icon-url: var(--icon-shield);
+  --message-bar-container-min-height: 36px;
+  --message-bar-container-gap: 6px;
+  --message-bar-content-gap: 4px 8px;
+  --message-bar-text-container-padding-block: 0;
+  --button-background-color: transparent;
+  --button-border-color: transparent;
+  --button-border-color-ghost: transparent;
+  --button-text-color: var(--desk-accent);
+  --button-hover-background-color: var(--desk-accent-soft);
+  --button-active-background-color: var(--desk-accent-soft);
+  --button-text-color-hover: var(--desk-accent);
+  --button-text-color-active: var(--desk-accent);
+  margin: 0;
+  border-radius: 0;
+
+  & .container {
+    padding: 4px var(--reader-gutter, 16px);
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 0.92em;
+  }
+
+  & .text-container {
+    flex: 1 1 14ch;
+    min-inline-size: 0;
+    align-items: center;
+    column-gap: 8px;
+  }
+
+  & .icon {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+  }
+
+  @media (prefers-contrast) or (forced-colors: active) {
+    --message-bar-background-color: Canvas;
+    --message-bar-text-color: CanvasText;
+    --button-border-color: ButtonBorder;
+    --button-text-color: ButtonText;
+    --button-text-color-hover: HighlightText;
+    --button-text-color-active: HighlightText;
+    --button-hover-background-color: Highlight;
+    --button-active-background-color: Highlight;
+  }
 }
 
 :host(notification-message[value="accountSetupLoading"]) {

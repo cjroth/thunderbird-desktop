@@ -176,6 +176,15 @@ message-darken-menuitem =
     .tooltiptext = Applies to all messages. Logos and buttons may look different. Turn off to see the sender’s colors.
     .aria-description = { message-darken-menuitem.tooltiptext }
 
+## Remote content
+
+message-bar-remote-content-blocked = Remote content blocked for your privacy.
+
+# Opens a menu for loading remote content in this message and managing exceptions.
+message-bar-remote-content-options =
+    .label = Privacy options
+    .accesskey = P
+
 ## Spam filter
 
 message-bar-spam = { -brand-short-name } thinks this message is spam.

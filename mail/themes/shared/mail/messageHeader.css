@@ -48,6 +48,7 @@
 }
 
 #messagepanebox {
+  --reader-gutter: max(clamp(16px, 4.5vi, 48px), calc((100% - 720px) / 2));
   color: var(--color-text-base);
   background-color: var(--layout-background-1);
   min-inline-size: 0;
@@ -65,7 +66,6 @@
 }
 
 .message-header-container {
-  --reader-gutter: max(clamp(16px, 4.5vi, 48px), calc((100% - 720px) / 2));
   --reader-inset: clamp(14px, 2.6vi, 24px);
   --reader-avatar: 28px;
   --toolbarbutton-header-bordercolor: transparent;
@@ -398,6 +398,11 @@
 }
 
 #mail-notification-top {
+  & notification-message[value="remoteContent"] .button-menu-list {
+    margin: 0;
+    border-radius: 6px;
+  }
+
   & > .notificationbox-stack[notificationside="top"]:not(:empty) {
     border-block-end: 1px solid var(--sidebar-border);
     background-color: var(--layout-background-1);
