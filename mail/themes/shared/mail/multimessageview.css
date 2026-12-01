@@ -12,7 +12,7 @@
 :root {
   user-select: auto; /* Overrides messenger.css. */
 
-  --summary-gutter: max(clamp(16px, 4.5vi, 48px), calc((100% - 720px) / 2));
+  --summary-gutter: clamp(16px, 4.5vi, 24px);
   --summary-row-spacing: 14px;
 
   &[uidensity="compact"] {

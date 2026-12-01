@@ -27,7 +27,7 @@ mailattachcount {
   body > :is(.moz-text-flowed, .moz-text-plain) {
     box-sizing: border-box;
     margin-inline: auto;
-    inline-size: min(720px, calc(100vi - 2 * clamp(16px, 4.5vi, 48px)));
+    inline-size: calc(100vi - 2 * clamp(16px, 4.5vi, 24px));
     max-inline-size: 100%;
     padding-block: clamp(8px, 2vi, 20px) 1.5rem;
     line-height: 1.65;

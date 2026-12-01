@@ -1158,7 +1158,7 @@ conversation-view {
 }
 
 #messagePane {
-  --reader-gutter: max(clamp(16px, 4.5cqi, 48px), calc((100cqi - 720px) / 2));
+  --reader-gutter: clamp(16px, 4.5cqi, 24px);
 }
 
 .reader-reply-entry:not([hidden]) {
@@ -1245,7 +1245,7 @@ conversation-view {
     align-items: center;
     gap: 2px;
     min-block-size: 40px;
-    padding-inline: max(14px, calc((100% - 720px) / 2)) max(7px, calc((100% - 720px) / 2));
+    padding-inline: var(--reader-gutter);
     color: var(--desk-ink);
   }
 

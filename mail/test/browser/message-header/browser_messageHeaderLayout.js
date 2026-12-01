@@ -70,7 +70,7 @@ async function setMessageWidth(width) {
   );
 }
 
-add_task(async function test_dividerSpansReadingPane() {
+add_task(async function test_headerSpansReadingPane() {
   const header = view.document.getElementById("messageHeader");
   for (const width of [420, 1440]) {
     await setMessageWidth(width);
@@ -82,6 +82,16 @@ add_task(async function test_dividerSpansReadingPane() {
     );
     Assert.equal(bounds.left, 0, "The divider should reach the left edge");
     Assert.equal(bounds.right, width, "The divider should reach the right edge");
+
+    const subject = view.document.getElementById("expandedsubjectRow");
+    const actions = view.document.getElementById("header-view-toolbox");
+    const left = Math.round(subject.getBoundingClientRect().left - bounds.left);
+    const right = Math.round(bounds.right - actions.getBoundingClientRect().right);
+    Assert.ok(left > 0 && left <= 24, "The subject has a small leading gutter");
+    Assert.ok(
+      right > 0 && right <= 24,
+      "The actions have a small trailing gutter"
+    );
   }
 });
 

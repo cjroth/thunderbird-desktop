@@ -48,7 +48,7 @@
 }
 
 #messagepanebox {
-  --reader-gutter: max(clamp(16px, 4.5vi, 48px), calc((100% - 720px) / 2));
+  --reader-gutter: clamp(16px, 4.5vi, 24px);
   color: var(--color-text-base);
   background-color: var(--layout-background-1);
   min-inline-size: 0;

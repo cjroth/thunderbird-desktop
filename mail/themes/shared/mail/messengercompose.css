@@ -1752,7 +1752,7 @@ dialog .key-info-block {
 }
 
 :root[data-reader-compose] {
-  --reply-inset: max(clamp(10px, 3.5vw, 22px), calc((100vw - 720px) / 2));
+  --reply-inset: clamp(16px, 4.5vi, 24px);
 
   & :is(#titlebar, #compose-toolbar-menubar2, #headersSplitter, .writing-tools) {
     display: none;
