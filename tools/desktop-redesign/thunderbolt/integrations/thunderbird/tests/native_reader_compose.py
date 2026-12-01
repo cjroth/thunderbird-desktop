@@ -138,6 +138,15 @@ def check_compose(binary, gecko, profile, plain_text):
         assert chrome('return editor.document.getElementById("msgSubject").value === "Re: Thunderbolt MCP sample"')
         assert chrome('return !Services.wm.getMostRecentWindow("msgcompose")')
         assert chrome("return editor.gMsgCompose.composeHTML") == (not plain_text)
+        assert chrome("""
+            const message = pane.messagePane.messageBrowser;
+            const sheet = message.getBoundingClientRect();
+            const draft = card.getBoundingClientRect();
+            return sheet.left === draft.left && sheet.right === draft.right &&
+              Math.abs(sheet.bottom - draft.top) < 1 &&
+              parseFloat(pane.getComputedStyle(message).borderBlockEndWidth) >= 8 &&
+              pane.getComputedStyle(pane.messagePane, "::before").content === "none";
+        """), "the sheet meets the full-width draft without painting behind its sides or bottom"
         quote_state = """
             const button = editor.document.getElementById("readerComposeQuote");
             const body = editor.GetCurrentEditor().document.body;
