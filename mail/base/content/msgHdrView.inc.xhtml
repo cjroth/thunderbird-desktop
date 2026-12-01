@@ -14,7 +14,7 @@
 
 <!-- Header container -->
 <html:header id="messageHeader"
-             class="message-header-container message-header-buttons-adaptive message-header-large-subject message-header-hide-label-column message-header-show-recipient-avatar message-header-show-sender-full-address">
+             class="message-header-container message-header-buttons-adaptive message-header-large-subject message-header-hide-label-column message-header-show-recipient-avatar">
   <!-- From + buttons -->
   <html:div id="headerSenderToolbarContainer"
             class="message-header-row header-row-reverse message-header-wrap">
@@ -117,25 +117,11 @@
         </toolbarbutton>
       </toolbaritem>
 
-      <toolbarbutton id="hdrArchiveButton"
-                     label="&hdrArchiveButton1.label;"
-                     tooltiptext="&hdrArchiveButton1.tooltip;"
-                     oncommand="goDoCommand('cmd_archive');"
-                     class="toolbarbutton-1 message-header-view-button hdrArchiveButton"/>
-      <toolbarbutton id="hdrForwardButton"
-                     label="&hdrForwardButton1.label;"
-                     tooltiptext="&hdrForwardButton1.tooltip;"
-                     oncommand="MsgForwardMessage(event);"
-                     class="toolbarbutton-1 message-header-view-button hdrForwardButton"/>
-      <toolbarbutton id="hdrJunkButton"
-                     data-l10n-id="header-spam-button"
-                     observes="cmd_markAsJunk"
-                     class="toolbarbutton-1 message-header-view-button hdrJunkButton"
-                     oncommand="goDoCommand('cmd_markAsJunk');"/>
-      <toolbarbutton id="hdrTrashButton"
-                     data-l10n-id="message-header-delete"
-                     observes="cmd_delete"
-                     class="toolbarbutton-1 message-header-view-button hdrTrashButton"/>
+      <html:button id="starMessageButton" aria-pressed="false"
+                   class="plain-button email-action-button email-action-flagged"
+                   data-l10n-id="message-header-msg-flagged">
+        <html:img src="chrome://messenger/skin/icons/new/compact/star.svg" alt="" />
+      </html:button>
       <toolbarbutton id="otherActionsButton"
                      type="menu"
                      label="&otherActionsButton2.label;"
@@ -146,6 +132,21 @@
                    position="after_end"
                    onpopupshowing="onShowOtherActionsPopup();"
                    accesskey-conflicts-bug="2075217">
+          <menuitem id="hdrForwardButton"
+                    label="&hdrForwardButton1.label;"
+                    oncommand="MsgForwardMessage(event);"/>
+          <menuitem id="hdrArchiveButton"
+                    label="&hdrArchiveButton1.label;"
+                    oncommand="goDoCommand('cmd_archive');"/>
+          <menuitem id="hdrJunkButton"
+                    data-l10n-id="header-spam-button"
+                    observes="cmd_markAsJunk"
+                    oncommand="goDoCommand('cmd_markAsJunk');"/>
+          <menuitem id="hdrTrashButton"
+                    data-l10n-id="message-header-delete"
+                    observes="cmd_delete"
+                    oncommand="deleteFromMessageHeader(event);"/>
+          <menuseparator/>
           <menuitem id="otherActionsRedirect"
                     class="menuitem-iconic"
                     data-l10n-id="other-action-redirect-msg"
@@ -309,17 +310,17 @@
             </menupopup>
           </menu>
           <menuseparator/>
+          <menuitem id="darkReaderEnabled"
+                    type="checkbox"
+                    autocheck="false"
+                    data-l10n-id="message-darken-menuitem"
+                    data-l10n-attrs="aria-description"/>
           <menuitem id="messageHeaderMoreMenuCustomize"
                     class="menuitem-iconic"
                     data-l10n-id="menuitem-customize-label"
                     oncommand="gHeaderCustomize.showPanel()"/>
         </menupopup>
       </toolbarbutton>
-      <html:button id="starMessageButton" aria-pressed="false"
-                   class="plain-button email-action-button email-action-flagged"
-                   data-l10n-id="message-header-msg-flagged">
-        <html:img src="chrome://messenger/skin/icons/new/compact/star.svg" alt="" />
-      </html:button>
       </hbox>
     </html:div>
 
@@ -329,44 +330,53 @@
              valueFrom="&fromField4.label;" valueAuthor="&author.label;"/>
       <html:div id="expandedfromBox" is="multi-recipient-row"
                 data-header-name="from" data-show-all="true"></html:div>
+      <html:button id="messageHeaderDetailsButton"
+                   class="plain-button message-details-button"
+                   type="button"
+                   aria-controls="messageAddressDetails"
+                   aria-expanded="false"
+                   data-l10n-id="message-header-address-details"
+                   data-l10n-attrs="aria-description"
+                   hidden="hidden">
+        <html:span id="messageHeaderRecipientSummary"></html:span>
+      </html:button>
     </html:div>
   </html:div>
 
-  <!-- To recipients + date -->
-  <html:div id="expandedtoRow" class="message-header-row">
-    <html:div class="header-row-grow">
-      <label id="expandedtoLabel" class="message-header-label header-pill-label"
-             value="&toField4.label;"/>
-      <html:div id="expandedtoBox" is="multi-recipient-row"
-                data-header-name="to"></html:div>
+  <html:div id="messageAddressDetails" hidden="hidden">
+    <!-- To recipients -->
+    <html:div id="expandedtoRow" class="message-header-row">
+      <html:div class="header-row-grow">
+        <label id="expandedtoLabel" class="message-header-label header-pill-label"
+               value="&toField4.label;"/>
+        <html:div id="expandedtoBox" is="multi-recipient-row"
+                  data-header-name="to"></html:div>
+      </html:div>
     </html:div>
-    <html:time id="dateLabel"
-               class="message-header-datetime"
-               aria-readonly="true"></html:time>
-  </html:div>
 
-  <!-- Cc recipients -->
-  <html:div id="expandedccRow" class="message-header-row" hidden="hidden">
-    <label id="expandedccLabel" class="message-header-label header-pill-label"
-           value="&ccField4.label;"/>
-    <html:div id="expandedccBox" is="multi-recipient-row"
-              data-header-name="cc"></html:div>
-  </html:div>
+    <!-- Cc recipients -->
+    <html:div id="expandedccRow" class="message-header-row" hidden="hidden">
+      <label id="expandedccLabel" class="message-header-label header-pill-label"
+             value="&ccField4.label;"/>
+      <html:div id="expandedccBox" is="multi-recipient-row"
+                data-header-name="cc"></html:div>
+    </html:div>
 
-  <!-- Bcc recipients -->
-  <html:div id="expandedbccRow" class="message-header-row" hidden="hidden">
-    <label id="expandedbccLabel" class="message-header-label header-pill-label"
-           value="&bccField4.label;"/>
-    <html:div id="expandedbccBox" is="multi-recipient-row"
-              data-header-name="bcc"></html:div>
-  </html:div>
+    <!-- Bcc recipients -->
+    <html:div id="expandedbccRow" class="message-header-row" hidden="hidden">
+      <label id="expandedbccLabel" class="message-header-label header-pill-label"
+             value="&bccField4.label;"/>
+      <html:div id="expandedbccBox" is="multi-recipient-row"
+                data-header-name="bcc"></html:div>
+    </html:div>
 
-  <!-- Reply-to -->
-  <html:div id="expandedreply-toRow" class="message-header-row" hidden="hidden">
-    <label id="expandedreply-toLabel" class="message-header-label header-pill-label"
-           value="&replyToField4.label;"/>
-    <html:div id="expandedreply-toBox" is="multi-recipient-row"
-              data-header-name="reply-to"></html:div>
+    <!-- Reply-to -->
+    <html:div id="expandedreply-toRow" class="message-header-row" hidden="hidden">
+      <label id="expandedreply-toLabel" class="message-header-label header-pill-label"
+             value="&replyToField4.label;"/>
+      <html:div id="expandedreply-toBox" is="multi-recipient-row"
+                data-header-name="reply-to"></html:div>
+    </html:div>
   </html:div>
 
   <!-- Organization -->
@@ -402,7 +412,7 @@
               data-header-name="followup-to"/>
   </html:div>
 
-  <!-- Subject + security info + extra date label for hidden To variation -->
+  <!-- Subject + date + security info -->
   <html:div id="headerSubjectSecurityContainer" class="message-header-row">
      <html:div id="expandedsubjectRow" class="header-row-grow">
       <label id="expandedsubjectLabel" class="message-header-label"
@@ -411,7 +421,7 @@
                 data-header-name="subject"></html:div>
     </html:div>
     <html:div id="expandedButtonsBox">
-      <html:time id="dateLabelSubject"
+      <html:time id="dateLabel"
                  class="message-header-datetime"
                  aria-readonly="true"
                  hidden="hidden"></html:time>
@@ -425,17 +435,6 @@
             <html:img id="signedHdrIcon" hidden="hidden" alt="" />
           </html:button>
         </html:div>
-        <html:label id="darkReaderToggle"
-                    for="darkReaderEnabled"
-                    class="message-color-switch"
-                    data-l10n-id="message-darken-switch-help">
-          <html:span data-l10n-id="message-darken-switch-label"></html:span>
-          <html:input id="darkReaderEnabled"
-                      type="checkbox"
-                      role="switch"
-                      class="toggle-checkbox toggle-checkbox-sm"
-                      data-l10n-id="message-darken-switch-help" />
-        </html:label>
       </html:div>
     </html:div>
   </html:div>
@@ -610,7 +609,7 @@
                   oncommand="gHeaderCustomize.toggleAllHeaders(event);"/>
 
         <checkbox id="headerShowDarkToggle"
-                  data-l10n-id="message-header-show-darken-switch"
+                  data-l10n-id="message-header-show-darken-menuitem"
                   oncommand="gHeaderCustomize.toggleDarkToggle(event);"/>
       </html:div>
     </html:div>

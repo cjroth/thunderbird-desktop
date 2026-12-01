@@ -521,8 +521,8 @@ message-header-all-headers =
     .label = Show all headers
     .accesskey = a
 
-message-header-show-darken-switch =
-    .label = Show the “Darken messages” switch
+message-header-show-darken-menuitem =
+    .label = Show “Darken messages” in the More menu
     .accesskey = d
 
 ## Action Button Context Menu

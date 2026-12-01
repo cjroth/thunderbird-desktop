@@ -2,6 +2,26 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+## Message details disclosure
+
+message-header-address-details-label = Message details
+
+message-header-address-details =
+    .title = { message-header-address-details-label }
+    .aria-description = { message-header-address-details-label }
+
+# $address is the Reply-To mailbox or list of mailboxes set by the sender.
+message-header-address-details-reply-to =
+    .title = Message details. Replies go to { $address }.
+    .aria-description = { message-header-address-details-reply-to.title }
+
+# $recipient is the first named or addressed recipient. $others counts additional To recipients.
+message-header-recipient-summary =
+    { $others ->
+        [0] To { $recipient }
+       *[other] To { $recipient } +{ $others }
+    }
+
 ## Header lists
 
 message-header-to-list-name = To
@@ -151,9 +171,10 @@ message-header-field-show-count-more =
 
 ## Dark Message Mode
 
-message-darken-switch-label = Darken messages
-message-darken-switch-help =
-    .title = Applies to all messages. Logos and buttons may look different. Turn off to see the sender’s colors.
+message-darken-menuitem =
+    .label = Darken messages
+    .tooltiptext = Applies to all messages. Logos and buttons may look different. Turn off to see the sender’s colors.
+    .aria-description = { message-darken-menuitem.tooltiptext }
 
 ## Spam filter
 

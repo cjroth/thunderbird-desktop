@@ -11,7 +11,6 @@ const { be_in_folder, get_about_message, select_click_row } =
 
 let view;
 let messages;
-let button;
 
 add_setup(async function () {
   const account = createAccount();
@@ -31,13 +30,13 @@ add_setup(async function () {
       from,
       subject: "Reader toolbar position",
       to: [["Recipient", "sender@nul.invalid"]],
+      clobberHeaders: { "Reply-To": "Operations <people-ops@example.invalid>" },
     });
   }
   messages = [...folder.messages];
   await be_in_folder(folder);
   await select_click_row(0, AccessibilityUtils);
   view = get_about_message();
-  button = view.document.getElementById("hdrTrashButton");
 
   const browser = view.browsingContext.embedderElement;
   const browserStyle = browser.style.cssText;
@@ -65,7 +64,7 @@ async function setMessageWidth(width) {
   );
 }
 
-add_task(async function test_deletePositionWhenSenderWraps() {
+add_task(async function test_morePositionWhenSenderWraps() {
   await setMessageWidth(2000);
   const initialLoad = BrowserTestUtils.waitForEvent(view, "MsgLoaded");
   view.displayMessage(messages[0].folder.getUriForMsg(messages[0]));
@@ -78,6 +77,7 @@ add_task(async function test_deletePositionWhenSenderWraps() {
     toolbar.getBoundingClientRect().left,
     "The short sender should fit beside the toolbar"
   );
+  const button = view.document.getElementById("otherActionsButton");
   const initialBounds = button.getBoundingClientRect();
   const clickPoint = {
     x: initialBounds.left + initialBounds.width / 2,
@@ -85,7 +85,7 @@ add_task(async function test_deletePositionWhenSenderWraps() {
   };
 
   // Switch from the displayed short sender to the long sender and back,
-  // checking Delete's position and hit target in both directions.
+  // checking More’s position and hit target in both directions.
   for (const message of [messages[1], messages[0]]) {
     const loaded = BrowserTestUtils.waitForEvent(view, "MsgLoaded");
     view.displayMessage(message.folder.getUriForMsg(message));
@@ -100,30 +100,81 @@ add_task(async function test_deletePositionWhenSenderWraps() {
       Assert.lessOrEqual(
         Math.abs(bounds[edge] - initialBounds[edge]),
         1,
-        `Delete's ${edge} should stay unchanged when switching senders`
+        `More’s ${edge} should stay unchanged when switching senders`
       );
     }
     Assert.ok(
       button.contains(
         view.document.elementFromPoint(clickPoint.x, clickPoint.y)
       ),
-      "The original Delete click point should still hit Delete after switching senders"
+      "The original More click point should still hit More after switching senders"
     );
   }
-  await setMessageWidth(420);
-  Assert.greaterOrEqual(
-    toolbar.getBoundingClientRect().top,
-    view.document.getElementById("expandedtoRow").getBoundingClientRect().bottom,
-    "The toolbar should have its own row below the recipients in a narrow pane"
+  for (const width of [420, 320]) {
+    await setMessageWidth(width);
+    const senderRect = sender.getBoundingClientRect();
+    const toolbarRect = toolbar.getBoundingClientRect();
+    Assert.ok(
+      senderRect.right <= toolbarRect.left ||
+        senderRect.bottom <= toolbarRect.top ||
+        toolbarRect.bottom <= senderRect.top,
+      "The sender and actions should not overlap in a narrow pane"
+    );
+    Assert.lessOrEqual(
+      toolbarRect.right,
+      view.innerWidth,
+      "The actions should fit inside the reading pane"
+    );
+  }
+});
+
+add_task(async function test_addressDetailsDisclosure() {
+  await setMessageWidth(520);
+  const details = view.document.getElementById("messageAddressDetails");
+  const toggle = view.document.getElementById("messageHeaderDetailsButton");
+  Assert.equal(toggle.getAttribute("aria-controls"), details.id);
+  Assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  Assert.ok(
+    BrowserTestUtils.isHidden(details),
+    "Address details start collapsed"
   );
-  Assert.lessOrEqual(
-    toolbar.getBoundingClientRect().right,
-    view.innerWidth,
-    "The toolbar should remain inside the reading pane"
+
+  toggle.focus();
+  EventUtils.synthesizeKey("KEY_Enter", {}, view);
+  Assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  Assert.ok(
+    BrowserTestUtils.isVisible(details),
+    "The keyboard opens the details"
+  );
+  for (const [id, address] of [
+    ["expandedtoBox", "sender@nul.invalid"],
+    ["expandedreply-toBox", "people-ops@example.invalid"],
+  ]) {
+    const recipient = view.document.querySelector(`#${id} .header-recipient`);
+    Assert.ok(
+      BrowserTestUtils.isVisible(recipient),
+      `${id} is visible in the details`
+    );
+    Assert.equal(
+      recipient.emailAddress,
+      address,
+      "The native address is preserved"
+    );
+  }
+
+  EventUtils.synthesizeKey("KEY_Enter", {}, view);
+  Assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  Assert.ok(BrowserTestUtils.isHidden(details));
+  Assert.equal(
+    view.document.activeElement,
+    toggle,
+    "Focus stays on the disclosure"
   );
 });
 
 add_task(async function test_touchButtonSizing() {
+  await setMessageWidth(720);
+  const button = view.document.getElementById("hdrReplyButton");
   await SpecialPowers.pushPrefEnv({ set: [["mail.uidensity", 2]] });
   const header = view.document.getElementById("messageHeader");
   header.classList.add("message-header-buttons-only-icons");
@@ -131,7 +182,7 @@ add_task(async function test_touchButtonSizing() {
   Assert.greaterOrEqual(
     iconHeight,
     30,
-    "The touch-mode Delete button should be at least 30px tall"
+    "The touch-mode Reply button should be at least 30px tall"
   );
 
   header.classList.remove("message-header-buttons-only-icons");
@@ -144,12 +195,12 @@ add_task(async function test_touchButtonSizing() {
   view.document.documentElement.style.fontSize = "30px";
   const bounds = button.getBoundingClientRect();
   const label = button.querySelector(".toolbarbutton-text");
-  Assert.ok(label, "Delete should have a label");
+  Assert.ok(label, "Reply should have a label");
   const labelBounds = label.getBoundingClientRect();
   Assert.greater(
     bounds.height,
     iconHeight,
-    "Delete should grow to accommodate a larger label"
+    "Reply should grow to accommodate a larger label"
   );
   Assert.greaterOrEqual(
     labelBounds.top,

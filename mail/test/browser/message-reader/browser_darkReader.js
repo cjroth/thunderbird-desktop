@@ -8,6 +8,9 @@
 
 "use strict";
 
+const { openMessageHeaderMenu } = ChromeUtils.importESModule(
+  "resource://testing-common/MailViewHelpers.sys.mjs"
+);
 const { open_message_from_file, get_about_message } =
   ChromeUtils.importESModule(
     "resource://testing-common/mail/FolderDisplayHelpers.sys.mjs"
@@ -56,11 +59,15 @@ async function toggle_dark_reader(enable) {
   });
   await msgLoaded;
   const toggle = aboutMessage.document.getElementById("darkReaderEnabled");
-  Assert.equal(toggle.checked, enable, "The switch should follow the setting");
+  Assert.equal(
+    toggle.hasAttribute("checked"),
+    enable,
+    "The menu item should follow the setting"
+  );
   Assert.equal(
     aboutMessage.document.l10n.getAttributes(toggle).id,
-    "message-darken-switch-help",
-    "The switch should explain what darkening does"
+    "message-darken-menuitem",
+    "The menu item should explain what darkening does"
   );
 }
 
@@ -102,125 +109,86 @@ add_task(async function test_senderColorsAndDarkReader() {
   await assert_light_style();
 });
 
-add_task(async function test_message_header_toggle() {
-  info("Enable dark message mode.");
-  let msgLoaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
-  await toggle_dark_reader(true);
-  await msgLoaded;
-
-  info("Enable light theme.");
-  msgLoaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
-  await toggle_theme(lightTheme, true);
-  await msgLoaded;
-
-  const toggle = aboutMessage.document.getElementById("darkReaderToggle");
-
-  Assert.ok(
-    BrowserTestUtils.isHidden(toggle),
-    "toggle button should be hidden"
-  );
-
-  info("Enable dark theme.");
-  msgLoaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
-  await toggle_theme(darkTheme, true);
-  await msgLoaded;
-
-  Assert.ok(
-    BrowserTestUtils.isVisible(toggle),
-    "toggle button should be visible"
-  );
-
-  info("Disable the toggle visibility");
-  await SpecialPowers.pushPrefEnv({
-    set: [["mail.dark-reader.show-toggle", false]],
-  });
-  await TestUtils.waitForCondition(
-    () => BrowserTestUtils.isHidden(toggle),
-    "toggle button should be hidden"
-  );
-
-  info("Enable the toggle visibility");
-  await SpecialPowers.popPrefEnv();
-
-  await TestUtils.waitForCondition(
-    () => BrowserTestUtils.isVisible(toggle),
-    "toggle button should be visible"
-  );
-
-  info("Disable the toggle visibility from the header customizer");
-  const moreBtn = aboutMessage.document.getElementById("otherActionsButton");
-  const popup = aboutMessage.document.getElementById("otherActionsPopup");
+async function checkAppearanceMenu(expectedVisible) {
+  const popup = await openMessageHeaderMenu(aboutMessage, EventUtils);
+  const item = popup.querySelector("#darkReaderEnabled");
   Assert.equal(
-    "closed",
-    popup.state,
-    "Popup state should be correct before synthesizing a mouse click"
+    BrowserTestUtils.isVisible(item),
+    expectedVisible,
+    "Darken messages should follow the display and customization settings"
   );
-  EventUtils.synthesizeMouseAtCenter(moreBtn, {}, aboutMessage);
-  await BrowserTestUtils.waitForPopupEvent(popup, "shown");
+  if (expectedVisible) {
+    Assert.ok(
+      item.getAttribute("tooltiptext"),
+      "A warning should be available"
+    );
+    Assert.equal(
+      item.getAttribute("aria-description"),
+      item.getAttribute("tooltiptext"),
+      "Assistive technology should announce the same warning"
+    );
+  }
+  const hidden = BrowserTestUtils.waitForPopupEvent(popup, "hidden");
+  popup.hidePopup();
+  await hidden;
+}
 
+async function activateDarkReader() {
+  const popup = await openMessageHeaderMenu(aboutMessage, EventUtils);
+  const loaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
+  popup.activateItem(popup.querySelector("#darkReaderEnabled"));
+  await loaded;
+}
+
+async function customizeAppearanceMenu(show) {
+  const popup = await openMessageHeaderMenu(aboutMessage, EventUtils);
   const panel = aboutMessage.document.getElementById(
     "messageHeaderCustomizationPanel"
   );
+  const shown = BrowserTestUtils.waitForPopupEvent(panel, "shown");
+  popup.activateItem(popup.querySelector("#messageHeaderMoreMenuCustomize"));
+  await shown;
+  const checkbox = panel.querySelector("#headerShowDarkToggle");
+  Assert.equal(checkbox.checked, !show);
+  EventUtils.synthesizeMouseAtCenter(checkbox, {}, aboutMessage);
   Assert.equal(
-    "closed",
-    panel.state,
-    "Panel state should be correct before synthesizing a mouse click"
+    Services.prefs.getBoolPref("mail.dark-reader.show-toggle"),
+    show
   );
-  EventUtils.synthesizeMouseAtCenter(
-    aboutMessage.document.getElementById("messageHeaderMoreMenuCustomize"),
-    {},
-    aboutMessage
-  );
-  await BrowserTestUtils.waitForPopupEvent(popup, "hidden");
-  await BrowserTestUtils.waitForPopupEvent(panel, "shown");
-
-  const darkToggleCustomizer = aboutMessage.document.getElementById(
-    "headerShowDarkToggle"
-  );
-
-  Assert.ok(
-    BrowserTestUtils.isVisible(toggle),
-    "Dark reader toggle should be visible before synthesizing mouse click"
-  );
-  EventUtils.synthesizeMouseAtCenter(darkToggleCustomizer, {}, aboutMessage);
-  await TestUtils.waitForCondition(
-    () => BrowserTestUtils.isHidden(toggle),
-    "toggle button should be hidden"
-  );
-
-  Assert.ok(
-    BrowserTestUtils.isHidden(toggle),
-    "Dark reader toggle should be hidden before synthesizing mouse click"
-  );
-  EventUtils.synthesizeMouseAtCenter(darkToggleCustomizer, {}, aboutMessage);
-  await TestUtils.waitForCondition(
-    () => BrowserTestUtils.isVisible(toggle),
-    "toggle button should be visible"
-  );
-
-  Assert.equal(
-    "open",
-    panel.state,
-    "Panel should be open before synthesizing the ESC key"
-  );
+  const hidden = BrowserTestUtils.waitForPopupEvent(panel, "hidden");
   EventUtils.synthesizeKey("KEY_Escape", {}, aboutMessage);
-  await BrowserTestUtils.waitForPopupEvent(panel, "hidden");
+  await hidden;
+  await checkAppearanceMenu(show);
+}
 
-  info("Synthesizing mouse click on dark reader toggle");
-  msgLoaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
-  EventUtils.synthesizeMouseAtCenter(toggle, {}, aboutMessage);
-  await msgLoaded;
-  info("Message loaded after switching reader mode");
+add_task(async function test_message_header_toggle() {
+  await toggle_dark_reader(true);
+  let loaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
+  await toggle_theme(lightTheme, true);
+  await loaded;
+  await checkAppearanceMenu(false);
 
+  loaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
+  await toggle_theme(darkTheme, true);
+  await loaded;
+  await checkAppearanceMenu(true);
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["mail.dark-reader.show-toggle", false]],
+  });
+  await checkAppearanceMenu(false);
+  await SpecialPowers.popPrefEnv();
+  await checkAppearanceMenu(true);
+
+  await customizeAppearanceMenu(false);
+  await customizeAppearanceMenu(true);
+  await activateDarkReader();
+  Assert.ok(!Services.prefs.getBoolPref("mail.dark-reader.enabled"));
   await assert_light_style();
 });
 
 add_task(async function test_message_scroll_position() {
-  info("Enable dark message mode.");
-  let msgLoaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
   await toggle_dark_reader(true);
-  await msgLoaded;
-
   info("Scroll the message body.");
   aboutMessage
     .getMessagePaneBrowser()
@@ -235,14 +203,7 @@ add_task(async function test_message_scroll_position() {
     "The message should have been scrolled to the wanted position"
   );
 
-  info("Synthesizing mouse click on dark reader toggle");
-  msgLoaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
-  EventUtils.synthesizeMouseAtCenter(
-    aboutMessage.document.getElementById("darkReaderToggle"),
-    {},
-    aboutMessage
-  );
-  await msgLoaded;
+  await activateDarkReader();
 
   await TestUtils.waitForCondition(
     () =>
@@ -260,25 +221,13 @@ add_task(async function test_message_scroll_position() {
 });
 
 add_task(async function test_darkReaderToggleVisibility() {
-  // The toggle's visibility is driven purely by CSS media queries, so don't
-  // wait for MsgLoaded here. On Windows, enabling high contrast mode makes
-  // `(forced-colors)` match in chrome documents, which makes
-  // LightweightThemeConsumer substitute the default theme for the active one.
-  // The color scheme then doesn't change when switching themes, so the message
-  // is never reloaded and no MsgLoaded is fired.
-  const toggle = aboutMessage.document.querySelector("#darkReaderToggle");
-
-  info("Wait for light mode");
+  // In high contrast mode the theme can change without reloading the message.
   await SpecialPowers.pushPrefEnv({
     set: [["ui.useAccessibilityTheme", 0]],
   });
   await toggle_theme(lightTheme, true);
-  await TestUtils.waitForCondition(
-    () => BrowserTestUtils.isHidden(toggle),
-    "Dark reader toggle should be hidden in light theme"
-  );
+  await checkAppearanceMenu(false);
 
-  info("wait for high contrast mode");
   await SpecialPowers.pushPrefEnv({
     set: [["ui.useAccessibilityTheme", 1]],
   });
@@ -286,26 +235,16 @@ add_task(async function test_darkReaderToggleVisibility() {
     () => aboutMessage.matchMedia("(prefers-contrast)").matches,
     "High contrast mode should take effect"
   );
-
-  Assert.ok(
-    BrowserTestUtils.isHidden(toggle),
-    "Dark reader toggle should be hidden in light theme with high contrast enabled"
-  );
-
-  info("wait for dark mode");
+  await checkAppearanceMenu(false);
   await toggle_theme(darkTheme, true);
-
-  Assert.ok(
-    BrowserTestUtils.isHidden(toggle),
-    "Dark reader toggle should be hidden in dark theme with high contrast enabled"
-  );
+  await checkAppearanceMenu(false);
 
   await SpecialPowers.popPrefEnv();
   await TestUtils.waitForCondition(
-    () => BrowserTestUtils.isVisible(toggle),
-    "Dark reader toggle should be visible in dark theme with high contrast disabled"
+    () => !aboutMessage.matchMedia("(prefers-contrast)").matches,
+    "High contrast mode should be disabled"
   );
-
+  await checkAppearanceMenu(true);
   await SpecialPowers.popPrefEnv();
 });
 

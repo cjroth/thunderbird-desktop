@@ -20,6 +20,13 @@ def run(binary, gecko, *, plain_text=False):
                 const editor = card?.querySelector("browser").contentWindow;
             """ + script, *args)
 
+        def wait_for_editor(description):
+            until(lambda: chrome("return editor?.composeEditorReady"), description)
+            assert chrome("""
+                const context = editor.GetCurrentEditorElement().browsingContext;
+                return [context.allowJavascript, context.docShell.allowAuth, context.docShell.allowMetaRedirects];
+            """) == [False, False, False], description
+
         chrome("""
             const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
             MailServices.accounts.getIdentity(arguments[0]).composeHtml = !arguments[1];
@@ -30,7 +37,7 @@ def run(binary, gecko, *, plain_text=False):
         until(lambda: chrome("return !!pane.messagePane.messageBrowser.contentWindow.gMessage"), "message")
         until(lambda: chrome('return !!pane.document.querySelector(".reader-reply-launch")?.getBoundingClientRect().width'), "reader reply button")
         chrome('pane.document.querySelector(".reader-reply-launch").click()')
-        until(lambda: chrome("return editor?.composeEditorReady"), "inline reply")
+        wait_for_editor("inline reply")
         assert chrome('return editor.gMsgCompose.compFields.to.includes("fixture@example.invalid")')
         assert chrome('return editor.document.getElementById("msgSubject").value === "Re: Thunderbolt MCP sample"')
         assert chrome('return !Services.wm.getMostRecentWindow("msgcompose")')
@@ -75,13 +82,18 @@ def run(binary, gecko, *, plain_text=False):
         chrome("pane.threadTree.selectedIndex = -1")
         until(lambda: chrome("return !card"), "hidden reply")
         chrome("pane.threadTree.selectedIndex = 0")
-        until(lambda: chrome("return editor?.composeEditorReady"), "restored reply")
+        wait_for_editor("restored reply")
         assert chrome('return editor.GetCurrentEditor().document.body.textContent.includes("Reader draft fixture")')
         chrome('card.querySelector(".reader-compose-close").click()')
         until(lambda: chrome("return !card"), "closed reply")
         chrome("win.MsgNewMessage(null)")
-        until(lambda: chrome("return editor?.composeEditorReady"), "inline new message")
+        wait_for_editor("inline new message")
         assert chrome("return !editor.gMsgCompose.compFields.to")
+        chrome('card.querySelector(".reader-compose-close").click()')
+        until(lambda: chrome("return !card"), "closed new message")
+        chrome('pane.messagePane.messageBrowser.contentDocument.getElementById("hdrReplyButton").doCommand()')
+        wait_for_editor("new reply after closing earlier editors")
+        assert chrome('return editor.gMsgCompose.compFields.to.includes("fixture@example.invalid")')
         chrome('card.querySelector(".reader-compose-close").click(); Services.prefs.setBoolPref("mail.compose.inReader", false)')
         chrome('pane.commandController.doCommand("cmd_reply")')
         until(lambda: chrome('return !!Services.wm.getMostRecentWindow("msgcompose") && !card'), "window preference")

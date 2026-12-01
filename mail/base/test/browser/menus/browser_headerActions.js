@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+const { openMessageHeaderMenu } = ChromeUtils.importESModule(
+  "resource://testing-common/MailViewHelpers.sys.mjs"
+);
 var GlodaTestHelper = ChromeUtils.importESModule(
   "resource://testing-common/gloda/GlodaTestHelper.sys.mjs"
 );
@@ -18,12 +21,13 @@ var { GlodaIndexer } = ChromeUtils.importESModule(
 
 const tabmail = document.getElementById("tabmail");
 const about3Pane = tabmail.currentAbout3Pane;
-const { messageBrowser, threadTree } = about3Pane;
-const aboutMessage1 = messageBrowser.contentWindow;
-
-let testFolder, testMessages;
+const { threadTree } = about3Pane;
 
 const helper = new ContextMenuTestHelper(undefined, {
+  hdrForwardButton: {},
+  hdrArchiveButton: {},
+  hdrJunkButton: {},
+  hdrTrashButton: {},
   otherActionsRedirect: {},
   otherActionsOpenConversation: {},
   otherActionsOpenInNewWindow: {},
@@ -55,10 +59,15 @@ const helper = new ContextMenuTestHelper(undefined, {
   otherActionsMenu_bodyFeedSummaryAllowHTML: {},
   otherActionsMenu_bodyFeedSummarySanitized: {},
   otherActionsMenu_bodyFeedSummaryAsPlaintext: {},
+  darkReaderEnabled: { hidden: true },
   messageHeaderMoreMenuCustomize: {},
 });
 
 add_setup(async function () {
+  // Dark and high-contrast mode availability is covered in browser_darkReader.
+  await SpecialPowers.pushPrefEnv({
+    set: [["mail.dark-reader.show-toggle", false]],
+  });
   const generator = new MessageGenerator();
   const account = MailServices.accounts.createLocalMailAccount();
   account.addIdentity(MailServices.accounts.createIdentity());
@@ -66,13 +75,12 @@ add_setup(async function () {
     Ci.nsIMsgLocalMailFolder
   );
 
-  testFolder = rootFolder
+  const testFolder = rootFolder
     .createLocalSubfolder("mailContextFolder")
     .QueryInterface(Ci.nsIMsgLocalMailFolder);
   const messages = generator.makeMessages({ count: 8, msgsPerThread: 3 });
   const messageStrings = messages.map(message => message.toMessageString());
   testFolder.addMessageBatch(messageStrings);
-  testMessages = [...testFolder.messages];
 
   GlodaTestHelper.prepareIndexerForTesting();
   testFolder.updateFolder(false);
@@ -96,19 +104,27 @@ add_setup(async function () {
   });
 });
 
-add_task(async function testAllMenuItems() {
+async function selectThread() {
   threadTree.selectedIndex = 0;
-  await messageLoadedInBrowser(aboutMessage1.getMessagePaneBrowser());
+  const browser = await TestUtils.waitForCondition(
+    () => about3Pane.messagePane.activeMessageBrowser,
+    "Wait for the expanded message’s reader"
+  );
+  await messageLoadedIn(browser);
+  return browser.contentWindow;
+}
 
-  helper.menu = await openHeaderPopup(aboutMessage1);
+add_task(async function testAllMenuItems() {
+  const aboutMessage1 = await selectThread();
+
+  helper.menu = await openMessageHeaderMenu(aboutMessage1, EventUtils);
   await helper.checkMenuitems("actions");
 });
 
 add_task(async function testOpenActions() {
-  threadTree.selectedIndex = 0;
-  await messageLoadedInBrowser(aboutMessage1.getMessagePaneBrowser());
+  const aboutMessage1 = await selectThread();
 
-  const actionsPopup1 = await openHeaderPopup(aboutMessage1);
+  const actionsPopup1 = await openMessageHeaderMenu(aboutMessage1, EventUtils);
   checkHeaderPopup(actionsPopup1, true, true, true);
 
   // Open in new window. Test the menu in the new window.
@@ -124,7 +140,7 @@ add_task(async function testOpenActions() {
   await SimpleTest.promiseFocus(win);
   const aboutMessage2 = win.messageBrowser.contentWindow;
 
-  const popup2 = await openHeaderPopup(aboutMessage2);
+  const popup2 = await openMessageHeaderMenu(aboutMessage2, EventUtils);
   checkHeaderPopup(popup2, false, false, false);
   popup2.hidePopup();
   await BrowserTestUtils.waitForPopupEvent(popup2, "hidden");
@@ -133,7 +149,7 @@ add_task(async function testOpenActions() {
   // Open in new tab. Test the menu in the new tab.
   info("Will open in new tab.");
 
-  await openHeaderPopup(aboutMessage1);
+  await openMessageHeaderMenu(aboutMessage1, EventUtils);
   let tabPromise = BrowserTestUtils.waitForEvent(window, "aboutMessageLoaded");
   actionsPopup1.activateItem(
     actionsPopup1.querySelector("#otherActionsOpenInNewTab")
@@ -144,7 +160,7 @@ add_task(async function testOpenActions() {
 
   await SimpleTest.promiseFocus(aboutMessage3);
   await new Promise(resolve => aboutMessage3.requestAnimationFrame(resolve));
-  const popup3 = await openHeaderPopup(aboutMessage3);
+  const popup3 = await openMessageHeaderMenu(aboutMessage3, EventUtils);
   checkHeaderPopup(popup3, true, false, false);
   popup3.hidePopup();
   await BrowserTestUtils.waitForPopupEvent(popup3, "hidden");
@@ -153,7 +169,7 @@ add_task(async function testOpenActions() {
 
   // Open conversation.
 
-  await openHeaderPopup(aboutMessage1);
+  await openMessageHeaderMenu(aboutMessage1, EventUtils);
   tabPromise = BrowserTestUtils.waitForEvent(window, "aboutMessageLoaded");
   actionsPopup1.activateItem(
     actionsPopup1.querySelector("#otherActionsOpenConversation")
@@ -166,43 +182,43 @@ add_task(async function testOpenActions() {
 });
 
 add_task(async function testMarkActions() {
-  threadTree.selectedIndex = 0;
-  await messageLoadedInBrowser(aboutMessage1.getMessagePaneBrowser());
+  const aboutMessage1 = await selectThread();
 
-  Assert.ok(testMessages[0].isRead);
+  const message = aboutMessage1.gMessage;
+  Assert.ok(message.isRead);
 
-  const actionsPopup = await openHeaderPopup(aboutMessage1);
+  const actionsPopup = await openMessageHeaderMenu(aboutMessage1, EventUtils);
   actionsPopup.activateItem(
     actionsPopup.querySelector("#markAsUnreadMenuItem")
   );
   await BrowserTestUtils.waitForPopupEvent(actionsPopup, "hidden");
-  Assert.ok(!testMessages[0].isRead);
+  Assert.ok(!message.isRead);
 
-  helper.menu = await openHeaderPopup(aboutMessage1);
+  helper.menu = await openMessageHeaderMenu(aboutMessage1, EventUtils);
   await helper.checkMenuitems("actions", {
     markAsReadMenuItem: {},
     markAsUnreadMenuItem: { hidden: true },
   });
 
-  await openHeaderPopup(aboutMessage1);
+  await openMessageHeaderMenu(aboutMessage1, EventUtils);
   actionsPopup.activateItem(actionsPopup.querySelector("#markAsReadMenuItem"));
   await BrowserTestUtils.waitForPopupEvent(actionsPopup, "hidden");
-  Assert.ok(testMessages[0].isRead);
+  Assert.ok(message.isRead);
 
   const starButton = aboutMessage1.document.getElementById("starMessageButton");
   Assert.ok(!starButton.classList.contains("flagged"));
   Assert.equal(starButton.ariaPressed, "false");
-  Assert.ok(!testMessages[0].isFlagged);
+  Assert.ok(!message.isFlagged);
 
   EventUtils.synthesizeMouseAtCenter(starButton, {}, aboutMessage1);
   Assert.ok(starButton.classList.contains("flagged"));
   Assert.equal(starButton.ariaPressed, "true");
-  Assert.ok(testMessages[0].isFlagged);
+  Assert.ok(message.isFlagged);
 
   EventUtils.synthesizeMouseAtCenter(starButton, {}, aboutMessage1);
   Assert.ok(!starButton.classList.contains("flagged"));
   Assert.equal(starButton.ariaPressed, "false");
-  Assert.ok(!testMessages[0].isFlagged);
+  Assert.ok(!message.isFlagged);
 });
 
 /**
@@ -220,18 +236,6 @@ async function messageLoadedInBrowser(aboutMessageBrowser) {
   // context menu from the message. I can't find a way to be sure, so let's wait.
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 500));
-}
-
-/**
- * @param {Window} aboutMessage
- */
-async function openHeaderPopup(aboutMessage) {
-  const button = aboutMessage.document.getElementById("otherActionsButton");
-  const popup = aboutMessage.document.getElementById("otherActionsPopup");
-  EventUtils.synthesizeMouseAtCenter(button, {}, aboutMessage);
-  await BrowserTestUtils.waitForPopupEvent(popup, "shown");
-  await TestUtils.waitForTick();
-  return popup;
 }
 
 function checkHeaderPopup(popup, expectConversation, expectWindow, expectTab) {

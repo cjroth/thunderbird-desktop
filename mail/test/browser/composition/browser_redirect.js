@@ -188,7 +188,7 @@ add_task(async function testRedirectToMe() {
   const compWinPromise = promise_new_window("msgcompose");
   // Click the Redirect menu item
   EventUtils.synthesizeMouseAtCenter(
-    otherActionsPopup.firstElementChild,
+    otherActionsPopup.querySelector("#otherActionsRedirect"),
     {},
     aboutMessage
   );

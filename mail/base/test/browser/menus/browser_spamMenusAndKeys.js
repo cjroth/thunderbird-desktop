@@ -19,6 +19,9 @@
 
 requestLongerTimeout(3);
 
+const { openMessageHeaderMenu } = ChromeUtils.importESModule(
+  "resource://testing-common/MailViewHelpers.sys.mjs"
+);
 const { MessageGenerator } = ChromeUtils.importESModule(
   "resource://testing-common/mailnews/MessageGenerator.sys.mjs"
 );
@@ -192,7 +195,8 @@ async function subtestHeaderButton(messages, button, aboutMessageBrowser) {
   }
 
   let changePromise = promiseScoreChanged(messages.at(-1));
-  EventUtils.synthesizeMouseAtCenter(button, {}, button.documentGlobal);
+  const popup = await openMessageHeaderMenu(button.documentGlobal, EventUtils);
+  popup.activateItem(button);
   await changePromise;
   if (messages.length == 1) {
     await messageLoadedIn(aboutMessageBrowser);

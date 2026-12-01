@@ -154,6 +154,15 @@ def run(binary, gecko, *, indexed):
             print("Verified indexed cross-folder conversation, deduplication, selected copy, and reply targeting.")
             return
 
+        def select_standalone():
+            click_row("standalone")
+            until(lambda: chrome("""
+                return pane.messagePane.isMessageBrowserVisible() &&
+                  pane.messagePane.messageBrowser.contentWindow.gMessage?.messageId === "standalone@example.invalid";
+            """), "independent message")
+
+        select_standalone()
+        expect_reply_to("standalone", via_button=True)
         click_row("original")
         expect_thread("latest")
         expect_reply_to("latest")
@@ -176,11 +185,8 @@ def run(binary, gecko, *, indexed):
               pane.messagePane.querySelector(".reader-reply-entry").hidden &&
               !pane.commandController.isCommandEnabled("cmd_reply");
         """)
-        click_row("standalone")
-        until(lambda: chrome("""
-            return pane.messagePane.isMessageBrowserVisible() &&
-              pane.messagePane.messageBrowser.contentWindow.gMessage?.messageId === "standalone@example.invalid";
-        """), "independent message")
+        select_standalone()
+        expect_reply_to("standalone", via_button=True)
         click_row("middle", extend=True)
         until(lambda: chrome("return pane.messagePane.isMultiMessageBrowserVisible()"), "mixed selection summary")
         click_row("latest")

@@ -11340,7 +11340,8 @@ function InitEditor() {
   // than having a late-finishing async load mark our editor as modified when
   // the user hasn't typed anything yet, but that means the sheet must not
   // @import slow things, especially not over the network.
-  const domWindowUtils = GetCurrentEditorElement().contentWindow.windowUtils;
+  const editorElement = GetCurrentEditorElement();
+  const domWindowUtils = editorElement.contentWindow.windowUtils;
   domWindowUtils.loadSheetUsingURIString(
     "chrome://messenger/skin/messageQuotes.css",
     domWindowUtils.AGENT_SHEET
@@ -11350,9 +11351,11 @@ function InitEditor() {
     domWindowUtils.AGENT_SHEET
   );
 
-  window.content.browsingContext.allowJavascript = false;
-  window.content.browsingContext.docShell.allowAuth = false;
-  window.content.browsingContext.docShell.allowMetaRedirects = false;
+  // Each inline reply has its own editor browsing context.
+  const { browsingContext } = editorElement;
+  browsingContext.allowJavascript = false;
+  browsingContext.docShell.allowAuth = false;
+  browsingContext.docShell.allowMetaRedirects = false;
 
   editor.document.addEventListener(
     "error",
@@ -11433,7 +11436,7 @@ function InitEditor() {
     true
   );
 
-  gMsgCompose.initEditor(editor, window.content);
+  gMsgCompose.initEditor(editor, editorElement.contentWindow);
 
   if (!editor.document.doctype) {
     editor.document.insertBefore(

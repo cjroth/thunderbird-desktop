@@ -219,6 +219,10 @@ add_task(async function test_moving_contact_bug_1742904() {
 
   extension.onMessage("create", () => {
     const doc = gAboutMessage.document;
+    const details = doc.getElementById("messageHeaderDetailsButton");
+    if (details.ariaExpanded == "false") {
+      details.click();
+    }
     doc.querySelector("#expandedtoRow .recipient-address-book-button").click();
     extension.sendMessage();
   });

@@ -30,9 +30,8 @@ var {
 } = ChromeUtils.importESModule(
   "resource://testing-common/mail/FolderDisplayHelpers.sys.mjs"
 );
-const { ensure_cards_view, ensure_table_view } = ChromeUtils.importESModule(
-  "resource://testing-common/MailViewHelpers.sys.mjs"
-);
+const { ensure_cards_view, ensure_table_view, openMessageHeaderMenu } =
+  ChromeUtils.importESModule("resource://testing-common/MailViewHelpers.sys.mjs");
 var { add_message_to_folder, create_message, msgGen } =
   ChromeUtils.importESModule(
     "resource://testing-common/mail/MessageInjectionHelpers.sys.mjs"
@@ -60,6 +59,11 @@ var folderMore;
 var gInterestingMessage;
 
 add_setup(async function () {
+  // Fixtures share References headers. Keep them in the individual reader
+  // that this suite exercises.
+  await SpecialPowers.pushPrefEnv({
+    set: [["mail.thread.conversation.enabled", false]],
+  });
   folder = await create_folder("MessageWindowA");
   folderMore = await create_folder("MesageHeaderMoreButton");
 
@@ -110,8 +114,13 @@ add_setup(async function () {
   // this way rather than finding it in the DOM.
   aboutMessage.editContactInlineUI.panel.setAttribute("animate", false);
   await ensure_table_view(document);
+  // Leave room above the reader to click table rows below its sticky header.
+  const splitter = about3Pane.paneLayout.messagePaneSplitter;
+  const readerHeight = splitter.height;
+  splitter.height = Math.floor(about3Pane.innerHeight / 2);
 
   registerCleanupFunction(async () => {
+    splitter.height = readerHeight;
     await ensure_cards_view(document);
     // Delete created folder.
     folder.deleteSelf(false);
@@ -139,6 +148,16 @@ function get_last_visible_address(recipientsList) {
     return recipientsList.childNodes[recipientsList.childNodes.length - 2];
   }
   return last;
+}
+
+/** Open the native address rows before interacting with recipients. */
+function showAddressDetails() {
+  const toggle = aboutMessage.document.getElementById(
+    "messageHeaderDetailsButton"
+  );
+  if (toggle.getAttribute("aria-expanded") === "false") {
+    EventUtils.synthesizeMouseAtCenter(toggle, {}, aboutMessage);
+  }
 }
 
 add_task(async function test_add_tag_with_really_long_label() {
@@ -318,11 +337,10 @@ add_task(async function enter_msg_hdr_toolbar() {
   await assert_selected_and_displayed(window, curMessage);
 
   // Some buttons may be disabled, for example for feed messages.
-  const archiveButton =
-    aboutMessage.document.getElementById("hdrArchiveButton");
-  archiveButton.disabled = true;
+  const starButton = aboutMessage.document.getElementById("starMessageButton");
+  starButton.disabled = true;
 
-  const BUTTONS_SELECTOR = `toolbarbutton:not([hidden],[disabled],[is="toolbarbutton-menu-button"]), toolbaritem[id="hdrSmartReplyButton"]>toolbarbutton:not([hidden])>dropmarker, button:not([hidden])`;
+  const BUTTONS_SELECTOR = `toolbarbutton:not([hidden],[disabled],[is="toolbarbutton-menu-button"]), toolbaritem[id="hdrSmartReplyButton"]>toolbarbutton:not([hidden],[disabled])>dropmarker, button:not([hidden],[disabled])`;
   const headerToolbar = aboutMessage.document.getElementById(
     "header-view-toolbar"
   );
@@ -451,7 +469,7 @@ add_task(async function enter_msg_hdr_toolbar() {
     "The sender is now focused"
   );
 
-  archiveButton.disabled = false;
+  starButton.disabled = false;
 }).skip(AppConstants.platform == "macosx");
 
 /**
@@ -468,11 +486,13 @@ add_task(async function test_focus_after_button_click() {
 
   const clickButtonAndCheckFocus = async (id, messageChanges) => {
     const focusedBefore = Services.focus.focusedElement;
-    EventUtils.synthesizeMouseAtCenter(
-      aboutMessage.document.getElementById(id),
-      {},
-      aboutMessage
-    );
+    const action = aboutMessage.document.getElementById(id);
+    if (action.localName == "menuitem") {
+      const popup = await openMessageHeaderMenu(aboutMessage, EventUtils);
+      popup.activateItem(action);
+    } else {
+      EventUtils.synthesizeMouseAtCenter(action, {}, aboutMessage);
+    }
     if (messageChanges) {
       await wait_for_message_display_completion(window);
     }
@@ -527,6 +547,7 @@ add_task(async function test_more_button_with_many_recipients() {
   await assert_selected_and_displayed(window, curMessage);
 
   // Click on the "more" button.
+  showAddressDetails();
   EventUtils.synthesizeMouseAtCenter(
     aboutMessage.document.getElementById("expandedccBox").moreButton,
     {},
@@ -593,6 +614,7 @@ add_task(async function test_clicking_ab_button_opens_inline_contact_editor() {
   const contactPanel = aboutMessage.document.getElementById("editContactPanel");
   Assert.notEqual(contactPanel.state, "open");
 
+  showAddressDetails();
   const recipientsList =
     aboutMessage.document.getElementById("expandedtoBox").recipientsList;
   subtest_more_widget_ab_button_click(recipientsList);
@@ -1135,6 +1157,7 @@ add_task(
       aboutMessage.document.getElementById("editContactPanel");
     Assert.notEqual(contactPanel.state, "open");
 
+    showAddressDetails();
     const recipientsList =
       aboutMessage.document.getElementById("expandedtoBox").recipientsList;
     subtest_more_widget_ab_button_click(recipientsList);
@@ -1404,6 +1427,7 @@ add_task(async function test_context_menu_list_id_unclosed() {
     "the subject value itself should not be clamped"
   );
 
+  listIdRow.scrollIntoView({ block: "center", behavior: "instant" });
   const listIdPopup = aboutMessage.document.getElementById("listIdPopup");
   EventUtils.synthesizeMouseAtCenter(
     listIdRow,
@@ -1690,7 +1714,7 @@ add_task(async function test_view_more_button() {
   await wait_for_message_display_completion(window);
   await assert_selected_and_displayed(window, curMessage);
 
-  // Get the sender address.
+  showAddressDetails();
   const node =
     aboutMessage.document.getElementById("expandedtoBox").recipientsList;
   await subtest_more_widget_display(node);
@@ -1725,6 +1749,7 @@ add_task(async function test_view_more_button_focus() {
     await wait_for_message_display_completion(window);
     await assert_selected_and_displayed(window, curMessage);
 
+    showAddressDetails();
     let items = [
       ...aboutMessage.document.querySelectorAll(
         "#expandedtoBox .recipients-list li"

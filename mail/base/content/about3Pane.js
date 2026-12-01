@@ -2001,12 +2001,12 @@ var folderPane = {
       ? account
       : MailServices.accounts.defaultAccount;
     const identity = button.account?.defaultIdentity;
-    button.hidden = !identity;
-    if (!identity) {
+    const name = identity?.fullName || identity?.email;
+    button.hidden = !name;
+    if (!name) {
       return;
     }
 
-    const name = identity.fullName || identity.email;
     button.querySelector(".folder-account-name").textContent = name;
     button.querySelector(".folder-account-address").textContent = identity.email;
     const initial = name.trim().match(/[\p{L}\p{N}]/u)?.[0] || "";

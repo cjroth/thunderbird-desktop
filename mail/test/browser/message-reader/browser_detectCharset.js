@@ -75,6 +75,7 @@ async function extract_eml_body_textcontent(eml, autodetect = true) {
     aboutMessage.getMessagePaneBrowser().contentDocument.documentElement
       .textContent;
   const charset = aboutMessage.currentCharacterSet;
+  aboutMessage.document.getElementById("messageHeaderDetailsButton").click();
   Assert.equal(
     aboutMessage.document.querySelector("#expandedtoBox > ol")
       .childElementCount,

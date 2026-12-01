@@ -430,6 +430,14 @@ async function OnLoadMsgHeaderPane() {
   top.document.addEventListener("keypress", msgSecurityKeypressHandler);
 
   headerToolbarNavigation.init();
+  document
+    .getElementById("messageHeaderDetailsButton")
+    .addEventListener("click", () => gMessageHeader.toggleAddressDetails());
+  document
+    .getElementById("expandedtoBox")
+    .addEventListener("recipient-summary-changed", () =>
+      gMessageHeader.updateRecipientSummary()
+    );
 
   // Set up event listeners for the encryption technology button and panel.
   document
@@ -1259,25 +1267,6 @@ function showHeaderView(aHeaderTable) {
   for (const name in aHeaderTable) {
     const headerEntry = aHeaderTable[name];
     headerEntry.enclosingRow.hidden = !headerEntry.valid;
-
-    // If we're hiding the To field, we need to hide the date inline and show
-    // the duplicate on the subject line.
-    if (headerEntry.enclosingRow.id == "expandedtoRow") {
-      const dateLabel = document.getElementById("dateLabel");
-      const dateLabelSubject = document.getElementById("dateLabelSubject");
-      if (!headerEntry.valid) {
-        dateLabelSubject.setAttribute(
-          "datetime",
-          dateLabel.getAttribute("datetime")
-        );
-        dateLabelSubject.textContent = dateLabel.textContent;
-        dateLabelSubject.hidden = false;
-      } else {
-        dateLabelSubject.removeAttribute("datetime");
-        dateLabelSubject.textContent = "";
-        dateLabelSubject.hidden = true;
-      }
-    }
   }
 }
 
@@ -1399,6 +1388,8 @@ function UpdateExpandedMessageHeaders() {
     true
   );
 
+  gMessageHeader.updateAddressDetails();
+
   for (const headerName in currentHeaderData) {
     let headerEntry = null;
 
@@ -1478,6 +1469,7 @@ function UpdateExpandedMessageHeaders() {
     }
   }
 
+  gMessageHeader.updateRecipientSummary();
   gBuiltExpandedView = true;
 
   // Now update the view to make sure the right elements are visible.
@@ -2588,6 +2580,7 @@ const attachmentNameDNDObserver = {
 };
 
 function onShowOtherActionsPopup() {
+  updateDarkReaderToggle();
   const hasTabmail = !!top.document.getElementById("tabmail");
   const redirectSeparator = document.getElementById(
     "otherActionsRedirectSeparator"
@@ -2782,7 +2775,7 @@ const gHeaderCustomize = {
   customizeData: {
     showAvatar: true,
     showBigAvatar: false,
-    showFullAddress: true,
+    showFullAddress: false,
     hideLabels: true,
     subjectLarge: true,
     buttonStyle: "adaptive",
@@ -2815,6 +2808,7 @@ const gHeaderCustomize = {
       "message-header-large-subject",
       "message-header-buttons-only-icons",
       "message-header-buttons-only-text",
+      "message-header-show-sender-full-address",
       "message-header-hide-label-column"
     );
 
@@ -2824,7 +2818,6 @@ const gHeaderCustomize = {
         "message-header-buttons-adaptive",
         "message-header-large-subject",
         "message-header-show-recipient-avatar",
-        "message-header-show-sender-full-address",
         "message-header-hide-label-column"
       );
       return;
@@ -3032,6 +3025,75 @@ const gHeaderCustomize = {
  * fields that will be showed in the message header.
  */
 const gMessageHeader = {
+  expandedAddressURI: null,
+
+  /** Set the disclosure state before building the native recipient rows. */
+  updateAddressDetails() {
+    const button = document.getElementById("messageHeaderDetailsButton");
+    button.hidden =
+      !currentHeaderData.from?.headerValue ||
+      gViewAllHeaders ||
+      !!currentHeaderData.newsgroups ||
+      FeedUtils.isFeedMessage(gMessage);
+    if (button.hidden || this.expandedAddressURI != gMessageURI) {
+      this.expandedAddressURI = null;
+    }
+
+    button.ariaExpanded = String(!!this.expandedAddressURI);
+    document.getElementById("messageAddressDetails").hidden =
+      !button.hidden && !this.expandedAddressURI;
+  },
+
+  /** Describe the recipients and reply address on the disclosure. */
+  updateRecipientSummary() {
+    const button = document.getElementById("messageHeaderDetailsButton");
+    if (button.hidden) {
+      return;
+    }
+
+    const label = document.getElementById("messageHeaderRecipientSummary");
+    const summary = document.getElementById("expandedtoBox").recipientSummary;
+    if (summary) {
+      document.l10n.setAttributes(
+        label,
+        "message-header-recipient-summary",
+        summary
+      );
+    } else {
+      document.l10n.setAttributes(label, "message-header-address-details-label");
+    }
+
+    const replyTo = currentHeaderData["reply-to"];
+    if (replyTo) {
+      const address = MailServices.headerParser.extractHeaderAddressMailboxes(
+        replyTo.headerValue
+      );
+      document.l10n.setAttributes(
+        button,
+        "message-header-address-details-reply-to",
+        { address }
+      );
+    } else {
+      document.l10n.setAttributes(button, "message-header-address-details");
+    }
+  },
+
+  /** Reveal and measure recipient rows only when they have a layout box. */
+  toggleAddressDetails() {
+    const details = document.getElementById("messageAddressDetails");
+    this.expandedAddressURI = details.hidden ? gMessageURI : null;
+    this.updateAddressDetails();
+    if (!details.hidden) {
+      const rows = details.querySelectorAll(
+        '.message-header-row:not([hidden]) [is="multi-recipient-row"]'
+      );
+      for (const row of rows) {
+        row.buildView();
+      }
+    }
+    this.syncLabelsColumnWidths();
+  },
+
   /**
    * Get the newsgroup server corresponding to the currently selected message,
    * or the server of the first NNTP account.
@@ -3619,8 +3681,7 @@ function UpdateReplyButtons() {
     // RSS items hide all the reply buttons.
     buttonToShow = null;
   } else if (IsReplyListEnabled()) {
-    // Mail messages show the "reply" button (not the dual-button) and
-    // possibly the "reply all" and "reply list" buttons.
+    // The split button also offers Reply and Reply All.
     buttonToShow = "replyList";
   } else if (IsReplyAllEnabled()) {
     buttonToShow = "replyAll";
@@ -3643,14 +3704,8 @@ function UpdateReplyButtons() {
 
   const replyToSenderButton = document.getElementById("hdrReplyToSenderButton");
   if (replyToSenderButton) {
-    if (FeedUtils.isFeedMessage(gMessage)) {
-      replyToSenderButton.hidden = true;
-    } else if (smartReplyButton) {
-      replyToSenderButton.hidden =
-        buttonToShow == "reply" || buttonToShow == "followup";
-    } else {
-      replyToSenderButton.hidden = false;
-    }
+    // With smart reply, Reply to Sender is available in the split menu.
+    replyToSenderButton.hidden = !!smartReplyButton || !buttonToShow;
   }
 }
 
@@ -3721,15 +3776,13 @@ function MsgComposeDraftMessage(event) {
   commandController._composeMsgByType(Ci.nsIMsgCompType.Draft, event);
 }
 
-const trashButtonClickHandler = event => {
-  if (event.button == 0) {
-    goDoCommand(
-      event.shiftKey && event.target.dataset.imapDeleted == "false"
-        ? "cmd_shiftDeleteMessage"
-        : "cmd_deleteMessage"
-    );
-  }
-};
+function deleteFromMessageHeader(event) {
+  goDoCommand(
+    event.shiftKey && event.currentTarget.dataset.imapDeleted == "false"
+      ? "cmd_shiftDeleteMessage"
+      : "cmd_deleteMessage"
+  );
+}
 
 /**
  * Update the "archive", "junk" and "delete" buttons in the message header area.
@@ -3756,7 +3809,6 @@ function updateHeaderToolbarButtons() {
   junkButton.disabled = hideJunk;
   trashButton.disabled = false;
 
-  trashButton.addEventListener("click", trashButtonClickHandler);
   const isIMAPDeleted = gMessage?.flags & Ci.nsMsgMessageFlags.IMAPDeleted;
   document.l10n.setAttributes(
     trashButton,
@@ -4512,7 +4564,7 @@ var headerToolbarNavigation = {
    */
   get headerButtons() {
     return this.headerToolbar.querySelectorAll(
-      `toolbarbutton:not([hidden],[disabled],[is="toolbarbutton-menu-button"]),toolbaritem[id="hdrSmartReplyButton"]>toolbarbutton:not([hidden])>dropmarker, button:not([hidden])`
+      `toolbarbutton:not([hidden],[disabled],[is="toolbarbutton-menu-button"]),toolbaritem[id="hdrSmartReplyButton"]>toolbarbutton:not([hidden],[disabled])>dropmarker, button:not([hidden],[disabled])`
     );
   },
 

@@ -11,9 +11,10 @@ const { VirtualFolderHelper } = ChromeUtils.importESModule(
   "resource:///modules/VirtualFolderWrapper.sys.mjs"
 );
 
-const { ensure_cards_view, ensure_table_view } = ChromeUtils.importESModule(
-  "resource://testing-common/MailViewHelpers.sys.mjs"
-);
+const { ensure_cards_view, ensure_table_view, openMessageHeaderMenu } =
+  ChromeUtils.importESModule(
+    "resource://testing-common/MailViewHelpers.sys.mjs"
+  );
 
 const tabmail = document.getElementById("tabmail");
 const about3Pane = tabmail.currentAbout3Pane;
@@ -523,16 +524,19 @@ async function doDeleteCommand(expectedLoad) {
 
 async function doDeleteClick(expectedLoad) {
   await _doDelete(
-    function () {
-      const messageView =
-        threadTree.selectedIndices.length == 1
-          ? aboutMessage
-          : multiMessageView;
-      EventUtils.synthesizeMouseAtCenter(
-        messageView.document.getElementById("hdrTrashButton"),
-        {},
-        messageView
-      );
+    async function () {
+      if (threadTree.selectedIndices.length == 1) {
+        const popup = await openMessageHeaderMenu(aboutMessage, EventUtils);
+        popup.activateItem(
+          aboutMessage.document.getElementById("hdrTrashButton")
+        );
+      } else {
+        EventUtils.synthesizeMouseAtCenter(
+          multiMessageView.document.getElementById("hdrTrashButton"),
+          {},
+          multiMessageView
+        );
+      }
     },
     undefined,
     expectedLoad

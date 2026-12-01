@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, you can obtain one at http://mozilla.org/MPL/2.0/. */
 
+const { openMessageHeaderMenu } = ChromeUtils.importESModule(
+  "resource://testing-common/MailViewHelpers.sys.mjs"
+);
 const { MessageGenerator } = ChromeUtils.importESModule(
   "resource://testing-common/mailnews/MessageGenerator.sys.mjs"
 );
@@ -358,11 +361,8 @@ add_task(async function testMessagePaneSelection() {
     "DeleteOrMoveMsgCompleted"
   );
   const loadPromise = messageLoaded(6);
-  EventUtils.synthesizeMouseAtCenter(
-    aboutMessage.document.getElementById("hdrTrashButton"),
-    {},
-    aboutMessage
-  );
+  const popup = await openMessageHeaderMenu(aboutMessage, EventUtils);
+  popup.activateItem(aboutMessage.document.getElementById("hdrTrashButton"));
   await Promise.all([deletePromise, loadPromise]);
 
   // Check which message was deleted.
@@ -389,6 +389,8 @@ add_task(async function testMessagePaneSelection() {
 });
 
 add_task(async function testNonSelectionContextMenu() {
+  // This case inspects a reply addressed through the standalone composer.
+  await SpecialPowers.pushPrefEnv({ set: [["mail.compose.inReader", false]] });
   const mailContext = about3Pane.document.getElementById("mailContext");
   const openNewTabItem = about3Pane.document.getElementById(
     "mailContext-openNewTab"
@@ -425,6 +427,8 @@ add_task(async function testNonSelectionContextMenu() {
 
   async function doContextMenu(testIndex, messageId, itemToActivate) {
     const originalSelection = threadTree.selectedIndices;
+    threadTree.scrollToIndex(testIndex, true);
+    await new Promise(resolve => about3Pane.requestAnimationFrame(resolve));
 
     threadTree.addEventListener("select", reportBadSelectEvent);
     messagePaneBrowser.addEventListener("load", reportBadLoad, true);
@@ -639,7 +643,10 @@ add_task(async function test_read_new_properties() {
    */
   async function selectNewMessage(info) {
     // Ensure the message is new and unread.
-    const row = threadTree.getRowAtIndex(info.rowIndex);
+    const row = await TestUtils.waitForCondition(
+      () => threadTree.getRowAtIndex(info.rowIndex),
+      "Wait for the expanded message row"
+    );
     Assert.ok(row.dataset.properties.includes("new"), "Message should be new");
     Assert.ok(
       row.dataset.properties.includes("unread"),

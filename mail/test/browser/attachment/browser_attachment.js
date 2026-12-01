@@ -8,6 +8,9 @@
 
 "use strict";
 
+const { openMessageHeaderMenu } = ChromeUtils.importESModule(
+  "resource://testing-common/MailViewHelpers.sys.mjs"
+);
 var { close_compose_window, open_compose_with_forward } =
   ChromeUtils.importESModule(
     "resource://testing-common/mail/ComposeHelpers.sys.mjs"
@@ -851,16 +854,17 @@ add_task(async function test_delete_from_toolbar_buttons() {
       folder,
       "DeleteOrMoveMsgCompleted"
     );
-    const button = useUnifiedToolbar
-      ? document
-          .querySelector("unified-toolbar")
-          .querySelector('[is="delete-button"]')
-      : aboutMessage.document.getElementById("hdrTrashButton");
-    EventUtils.synthesizeMouseAtCenter(
-      button,
-      { clickCount: 1 },
-      button.documentGlobal
-    );
+    if (useUnifiedToolbar) {
+      const button = document
+        .querySelector("unified-toolbar")
+        .querySelector('[is="delete-button"]');
+      EventUtils.synthesizeMouseAtCenter(button, {}, button.documentGlobal);
+    } else {
+      const popup = await openMessageHeaderMenu(aboutMessage, EventUtils);
+      popup.activateItem(
+        aboutMessage.document.getElementById("hdrTrashButton")
+      );
+    }
     await completed;
     Assert.equal(
       tree.view.rowCount,

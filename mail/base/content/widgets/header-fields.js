@@ -133,6 +133,15 @@
               this.contactUpdated(subject);
               break;
           }
+          const firstAddress = this.#recipients[0]?.emailAddress;
+          if (
+            this.dataset.headerName == "to" &&
+            firstAddress &&
+            (subject instanceof Ci.nsIAbDirectory ||
+              subject.emailAddresses.includes(firstAddress))
+          ) {
+            this.dispatchEvent(new Event("recipient-summary-changed"));
+          }
         },
       };
 
@@ -202,7 +211,37 @@
       this.#recipients.push(recipient);
     }
 
+    /**
+     * @returns {{recipient: string, others: number}|null} The first recipient's
+     *   display name and the number of additional recipients.
+     */
+    get recipientSummary() {
+      const first = this.#recipients[0];
+      if (!first) {
+        return null;
+      }
+
+      let recipient = first.fullAddress || first.displayName;
+      if (
+        first.emailAddress &&
+        Services.prefs.getBoolPref("mail.showCondensedAddresses")
+      ) {
+        recipient =
+          lazy.DisplayNameUtils.formatDisplayName(
+            first.emailAddress,
+            first.displayName,
+            this.dataset.headerName
+          ) ||
+          first.displayName ||
+          first.emailAddress;
+      }
+      return { recipient, others: this.#recipients.length - 1 };
+    }
+
     buildView() {
+      if (this.closest("#messageAddressDetails[hidden]")) {
+        return;
+      }
       this.#maxLinesBeforeMore = Services.prefs.getIntPref(
         "mailnews.headers.show_n_lines_before_more"
       );
@@ -220,7 +259,9 @@
         node.contains(document.activeElement)
       );
       this.recipientsList.replaceChildren();
-      gMessageHeader.toggleScrollableHeader(showAllHeaders);
+      gMessageHeader.toggleScrollableHeader(
+        showAllHeaders && this.#recipients.length > 1
+      );
 
       // Store the available width of the entire row.
       // FIXME! The size of the rows can variate depending on when adjacent
@@ -468,6 +509,7 @@
         this.email.textContent = this.displayName;
         if (this.dataset.headerName == "from") {
           this.nameLine.textContent = this.displayName;
+          this.nameLine.removeAttribute("title");
           this.addressLine.textContent = "";
           this.avatar.replaceChildren();
           this.avatar.classList.remove("has-avatar");
@@ -499,7 +541,10 @@
       // Show only the display name if we have a valid card and the user wants
       // to show a condensed header (without the full email address) for saved
       // contacts.
-      if (showCondensedAddress && displayName) {
+      const inAddressDetails =
+        this.closest("#messageAddressDetails") &&
+        !document.getElementById("messageHeaderDetailsButton").hidden;
+      if (showCondensedAddress && displayName && !inAddressDetails) {
         this.email.textContent = displayName;
         this.email.setAttribute("title", this.fullAddress);
       } else {
@@ -509,11 +554,17 @@
 
       if (this.dataset.headerName == "from") {
         if (showCondensedAddress) {
+          // An address-like sender name must not conceal a different mailbox.
           this.nameLine.textContent =
-            displayName || this.displayName || this.fullAddress;
+            displayName ||
+            (this.displayName.includes("@")
+              ? this.fullAddress
+              : this.displayName) ||
+            this.emailAddress;
         } else {
           this.nameLine.textContent = this.fullAddress;
         }
+        this.nameLine.title = this.fullAddress;
         this.addressLine.textContent = this.emailAddress;
       }
 

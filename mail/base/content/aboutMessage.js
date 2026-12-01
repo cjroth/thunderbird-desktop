@@ -65,7 +65,14 @@ function getMessagePaneBrowser() {
 
 function updateDarkReaderToggle() {
   const toggle = document.getElementById("darkReaderEnabled");
-  toggle.checked = Services.prefs.getBoolPref("mail.dark-reader.enabled");
+  toggle.hidden =
+    !prefersDarkQuery.matches ||
+    window.matchMedia("(prefers-contrast)").matches ||
+    !Services.prefs.getBoolPref("mail.dark-reader.show-toggle");
+  toggle.toggleAttribute(
+    "checked",
+    Services.prefs.getBoolPref("mail.dark-reader.enabled")
+  );
   toggle.disabled = Services.prefs.prefIsLocked("mail.dark-reader.enabled");
 }
 
@@ -139,12 +146,17 @@ window.addEventListener("DOMContentLoaded", event => {
   forcedColorsQuery.addEventListener("change", msgObserver);
 
   updateDarkReaderToggle();
-  document.getElementById("darkReaderEnabled").addEventListener("change", e => {
-    const messagePane = getMessagePaneBrowser();
-    messageScrolled = messagePane.contentDocument.documentElement.scrollTop;
-    Services.prefs.setBoolPref("mail.dark-reader.enabled", e.target.checked);
-    messagePane.focus();
-  });
+  document
+    .getElementById("darkReaderEnabled")
+    .addEventListener("command", () => {
+      const messagePane = getMessagePaneBrowser();
+      messageScrolled = messagePane.contentDocument.documentElement.scrollTop;
+      Services.prefs.setBoolPref(
+        "mail.dark-reader.enabled",
+        !Services.prefs.getBoolPref("mail.dark-reader.enabled")
+      );
+      messagePane.focus();
+    });
 
   customElements.whenDefined("attachment-list").then(() => {
     window.dispatchEvent(

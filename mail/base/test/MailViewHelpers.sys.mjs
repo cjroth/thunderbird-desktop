@@ -8,6 +8,25 @@ import { ContentTask } from "resource://testing-common/ContentTask.sys.mjs";
 import { TestUtils } from "resource://testing-common/TestUtils.sys.mjs";
 
 /**
+ * Open the More menu in a message header.
+ *
+ * @param {Window} aboutMessage - The reader containing the header.
+ * @param {object} eventUtils - The browser test's input event helper.
+ * @returns {Promise<XULPopupElement>} The open popup.
+ */
+export async function openMessageHeaderMenu(aboutMessage, eventUtils) {
+  const popup = aboutMessage.document.getElementById("otherActionsPopup");
+  const shown = BrowserTestUtils.waitForPopupEvent(popup, "shown");
+  eventUtils.synthesizeMouseAtCenter(
+    aboutMessage.document.getElementById("otherActionsButton"),
+    {},
+    aboutMessage
+  );
+  await shown;
+  return popup;
+}
+
+/**
  * Helper method to switch to a cards view with vertical layout.
  *
  * @param {Document} doc - The DOM document.

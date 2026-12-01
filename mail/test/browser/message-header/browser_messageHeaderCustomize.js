@@ -55,25 +55,17 @@ add_task(async function test_customize_toolbar_buttons() {
   await assertVisibility(avatar, true, "The recipient avatar is shown");
 
   Assert.ok(
-    header.classList.contains("message-header-show-sender-full-address"),
-    "The From recipient is showing the full address on two lines"
+    !header.classList.contains("message-header-show-sender-full-address"),
+    "The sender's address should be collapsed by default"
   );
-  const multiLine = aboutMessage.document.querySelector(
-    ".recipient-multi-line"
+  const senderName = aboutMessage.document.querySelector(
+    "#expandedfromBox .recipient-multi-line-name"
   );
-  await assertVisibility(
-    multiLine,
-    true,
-    "The recipient multi line is visible"
+  const senderAddress = aboutMessage.document.querySelector(
+    "#expandedfromBox .recipient-multi-line-address"
   );
-  const singleLine = aboutMessage.document.querySelector(
-    ".recipient-single-line"
-  );
-  await assertVisibility(
-    singleLine,
-    false,
-    "he recipient single line is hidden"
-  );
+  await assertVisibility(senderName, true, "The sender's name should be visible");
+  await assertVisibility(senderAddress, false, "The address should be collapsed");
 
   Assert.ok(
     header.classList.contains("message-header-hide-label-column"),
@@ -141,7 +133,7 @@ add_task(async function test_customize_toolbar_buttons() {
     "headerShowFullAddress"
   );
   Assert.ok(
-    showFullAddress.checked,
+    !showFullAddress.checked,
     "The show full address field is in the default state"
   );
 
@@ -189,7 +181,7 @@ add_task(async function test_customize_toolbar_buttons() {
     "The avatar visibility wasn't changed"
   );
   Assert.ok(
-    header.classList.contains("message-header-show-sender-full-address"),
+    !header.classList.contains("message-header-show-sender-full-address"),
     "The full address visibility wasn't changed"
   );
   Assert.ok(
@@ -219,7 +211,7 @@ add_task(async function test_customize_toolbar_buttons() {
       !header.classList.contains("message-header-buttons-only-text") &&
       header.classList.contains("message-header-large-subject") &&
       header.classList.contains("message-header-show-recipient-avatar") &&
-      header.classList.contains("message-header-show-sender-full-address") &&
+      !header.classList.contains("message-header-show-sender-full-address") &&
       header.classList.contains("message-header-hide-label-column"),
     "The message header is clear of any custom style"
   );
@@ -239,19 +231,11 @@ add_task(async function test_customize_toolbar_buttons() {
 
   EventUtils.synthesizeMouseAtCenter(showFullAddress, {}, aboutMessage);
   await TestUtils.waitForCondition(
-    () => !header.classList.contains("message-header-show-sender-full-address"),
+    () => header.classList.contains("message-header-show-sender-full-address"),
     "The full address style was changed"
   );
-  await assertVisibility(
-    multiLine,
-    false,
-    "The recipient multi line is hidden"
-  );
-  await assertVisibility(
-    singleLine,
-    true,
-    "The recipient single line is visible"
-  );
+  await assertVisibility(senderName, true, "The sender's name should be visible");
+  await assertVisibility(senderAddress, true, "The address should be visible");
 
   EventUtils.synthesizeMouseAtCenter(hideLabels, {}, aboutMessage);
   await TestUtils.waitForCondition(
@@ -316,7 +300,7 @@ add_task(async function test_customize_toolbar_buttons() {
   );
   Assert.equal(
     Glean.mail.uiConfigurationMessageHeader.showFullAddress.testGetValue(),
-    "false",
+    "true",
     "should have correct showFullAddress"
   );
 
@@ -354,16 +338,8 @@ add_task(async function test_customize_toolbar_buttons() {
     "The subject line is large again"
   );
   await assertVisibility(avatar, true, "The recipient avatar is visible");
-  await assertVisibility(
-    multiLine,
-    true,
-    "The recipient multi line is visible"
-  );
-  await assertVisibility(
-    singleLine,
-    false,
-    "he recipient single line is hidden"
-  );
+  await assertVisibility(senderName, true, "The sender's name should be visible");
+  await assertVisibility(senderAddress, false, "The address should be collapsed");
   await TestUtils.waitForCondition(
     () => firstLabel.style.minWidth == "0px",
     "The first label has no min-width value"
@@ -394,7 +370,7 @@ add_task(async function test_customize_toolbar_buttons() {
   );
   Assert.equal(
     Glean.mail.uiConfigurationMessageHeader.showFullAddress.testGetValue(),
-    "true",
+    "false",
     "should have correct showFullAddress"
   );
 });

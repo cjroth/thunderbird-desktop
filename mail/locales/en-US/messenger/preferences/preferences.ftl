@@ -696,8 +696,8 @@ darken-messages-label =
     .accesskey = d
 darken-messages-description = In a dark theme, simple messages use a dark background. Some formatted emails stay light to preserve their design. Turn off to restore the sender’s colors if logos or buttons are hard to see.
 
-show-darken-messages-switch =
-    .label = Show the “Darken messages” switch in the message header
+show-darken-messages-menuitem =
+    .label = Show “Darken messages” in the message’s More menu
     .accesskey = h
 
 general-folder-settings-header = Folder settings
