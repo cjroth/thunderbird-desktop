@@ -70,6 +70,21 @@ async function setMessageWidth(width) {
   );
 }
 
+add_task(async function test_dividerSpansReadingPane() {
+  const header = view.document.getElementById("messageHeader");
+  for (const width of [420, 1440]) {
+    await setMessageWidth(width);
+    const bounds = header.getBoundingClientRect();
+    Assert.greater(
+      parseFloat(view.getComputedStyle(header).borderBlockEndWidth),
+      0,
+      "The message header should have a visible bottom divider"
+    );
+    Assert.equal(bounds.left, 0, "The divider should reach the left edge");
+    Assert.equal(bounds.right, width, "The divider should reach the right edge");
+  }
+});
+
 add_task(async function test_morePositionWhenSenderWraps() {
   await setMessageWidth(2000);
   const initialLoad = BrowserTestUtils.waitForEvent(view, "MsgLoaded");

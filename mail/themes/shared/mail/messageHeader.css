@@ -69,7 +69,8 @@
   --reader-inset: clamp(14px, 2.6vi, 24px);
   --reader-avatar: 28px;
   --toolbarbutton-header-bordercolor: transparent;
-  padding: var(--reader-inset) var(--reader-gutter) 0;
+  padding: var(--reader-inset) var(--reader-gutter) clamp(10px, 2vi, 16px);
+  border-block-end: 1px solid var(--desk-line, var(--layout-border-0));
   grid-template-columns: minmax(0, 1fr) fit-content(50%);
   gap: 4px 12px;
 
@@ -197,13 +198,6 @@
   & #buttonsBox:has(> #cryptoBox[hidden]),
   & #extraHeadersArea:empty {
     display: none;
-  }
-
-  &::after {
-    content: "";
-    grid-column: 1 / -1;
-    margin-block-start: clamp(6px, 1.3vi, 12px);
-    border-block-end: 1px solid var(--desk-line, var(--layout-border-0));
   }
 }
 
@@ -338,6 +332,7 @@
     --reader-inset: 8px;
     --reader-avatar: 26px;
     row-gap: 2px;
+    padding-block-end: 6px;
     max-block-size: 70dvh;
     box-sizing: border-box;
     overflow-y: auto;
@@ -345,10 +340,6 @@
 
     & #headerSubjectSecurityContainer {
       margin-block-end: 2px;
-    }
-
-    &::after {
-      margin-block-start: 4px;
     }
   }
 }
