@@ -143,7 +143,11 @@ def check_compose(binary, gecko, profile, plain_text):
             const sheet = message.getBoundingClientRect();
             const draft = card.getBoundingClientRect();
             const style = pane.getComputedStyle(card);
-            return style.borderStartStartRadius === "0px" && style.borderStartEndRadius === "0px" &&
+            const sheetStyle = pane.getComputedStyle(message);
+            const radius = style.borderStartStartRadius;
+            return parseFloat(radius) > 0 && radius === style.borderStartEndRadius &&
+              sheetStyle.boxShadow.includes(sheetStyle.borderBlockEndColor) &&
+              sheetStyle.boxShadow.includes("0px " + radius + " 0px 0px") &&
               parseFloat(style.borderEndStartRadius) > 0 && sheet.left === draft.left && sheet.right === draft.right &&
               Math.abs(sheet.bottom - draft.top) < 1 &&
               parseFloat(pane.getComputedStyle(message).borderBlockEndWidth) >= 8 &&

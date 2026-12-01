@@ -305,11 +305,13 @@ body.account-central .reader-open-first {
   &:has(> .reader-compose:not([inert])) {
     padding: var(--reader-frame-inset);
 
-    /* Extend the message surface up to the separate, full-width draft. */
+    /* Continue the message sheet behind just the rounded top of the draft. */
     & > :is(#messageBrowser, conversation-view):not([hidden]) {
       border-end-start-radius: 0;
       border-end-end-radius: 0;
-      border-block-end: clamp(8px, 1vw, 12px) solid var(--reader-sheet-background, var(--desk-surface));
+      --sheet-color: var(--reader-sheet-background, var(--desk-surface));
+      border-block-end: clamp(8px, 1vw, 12px) solid var(--sheet-color);
+      box-shadow: 0 var(--reader-frame-radius) 0 var(--sheet-color);
     }
   }
 
@@ -1250,14 +1252,9 @@ conversation-view {
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--desk-line);
-  border-radius: 12px;
+  border-radius: var(--reader-frame-radius);
   background: var(--desk-surface);
   box-shadow: 0 4px 18px color-mix(in srgb, var(--desk-ink) 5%, transparent);
-
-  &:not(.compose-expanded, .compose-solo) {
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
-  }
 
   &:is(.compose-expanded, .compose-solo) {
     flex: 1;
