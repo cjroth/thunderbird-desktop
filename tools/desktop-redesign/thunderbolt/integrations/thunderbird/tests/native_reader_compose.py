@@ -56,6 +56,42 @@ def run(binary, gecko, *, plain_text=False):
         """), "reader gutters and full-width email"
         chrome('pane.messagePane.messageBrowser.contentDocument.getElementById("hdrForwardButton").doCommand()')
         wait_for_editor("inline forward")
+        chrome("""
+            const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
+            const { Gloda } = ChromeUtils.importESModule("resource:///modules/gloda/GlodaPublic.sys.mjs");
+            const { GlodaMsgIndexer } = ChromeUtils.importESModule("resource:///modules/gloda/IndexMsg.sys.mjs");
+            Gloda._initMyIdentities();
+            const root = MailServices.accounts.localFoldersServer.rootFolder;
+            root.createSubfolder("History test", null);
+            const folder = root.getChildNamed("History test").QueryInterface(Ci.nsIMsgLocalMailFolder);
+            const hdr = folder.addMessage([
+              "From fixture-user@example.invalid Tue Nov 24 12:01:00 2026",
+              "From: Fixture <fixture-user@example.invalid>", "To: Ryan Test <ryan@example.invalid>",
+              "Subject: Previous outgoing message", "Message-ID: <recipient-history@example.invalid>",
+              "Date: Tue, 24 Nov 2026 12:01:00 +0000", "", "Test", "",
+            ].join("\\r\\n"));
+            GlodaMsgIndexer.indexMessages([[folder, hdr.messageKey]]);
+        """)
+        until(lambda: chrome("""
+            const { GlodaDatastore } = ChromeUtils.importESModule("resource:///modules/gloda/GlodaDatastore.sys.mjs");
+            return GlodaDatastore.findOutgoingRecipients(["ry"]).then(rows =>
+              rows.some(row => row.email === "ryan@example.invalid"));
+        """), "indexed outgoing recipient")
+        chrome("""
+            const input = editor.document.getElementById("toAddrInput");
+            input.focus();
+            input.setUserInput("ry");
+        """)
+        until(lambda: chrome("""
+            const input = editor.document.getElementById("toAddrInput");
+            return input.popupOpen && Array.from({length: input.controller.matchCount}, (_, i) =>
+              input.controller.getValueAt(i)).some(value => value.includes("ryan@example.invalid"));
+        """), "outgoing recipient visible in the inline Forward popup")
+        chrome("""
+            const input = editor.document.getElementById("toAddrInput");
+            input.closePopup();
+            input.setUserInput("");
+        """)
         forward = chrome("""
             const fields = editor.gMsgCompose.compFields;
             return [card.dataset.composeKind, fields.to, fields.cc, fields.bcc,
@@ -85,6 +121,8 @@ def run(binary, gecko, *, plain_text=False):
                 node => ["Left", "Right"].every(side => Math.abs(pad(node, side) - gutter) < 1)
               );
         """), "aligned composer header, attachment tray and footer"
+        chrome("editor.SaveAsDraft()")
+        until(lambda: chrome("return !!editor.gMsgCompose.compFields.draftId && !editor.gSaveOperationInProgress"), "saved forward")
         chrome('card.querySelector(".reader-compose-close").click()')
         until(lambda: chrome("return !card"), "closed forward")
         chrome('pane.document.querySelector(".reader-reply-launch").click()')

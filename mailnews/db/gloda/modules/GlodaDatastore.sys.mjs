@@ -1031,6 +1031,62 @@ export var GlodaDatastore = {
   asyncConnection: null,
 
   /**
+   * Find recipient identities on indexed outgoing messages. Query the relationship
+   * recorded for To, Cc and Bcc, keeping incoming-only correspondents out.
+   */
+  async findOutgoingRecipients(words) {
+    if (!this.asyncConnection || !words.length) {
+      return [];
+    }
+    const matches = words.map(
+      (_, i) =>
+        `(instr(lower(c.name), :word${i}) OR instr(lower(i.value), :word${i}))`
+    );
+    const statement = this.asyncConnection.createAsyncStatement(`
+      SELECT i.value, c.name
+      FROM attributeDefinitions d
+      JOIN messageAttributes a ON a.attributeID = d.id
+      JOIN identities i ON i.id = a.value
+      JOIN contacts c ON c.id = i.contactID
+      JOIN messages m ON m.id = a.messageID
+      WHERE d.extensionName = 'built-in' AND d.name = 'fromMe'
+        AND m.deleted = 0 AND m.messageKey IS NOT NULL AND i.kind = 'email'
+        AND ${matches.join(" AND ")}
+      GROUP BY i.id
+      ORDER BY (instr(lower(c.name), :word0) = 1 OR instr(lower(i.value), :word0) = 1) DESC,
+               count(*) DESC, max(m.date) DESC, i.value
+      LIMIT 50
+    `);
+    try {
+      words.forEach((word, i) => {
+        statement.params[`word${i}`] = word;
+      });
+      return await new Promise((resolve, reject) => {
+        const recipients = [];
+        statement.executeAsync({
+          handleResult(rows) {
+            let row;
+            while ((row = rows.getNextRow())) {
+              recipients.push({
+                email: row.getString(0),
+                name: row.getString(1),
+              });
+            }
+          },
+          handleError(error) {
+            reject(new Error(error.message));
+          },
+          handleCompletion() {
+            resolve(recipients);
+          },
+        });
+      });
+    } finally {
+      statement.finalize();
+    }
+  },
+
+  /**
    * Our "mailnews.database.global.datastore." preferences branch for debug
    * notification handling.  We register as an observer against this.
    */

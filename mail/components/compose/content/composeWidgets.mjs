@@ -922,6 +922,9 @@ class MailRecipientsArea extends MozXULElement {
   #setupAutocompleteInput(input) {
     const params = JSON.parse(input.getAttribute("autocompletesearchparam"));
     params.type = input.closest(".address-row").dataset.recipienttype;
+    if (input.classList.contains("mail-input")) {
+      input.minResultsForPopup = 1;
+    }
     input.setAttribute("autocompletesearchparam", JSON.stringify(params));
 
     // This method overrides the autocomplete binding's openPopup (essentially

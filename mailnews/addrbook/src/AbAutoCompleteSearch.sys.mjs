@@ -11,6 +11,11 @@ import {
   generateQueryURI,
 } from "resource:///modules/ABQueryUtils.sys.mjs";
 
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  GlodaDatastore: "resource:///modules/gloda/GlodaDatastore.sys.mjs",
+});
+
 var MAX_ASYNC_RESULTS = 100;
 
 function nsAbAutoCompleteResult(aSearchString) {
@@ -384,6 +389,7 @@ AbAutoCompleteSearch.prototype = {
   async startSearch(aSearchString, aSearchParam, aPreviousResult, aListener) {
     const params = aSearchParam ? JSON.parse(aSearchParam) : {};
     var result = new nsAbAutoCompleteResult(aSearchString);
+    this._result = result;
     if ("type" in params && !this.applicableHeaders.has(params.type)) {
       result.searchResult = Ci.nsIAutoCompleteResult.RESULT_IGNORED;
       aListener.onSearchResult(this, result);
@@ -522,6 +528,48 @@ AbAutoCompleteSearch.prototype = {
       );
     });
 
+    if (
+      this.applicableHeaders.has(params.type) &&
+      Services.prefs.getBoolPref("mail.enable_autocomplete") &&
+      Services.prefs.getBoolPref("mail.collect_email_address_outgoing") &&
+      Services.prefs.getBoolPref("mailnews.database.global.indexer.enabled")
+    ) {
+      try {
+        const recipients =
+          await lazy.GlodaDatastore.findOutgoingRecipients(searchWords);
+        const seen = new Set(
+          result._searchResults.map(entry => entry.emailToUse.toLowerCase())
+        );
+        for (const { email, name } of recipients) {
+          if (seen.has(email.toLowerCase())) {
+            continue;
+          }
+          seen.add(email.toLowerCase());
+          const card = Cc[
+            "@mozilla.org/addressbook/cardproperty;1"
+          ].createInstance(Ci.nsIAbCard);
+          card.primaryEmail = email;
+          card.displayName = name === email ? "" : name;
+          const value = this._parser
+            .makeMailboxObject(card.displayName, email)
+            .toString();
+          // The ranked history query is bounded. Query again on narrower input.
+          result._searchResults.push({
+            value,
+            label: value,
+            card,
+            emailToUse: email,
+            isCompleteResult: false,
+          });
+        }
+      } catch (error) {
+        console.error("Could not search outgoing mail recipients", error);
+      }
+    }
+    if (this._result !== result) {
+      return;
+    }
+
     if (result.matchCount) {
       result.searchResult = Ci.nsIAutoCompleteResult.RESULT_SUCCESS;
       result.defaultIndex = 0;
@@ -540,7 +588,6 @@ AbAutoCompleteSearch.prototype = {
     aListener.onSearchResult(this, result);
 
     // Start searching our asynchronous autocomplete directories.
-    this._result = result;
     const searches = new Set();
     for (const dir of asyncDirectories) {
       const comment = this._commentColumn == 1 ? dir.dirName : "";
