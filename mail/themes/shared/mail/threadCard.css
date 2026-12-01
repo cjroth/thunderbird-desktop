@@ -72,6 +72,7 @@
 #threadTree[rows="thread-card"] {
   padding-block: 4px;
   --avatar-size: 22px;
+  --card-action-size: clamp(24px, calc(var(--list-item-min-height) + 2px), 32px);
 
   :root[uidensity="compact"] & {
     --avatar-size: 18px;
@@ -448,16 +449,19 @@
           opacity: 0.85;
         }
 
+        & :is(.tree-button-more, .button-star) {
+          flex: none;
+          inline-size: var(--card-action-size);
+          background-position: center;
+          background-repeat: no-repeat;
+        }
+
         & .tree-button-more {
           --icon-size: 18px;
-          --card-menu-size: clamp(24px, calc(var(--list-item-min-height) + 2px), 32px);
-          inline-size: var(--card-menu-size);
-          block-size: var(--card-menu-size);
+          block-size: var(--card-action-size);
           border-radius: 50%;
-          flex: none;
           color: inherit;
           background-image: var(--icon-kebab);
-          background-position: center;
           -moz-context-properties: fill, stroke;
           fill: currentColor;
           stroke: currentColor;
