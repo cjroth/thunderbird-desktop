@@ -451,3 +451,80 @@ add_task(async function test_status_indicator_fluent() {
     "An unread message should have the correct fluent ID for the status indicator"
   );
 });
+
+add_task(async function testHeaderSpacingAcrossStatusFilters() {
+  const inbox = testFolder
+    .createLocalSubfolder("Inbox")
+    .QueryInterface(Ci.nsIMsgLocalMailFolder);
+  inbox.addMessage(new MessageGenerator().makeMessage().toMessageString());
+  inbox.markAllMessagesRead(null);
+  await ensure_cards_view(document);
+  const loaded = BrowserTestUtils.waitForEvent(about3Pane, "allMessagesLoaded");
+  about3Pane.displayFolder(inbox.URI);
+  await loaded;
+
+  const doc = about3Pane.document;
+  const header = doc.getElementById("threadPaneHeaderBar");
+  const scopeButtons = [...header.querySelectorAll("[data-mail-scope]")];
+  const controls = [
+    doc.getElementById("threadPaneFolderName"),
+    doc.getElementById("threadPaneFolderCount"),
+    ...scopeButtons,
+  ];
+  function positions() {
+    const bounds = header.getBoundingClientRect();
+    const rtl = header.matches(":dir(rtl)");
+    return controls.map(control => {
+      const rect = control.getBoundingClientRect();
+      const inset = rtl ? bounds.right - rect.right : rect.left - bounds.left;
+      return [inset, rect.top - bounds.top];
+    });
+  }
+
+  const reader = about3Pane.messagePane;
+  const splitter = about3Pane.paneLayout.messagePaneSplitter;
+  const previousWidth = splitter.width;
+  const readerWasVisible = about3Pane.paneLayout.messagePaneVisible;
+  registerCleanupFunction(() => {
+    splitter.width = previousWidth;
+    about3Pane.paneLayout.messagePaneVisible = readerWasVisible;
+  });
+  about3Pane.paneLayout.messagePaneVisible = true;
+  // Start with a narrow list, as when a reader sits beside the Inbox.
+  splitter.width =
+    reader.getBoundingClientRect().width +
+    header.getBoundingClientRect().width -
+    320;
+  const initialPositions = positions();
+  const initialWidth = header.getBoundingClientRect().width;
+
+  for (const scope of ["unread", "starred", "all"]) {
+    const button = scopeButtons.find(
+      element => element.dataset.mailScope == scope
+    );
+    EventUtils.synthesizeMouseAtCenter(button, {}, about3Pane);
+    const empty = scope != "all";
+    await TestUtils.waitForCondition(
+      () =>
+        button.ariaPressed == "true" &&
+        BrowserTestUtils.isHidden(reader) == empty &&
+        (about3Pane.gDBView.rowCount == 0) == empty,
+      `The ${scope} filter should settle before measuring the header`
+    );
+    if (empty) {
+      Assert.greater(
+        header.getBoundingClientRect().width,
+        initialWidth,
+        "The empty list should fill the reader's space"
+      );
+    }
+    for (const [i, [inset, top]] of positions().entries()) {
+      const [initialInset, initialTop] = initialPositions[i];
+      Assert.lessOrEqual(
+        Math.max(Math.abs(inset - initialInset), Math.abs(top - initialTop)),
+        0.5,
+        `${controls[i].id || controls[i].dataset.mailScope} should stay in place in ${scope}`
+      );
+    }
+  }
+});

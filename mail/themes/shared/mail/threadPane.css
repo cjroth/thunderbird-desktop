@@ -628,12 +628,11 @@ tr[data-properties~="outgoing"].selected .correspondentcol-column {
 }
 
 #threadPane .list-header-bar {
-  --list-heading-gutter: clamp(12px, 4cqi, 22px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   box-sizing: border-box;
-  padding: 20px var(--list-heading-gutter) 0;
+  padding: 20px 16px 0;
   gap: 13px 8px;
 
   &[hidden] {
@@ -642,7 +641,8 @@ tr[data-properties~="outgoing"].selected .correspondentcol-column {
 
   & .list-header-bar-container-start {
     min-inline-size: 0;
-    gap: 9px;
+    flex-wrap: wrap;
+    gap: 2px 9px;
     padding: 0;
   }
 
@@ -751,13 +751,6 @@ tr[data-properties~="outgoing"].selected .correspondentcol-column {
 :root[uidensity="compact"] #threadPane .list-header-bar {
   gap: 7px;
   padding-block-start: 9px;
-}
-
-@container threadPane (width < 330px) {
-  #threadPane .list-header-bar .list-header-bar-container-start {
-    display: grid;
-    gap: 2px;
-  }
 }
 
 @media (prefers-contrast: no-preference) and (forced-colors: none) {
