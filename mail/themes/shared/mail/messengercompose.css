@@ -1752,7 +1752,7 @@ dialog .key-info-block {
 }
 
 :root[data-reader-compose] {
-  --reply-inset: clamp(16px, 4.5vi, 24px);
+  --reply-inset: clamp(24px, calc(4vi + 8px), 40px);
 
   & :is(#titlebar, #compose-toolbar-menubar2, #headersSplitter, .writing-tools) {
     display: none;
@@ -1775,10 +1775,19 @@ dialog .key-info-block {
     border-block-end: 1px solid var(--desk-line);
   }
 
+  & #MsgHeadersToolbar :is(#identityLabel, .address-label-container label) {
+    margin-inline: 0;
+    text-align: start;
+  }
+
   & #MsgHeadersToolbar #msgSubject {
     font: 600 1.05rem/1.4 var(--desk-font);
     letter-spacing: -0.012em;
     padding-block: 4px;
+
+    &:not(.with-icon) {
+      padding-inline: 0;
+    }
   }
 
   & #subject-box {
@@ -1836,6 +1845,47 @@ dialog .key-info-block {
     }
   }
 
+  & #attachmentArea > summary {
+    align-items: center;
+    gap: 7px;
+    padding: 6px var(--reply-inset);
+    color: var(--desk-muted);
+    background: var(--desk-surface);
+    font: 550 0.9rem/1.4 var(--desk-font);
+  }
+
+  & #attachmentBucketSize {
+    margin-inline-start: auto;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & #attachmentBucket {
+    box-sizing: border-box;
+    gap: 4px;
+    padding: 2px var(--reply-inset) 8px;
+    border: 0;
+    background: var(--desk-surface);
+    color: var(--desk-ink);
+  }
+
+  & #attachmentBucket .attachmentItem {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    padding: 3px 8px;
+    border-radius: 7px;
+    border-color: var(--desk-line);
+  }
+
+  & #attachmentBucket:not(:focus-within) .attachmentItem[selected] {
+    background: var(--desk-accent-soft);
+    color: var(--desk-ink);
+  }
+
   & #messageEditor {
     margin-block: 8px;
   }
@@ -1850,7 +1900,7 @@ dialog .key-info-block {
     flex-direction: row;
     align-items: center;
     gap: 2px;
-    padding: 6px var(--reply-inset);
+    padding: 8px var(--reply-inset);
     border-block-start: 1px solid var(--desk-line);
     background: var(--desk-surface);
     min-inline-size: 0;
@@ -1922,7 +1972,7 @@ dialog .key-info-block {
   }
 }
 
-:root[data-reader-compose="reply"] {
+:root:is([data-reader-compose="reply"], [data-reader-compose="forward"]) {
   & #composeContentBox #MsgHeadersToolbar {
     grid-template-columns: 0 fit-content(6rem) minmax(0, 1fr) auto;
     grid-template-rows: auto auto auto;
@@ -1960,8 +2010,8 @@ dialog .key-info-block {
     grid-row: 1;
   }
 
-  & #MsgHeadersToolbar:has(.reader-compose-details[aria-expanded="false"])
-    :is(#top-gradient-box, #subject-box) {
+  & #MsgHeadersToolbar:has(.reader-compose-details[aria-expanded="false"]) #top-gradient-box,
+  &[data-reader-compose="reply"] #MsgHeadersToolbar:has(.reader-compose-details[aria-expanded="false"]) #subject-box {
     /* The native subject input needs a layout frame for its editor. */
     position: absolute;
     visibility: hidden;

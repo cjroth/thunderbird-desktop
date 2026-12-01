@@ -64,6 +64,27 @@ def run(binary, gecko, *, plain_text=False):
         """)
         assert forward[:6] == ["forward", "", "", "", 1, "message/rfc822"], forward
         assert forward[6:] == ["Thunderbolt MCP sample.eml", False], forward
+        assert chrome("""
+            const doc = editor.document;
+            const box = selector => doc.querySelector(selector).getBoundingClientRect();
+            const details = doc.getElementById("readerComposeDetails");
+            const visible = node => editor.getComputedStyle(node).visibility === "visible";
+            const from = doc.getElementById("top-gradient-box");
+            if (visible(from) || !visible(doc.getElementById("msgSubject"))) {
+              return false;
+            }
+            details.click();
+            if (!visible(from)) {
+              return false;
+            }
+            details.click();
+            const gutter = box("#MsgHeadersToolbar").left;
+            const pad = (node, side) => parseFloat(node.ownerDocument.defaultView.getComputedStyle(node)["padding" + side]);
+            return [card.querySelector("header"), doc.querySelector("#attachmentArea > summary"),
+              doc.querySelector("#attachmentBucket"), doc.querySelector("#compose-toolbox")].every(
+                node => ["Left", "Right"].every(side => Math.abs(pad(node, side) - gutter) < 1)
+              );
+        """), "aligned composer header, attachment tray and footer"
         chrome('card.querySelector(".reader-compose-close").click()')
         until(lambda: chrome("return !card"), "closed forward")
         chrome('pane.document.querySelector(".reader-reply-launch").click()')
