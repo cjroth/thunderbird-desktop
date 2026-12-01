@@ -142,7 +142,23 @@ def run(args):
             chrome("doc.getElementById('mailButton').click()")
             wait_for(lambda: chrome("return !!tabmail.currentAbout3Pane"), "mail view")
             check_mail_palette(chrome, mode)
+            def paper_colors():
+                return chrome("""
+                    const pane = tabmail.currentAbout3Pane;
+                    const reader = pane.messagePane.messageBrowser.contentWindow;
+                    const body = reader.getMessagePaneBrowser();
+                    return [reader.getComputedStyle(body).paddingLeft,
+                      reader.getComputedStyle(body).backgroundColor,
+                      pane.getComputedStyle(pane.document.getElementById("messagePane"), "::before").backgroundColor];
+                """)
+
+            width, gutter, footer = paper_colors()
+            assert float(width[:-2]) > 0 and gutter == footer == "rgb(255, 255, 255)", (width, gutter, footer)
             screenshot(f"mail-{mode}")
+            if mode == "dark":
+                chrome('Services.prefs.setBoolPref("mail.dark-reader.enabled", true)')
+                wait_for(lambda: paper_colors()[0] == "0px" and paper_colors()[2] != footer, "dark reader sheet")
+                chrome('Services.prefs.clearUserPref("mail.dark-reader.enabled")')
             open_space(request)
             appearance = content("return window.messenger.thunderboltPanel.getAppearance()")
             content("document.activeElement.blur()")

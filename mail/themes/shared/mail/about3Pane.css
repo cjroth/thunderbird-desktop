@@ -286,7 +286,7 @@ body.account-central .reader-open-first {
       inset: var(--reader-frame-inset);
       border: 1px solid var(--desk-line);
       border-radius: var(--reader-frame-radius);
-      background: var(--desk-surface);
+      background: var(--reader-sheet-background, var(--desk-surface));
       box-shadow: 0 2px 8px color-mix(in srgb, var(--desk-ink) 5%, transparent);
       pointer-events: none;
     }
@@ -294,6 +294,11 @@ body.account-central .reader-open-first {
     & > #messageBrowser {
       border-radius: calc(var(--reader-frame-radius) - 1px);
       overflow: clip;
+    }
+
+    &:has(> .reader-reply-entry:not([hidden])) > #messageBrowser {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
     }
   }
 
@@ -1163,6 +1168,18 @@ conversation-view {
 
 .reader-reply-entry:not([hidden]) {
   padding: 10px var(--reader-gutter) clamp(12px, 2.8cqh, 24px);
+}
+
+/* Continue the original-color message sheet behind the reply affordance. */
+/* stylelint-disable-next-line media-query-no-invalid */
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (not -moz-pref("mail.dark-reader.enabled")) {
+  #messagePane {
+    --reader-sheet-background: var(--color-white);
+  }
+
+  .reader-reply-entry {
+    color-scheme: light;
+  }
 }
 
 .reader-reply-launch {

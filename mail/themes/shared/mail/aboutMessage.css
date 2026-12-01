@@ -20,9 +20,20 @@
 
 @media screen {
   #messagepane {
-    margin-block: clamp(20px, 4vi, 36px);
+    --reader-block-inset: clamp(20px, 4vi, 36px);
+    margin-block: var(--reader-block-inset);
     min-inline-size: 0;
     margin-inline: var(--reader-gutter);
+  }
+}
+
+/* Paint the reader-owned inset without adding width to the message document. */
+/* stylelint-disable-next-line media-query-no-invalid */
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (not -moz-pref("mail.dark-reader.enabled")) {
+  #messagepane {
+    margin: 0;
+    background-color: var(--color-white);
+    padding: var(--reader-block-inset) var(--reader-gutter);
   }
 }
 

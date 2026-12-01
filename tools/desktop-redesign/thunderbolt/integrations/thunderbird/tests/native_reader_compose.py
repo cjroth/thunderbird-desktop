@@ -50,7 +50,8 @@ def run(binary, gecko, *, plain_text=False):
             const browserStyle = view.getComputedStyle(browser);
             doc.body.style.width = "100%";
             return ["Left", "Right"].every(side =>
-              parseFloat(browserStyle["margin" + side]) + parseFloat(bodyStyle["margin" + side])
+              parseFloat(browserStyle["margin" + side]) + parseFloat(browserStyle["padding" + side])
+                + parseFloat(bodyStyle["margin" + side])
                 === parseFloat(headerStyle["padding" + side])
             ) && doc.defaultView.scrollMaxX === 0;
         """), "reader gutters and full-width email"
