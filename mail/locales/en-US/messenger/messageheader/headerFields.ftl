@@ -176,6 +176,11 @@ message-darken-menuitem =
     .tooltiptext = Applies to all messages. Logos and buttons may look different. Turn off to see the sender’s colors.
     .aria-description = { message-darken-menuitem.tooltiptext }
 
+message-restore-colors-menuitem =
+    .label = Use original message colors
+    .tooltiptext = Show all messages in their original colors.
+    .aria-description = { message-restore-colors-menuitem.tooltiptext }
+
 ## Remote content
 
 message-bar-remote-content-blocked = Remote content blocked for your privacy.

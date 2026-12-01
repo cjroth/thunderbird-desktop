@@ -60,14 +60,9 @@ async function toggle_dark_reader(enable) {
   await msgLoaded;
   const toggle = aboutMessage.document.getElementById("darkReaderEnabled");
   Assert.equal(
-    toggle.hasAttribute("checked"),
-    enable,
-    "The menu item should follow the setting"
-  );
-  Assert.equal(
     aboutMessage.document.l10n.getAttributes(toggle).id,
-    "message-darken-menuitem",
-    "The menu item should explain what darkening does"
+    enable ? "message-restore-colors-menuitem" : "message-darken-menuitem",
+    "The menu item should describe the available action"
   );
 }
 

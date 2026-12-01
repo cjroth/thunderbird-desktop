@@ -156,25 +156,30 @@ def run(args):
             assert float(width[:-2]) > 0 and gutter == footer == "rgb(255, 255, 255)", (width, gutter, footer)
             screenshot(f"mail-{mode}")
             if mode == "dark":
-                chrome('Services.prefs.setBoolPref("mail.dark-reader.enabled", true)')
-                wait_for(lambda: paper_colors()[0] == "0px" and paper_colors()[2] != footer, "dark reader sheet")
-                chrome("""
-                    const readerDoc = tabmail.currentAbout3Pane.messagePane.messageBrowser.contentDocument;
-                    const popup = readerDoc.getElementById("otherActionsPopup");
-                    const shown = new Promise(resolve => popup.addEventListener("popupshown", () => resolve(true), {once: true}));
-                    popup.openPopup(readerDoc.getElementById("otherActionsButton"), "after_end");
-                    return shown;
-                """)
-                assert chrome("""
-                    const readerDoc = tabmail.currentAbout3Pane.messagePane.messageBrowser.contentDocument;
-                    const item = readerDoc.getElementById("saveAsMenuItem");
-                    const icon = item.querySelector(".menu-icon");
-                    const check = readerDoc.querySelector("#darkReaderEnabled[checked] > .menu-icon");
-                    return check?.checkVisibility({visibilityProperty: true}) &&
-                      !icon.checkVisibility({visibilityProperty: true});
-                """), "Text-only menu commands should reserve an empty gutter"
-                chrome('tabmail.currentAbout3Pane.messagePane.messageBrowser.contentDocument.getElementById("otherActionsPopup").hidePopup()')
-                chrome('Services.prefs.clearUserPref("mail.dark-reader.enabled")')
+                for label in ("Darken messages", "Use original message colors"):
+                    chrome("""
+                        const reader = tabmail.currentAbout3Pane.messagePane.messageBrowser.contentDocument;
+                        const popup = reader.getElementById("otherActionsPopup");
+                        const shown = new Promise(resolve => popup.addEventListener("popupshown", () => resolve(true), {once: true}));
+                        popup.openPopup(reader.getElementById("otherActionsButton"), "after_end");
+                        return shown;
+                    """)
+                    assert chrome("""
+                        const reader = tabmail.currentAbout3Pane.messagePane.messageBrowser.contentDocument;
+                        const action = reader.getElementById("darkReaderEnabled");
+                        const customize = reader.getElementById("messageHeaderMoreMenuCustomize");
+                        const left = el => el.querySelector(".menu-text").getBoundingClientRect().left;
+                        return action.label === arguments[0] && left(action) === left(customize) &&
+                          !action.querySelector(".menu-icon").checkVisibility({visibilityProperty: true});
+                    """, label), label
+                    chrome("""
+                        const reader = tabmail.currentAbout3Pane.messagePane.messageBrowser.contentDocument;
+                        reader.getElementById("otherActionsPopup").activateItem(reader.getElementById("darkReaderEnabled"));
+                    """)
+                    if label == "Darken messages":
+                        wait_for(lambda: paper_colors()[0] == "0px" and paper_colors()[2] != footer, "dark reader sheet")
+                    else:
+                        wait_for(lambda: paper_colors()[2] == footer, "original message colors")
             open_space(request)
             appearance = content("return window.messenger.thunderboltPanel.getAppearance()")
             content("document.activeElement.blur()")

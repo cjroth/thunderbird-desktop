@@ -69,9 +69,11 @@ function updateDarkReaderToggle() {
     !prefersDarkQuery.matches ||
     window.matchMedia("(prefers-contrast)").matches ||
     !Services.prefs.getBoolPref("mail.dark-reader.show-toggle");
-  toggle.toggleAttribute(
-    "checked",
+  document.l10n.setAttributes(
+    toggle,
     Services.prefs.getBoolPref("mail.dark-reader.enabled")
+      ? "message-restore-colors-menuitem"
+      : "message-darken-menuitem"
   );
   toggle.disabled = Services.prefs.prefIsLocked("mail.dark-reader.enabled");
 }
