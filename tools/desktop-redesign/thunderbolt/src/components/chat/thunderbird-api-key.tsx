@@ -8,7 +8,7 @@ import { useChatStore } from '@/chats/chat-store'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useDatabase } from '@/contexts'
-import { updateModel } from '@/dal/models'
+import { saveThunderbirdKey } from '@/dal/thunderbird-key'
 import { thunderbirdModel } from '@/providers/thunderbird-model'
 
 /** Distinguish a missing key from the period before PowerSync loads the model on startup. */
@@ -30,7 +30,7 @@ export const ThunderbirdKeyForm = ({ hasKey, onSaved }: { hasKey: boolean; onSav
       return t`Enter your API key`
     }
     try {
-      await updateModel(db, thunderbirdModel.id, { apiKey: clear ? null : key })
+      await saveThunderbirdKey(db, clear ? null : key)
     } catch {
       return t`Failed to save the model.`
     }

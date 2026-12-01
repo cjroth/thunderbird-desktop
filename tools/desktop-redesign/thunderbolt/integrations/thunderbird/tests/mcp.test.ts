@@ -58,6 +58,9 @@ const setup = () => {
         { id: 'account', name: 'Local', type: 'none', identities: [], rootFolder: { id: 'root' } },
       ]),
     },
+    folders: {
+      query: mock(async () => [{ id: 'primary-inbox' }, { id: 'work-inbox' }]),
+    },
     messages: {
       get: mock(async () => ({ id: 1, subject: 'Fixture' })),
       query: mock(async () => ({ id: 'cursor', messages: [{ id: 1, subject: 'Fixture' }] })),
@@ -129,6 +132,29 @@ test('the normal AI SDK negotiates MCP, discovers tools and dispatches through T
     })
     const invalid = await invoke('search_messages', { limit: 300 })
     expect(invalid.isError).toBe(true)
+    expect(api.messages.query).toHaveBeenCalledTimes(1)
+  } finally {
+    await client.close()
+  }
+})
+
+test('inbox search targets physical inboxes in a single tool call and never widens an empty scope', async () => {
+  const { api, connect } = setup()
+  const client = await connect()
+  try {
+    const { search_messages: search } = client.toolsFromDefinitions(await client.listTools())
+    const context = { messages: [], toolCallId: 'fixture' }
+    await search.execute({ inboxOnly: true, unread: true }, context)
+    expect(api.folders.query).toHaveBeenCalledWith({ specialUse: ['inbox'], isVirtual: false })
+    expect(api.messages.query).toHaveBeenCalledWith({
+      folderId: ['primary-inbox', 'work-inbox'],
+      unread: true,
+      messagesPerPage: 25,
+    })
+    await search.execute({ inboxOnly: true, folderId: 'archive' }, context)
+    api.folders.query.mockResolvedValueOnce([])
+    const empty = await search.execute({ inboxOnly: true }, context)
+    expect(empty.content).toEqual([{ type: 'text', text: '{"messages":[],"nextPage":null}' }])
     expect(api.messages.query).toHaveBeenCalledTimes(1)
   } finally {
     await client.close()

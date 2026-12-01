@@ -465,6 +465,27 @@
          isNull(modelsTable.deletedAt),
          providerConnectionCondition,
          providerVisibilityCondition,
+--- a/src/dal/provider-connections.ts
++++ b/src/dal/provider-connections.ts
+@@ -33,6 +33,8 @@
+ import { writeChatGPTRegistration } from '@/providers/chatgpt-registration'
+ import { resolveOAuthAccessToken, withProviderOAuthLock } from '@/providers/oauth-session'
+ import { getIdentitySignal } from '@/lib/identity-lifetime'
++import { isThunderbirdPanel } from '@/lib/thunderbird'
++import { assertThunderbirdConnection } from '@/providers/thunderbird-model'
+ import { providerConnectionMigrationMetadata } from '@/db/powersync/crud-metadata'
+ import { revokeReplacedTinfoilAuthorization, tinfoilSession, withTinfoilSessionLock } from '@/lib/tinfoil-session'
+ import { getOtariEndpoints, normalizeOtariOrigin } from '@/lib/otari-auth'
+@@ -456,6 +458,9 @@
+   }
+   const { credentials: serialized, ...metadata } = row
+   const connection = { ...metadata, connected: true } as ProviderConnection
++  if (isThunderbirdPanel) {
++    assertThunderbirdConnection(connection)
++  }
+   const credentials = JSON.parse(serialized) as ProviderCredentials
+   const usesRefreshSession = connection.authMethod === 'oauth' && Boolean(credentials.oauth)
+   const apiKey = usesRefreshSession
 --- a/src/db/database.ts
 +++ b/src/db/database.ts
 @@ -34,6 +34,11 @@

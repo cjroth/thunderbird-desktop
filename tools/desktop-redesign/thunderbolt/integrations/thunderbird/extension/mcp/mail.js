@@ -56,27 +56,35 @@ export const registerMailTools = (register, api, selectedMessages) => {
 
   register(
     'search_messages',
-    'Search mail across accounts or in a folder. Fetch additional pages with next_message_page.',
+    'Search mail across accounts or in a folder. For inbox requests use inboxOnly directly. Fetch additional pages with next_message_page.',
     {
       fullText: z.string().min(1).optional(),
       subject: z.string().min(1).optional(),
       author: z.string().min(1).optional(),
       recipients: z.string().min(1).optional(),
       folderId: z.string().min(1).optional(),
+      inboxOnly: z.boolean().optional(),
       unread: z.boolean().optional(),
       fromDate: timestamp.optional(),
       toDate: timestamp.optional(),
       limit: z.number().int().min(1).max(100).default(25),
     },
-    async ({ fromDate, toDate, limit, ...query }) =>
-      messagePage(
+    async ({ fromDate, toDate, limit, inboxOnly, ...query }) => {
+      if (inboxOnly) {
+        const inboxes = await api.folders.query({ specialUse: ['inbox'], isVirtual: false })
+        const ids = inboxes.map(({ id }) => id).filter((id) => !query.folderId || id === query.folderId)
+        if (!ids.length) return messagePage({ messages: [] })
+        query.folderId = ids
+      }
+      return messagePage(
         await api.messages.query({
           ...query,
           ...(fromDate && { fromDate: new Date(fromDate) }),
           ...(toDate && { toDate: new Date(toDate) }),
           messagesPerPage: limit,
         }),
-      ),
+      )
+    },
   )
 
   register(

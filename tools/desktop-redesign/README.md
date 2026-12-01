@@ -16,7 +16,7 @@ cp -R "$design/thunderbolt/." ../thunderbolt-addon/
   cd ../thunderbolt-addon
   bun install --frozen-lockfile
   integrations/thunderbird/build.sh
-  bun test integrations/thunderbird/tests/mcp.test.ts src/providers/thunderbird-model.test.ts src/components/thunderbird-workspace/thunderbird-welcome.test.tsx src/attestation/tinfoil.test.ts --timeout 5000
+  VITE_THUNDERBIRD_PANEL=true bun test integrations/thunderbird/tests/mcp.test.ts src/dal/thunderbird-key.test.ts src/providers/thunderbird-model.test.ts src/components/thunderbird-workspace/thunderbird-welcome.test.tsx src/attestation/tinfoil.test.ts --timeout 5000
 )
 ```
 
@@ -43,3 +43,12 @@ python3 "$tests/native_distribution.py" --binary "$binary" --gecko /path/to/geck
 python3 "$tests/native_reader_compose.py" "$binary" /path/to/gecko
 python3 "$tests/native_thread_reader.py" "$binary" /path/to/gecko
 ```
+
+To check a Thunderbolt upgrade with a disposable profile and synthetic key, run:
+
+```sh
+python3 "$tests/native_chat.py" --binary "$binary" --gecko /path/to/gecko \
+  --upgrade-from /path/to/previous.xpi --xpi /path/to/new.xpi
+```
+
+The test saves the key on the previous version, restarts Thunderbird, upgrades the add-on and verifies that the next chat reaches the Tinfoil inference gateway with the saved key. It intercepts the synthetic request locally. Pass `--inference` with a QA `TINFOIL_API_KEY` to test a live model reply.

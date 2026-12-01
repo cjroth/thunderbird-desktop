@@ -40,6 +40,8 @@ return (async () => {
     const folders = await call(4, 'list_folders', { folderId: account.rootFolderId })
     const folder = folders.find((folder) => folder.name === 'MCP Fixtures')
     const found = await call(5, 'search_messages', { folderId: folder.id, subject: 'Thunderbolt MCP sample' })
+    const inbox = await call(18, 'search_messages', { inboxOnly: true, subject: 'Thunderbolt MCP sample' })
+    if (inbox.messages.length) throw new Error('Inbox search included mail from the ordinary fixture folder')
     const mail = await call(6, 'read_message', { messageId: found.messages[0].id })
     if (!mail.body.includes('The fixture telescope is ready.')) throw new Error('Fixture email body mismatch')
     const books = await call(7, 'list_address_books')
