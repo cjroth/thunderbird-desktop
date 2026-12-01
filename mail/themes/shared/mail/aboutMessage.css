@@ -20,8 +20,8 @@
 
 @media screen {
   #messagepane {
-    margin-block: clamp(10px, 2vi, 20px);
-    margin-inline: clamp(8px, 2vi, 16px);
+    margin-block: clamp(20px, 4vi, 36px);
+    margin-inline: clamp(16px, 4vi, 32px);
   }
 }
 
