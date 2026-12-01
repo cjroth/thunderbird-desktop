@@ -1254,6 +1254,11 @@ conversation-view {
   background: var(--desk-surface);
   box-shadow: 0 4px 18px color-mix(in srgb, var(--desk-ink) 5%, transparent);
 
+  &:not(.compose-expanded, .compose-solo) {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+
   &:is(.compose-expanded, .compose-solo) {
     flex: 1;
   }

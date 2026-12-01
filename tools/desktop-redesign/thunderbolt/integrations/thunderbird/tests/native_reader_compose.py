@@ -142,7 +142,9 @@ def check_compose(binary, gecko, profile, plain_text):
             const message = pane.messagePane.messageBrowser;
             const sheet = message.getBoundingClientRect();
             const draft = card.getBoundingClientRect();
-            return sheet.left === draft.left && sheet.right === draft.right &&
+            const style = pane.getComputedStyle(card);
+            return style.borderStartStartRadius === "0px" && style.borderStartEndRadius === "0px" &&
+              parseFloat(style.borderEndStartRadius) > 0 && sheet.left === draft.left && sheet.right === draft.right &&
               Math.abs(sheet.bottom - draft.top) < 1 &&
               parseFloat(pane.getComputedStyle(message).borderBlockEndWidth) >= 8 &&
               pane.getComputedStyle(pane.messagePane, "::before").content === "none";
@@ -196,15 +198,28 @@ def check_compose(binary, gecko, profile, plain_text):
         assert chrome("return !editor.gMsgCompose.compFields.to")
         chrome('card.querySelector(".reader-compose-close").click()')
         until(lambda: chrome("return !card"), "closed new message")
+        chrome("""
+            win.composeShows = 0;
+            win.watchComposeShow = subject => {
+              const doc = subject.QueryInterface(Ci.nsIAppWindow).docShell?.domWindow?.document;
+              if (doc?.documentElement?.getAttribute("windowtype") === "msgcompose") {
+                win.composeShows++;
+              }
+            };
+            Services.obs.addObserver(win.watchComposeShow, "xul-window-visible");
+        """)
         chrome('pane.messagePane.messageBrowser.contentDocument.getElementById("hdrReplyButton").doCommand()')
         wait_for_editor("saved reply after closing earlier editors")
         assert chrome('return editor.GetCurrentEditor().document.body.textContent.includes("Reader draft fixture")')
         assert chrome('return editor.gComposeType === Ci.nsIMsgCompType.Draft && !!editor.gMsgCompose.compFields.draftId')
         assert chrome('return !Services.wm.getMostRecentWindow("msgcompose")')
         assert chrome('return editor.gMsgCompose.compFields.to.includes("fixture@example.invalid")')
+        assert chrome('return win.composeShows === 0'), "restoring a reader draft showed a native compose window"
         chrome('card.querySelector(".reader-compose-close").click(); Services.prefs.setBoolPref("mail.compose.inReader", false)')
         chrome('pane.commandController.doCommand("cmd_reply")')
         until(lambda: chrome('return !!Services.wm.getMostRecentWindow("msgcompose") && !card'), "window preference")
+        until(lambda: chrome("return win.composeShows > 0"), "native show observer detects standalone compose")
+        chrome('Services.obs.removeObserver(win.watchComposeShow, "xul-window-visible")')
         chrome('Services.wm.getMostRecentWindow("msgcompose").close(); Services.prefs.setBoolPref("mail.compose.inReader", true)')
 
     with launch(binary, gecko, fixture_profile=profile) as request:

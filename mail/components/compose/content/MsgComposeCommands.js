@@ -267,15 +267,9 @@ var gSpellCheckingEnabled;
 
 var kComposeAttachDirPrefName = "mail.compose.attach.dir";
 
-// Draft MIME decoding delivers its complete compose parameters to a chrome
-// window. Hand requested reader drafts back before initializing a second editor.
-let transferredToReader = false;
-window.addEventListener("unload", () => {
-  if (!transferredToReader) {
-    ComposeUnload();
-  }
-});
-window.addEventListener("load", () => {
+// Native draft decoding delivers the fields to a chrome window. Route them
+// while the document is still loading, before Gecko shows its native widget.
+function transferDraftToReader() {
   const params = window.arguments?.[0];
   if (
     window === window.top &&
@@ -289,12 +283,25 @@ window.addEventListener("load", () => {
           tab.mode.name === "mail3PaneTab" &&
           tab.chromeBrowser.contentWindow.messagePane?.takeDecodedDraft(params)
         ) {
-          transferredToReader = true;
+          window.docShell.treeOwner.QueryInterface(Ci.nsIBaseWindow).visibility = false;
           window.close();
-          return;
+          return true;
         }
       }
     }
+  }
+  return false;
+}
+
+const transferredToReader = transferDraftToReader();
+window.addEventListener("unload", () => {
+  if (!transferredToReader) {
+    ComposeUnload();
+  }
+});
+window.addEventListener("load", () => {
+  if (transferredToReader) {
+    return;
   }
   ComposeLoad();
   lazy.ComposeShortcuts.setup();
