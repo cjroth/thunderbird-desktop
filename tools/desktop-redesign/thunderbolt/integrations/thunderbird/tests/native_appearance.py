@@ -1,13 +1,13 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""Check the native space, responsive composer and optional Japanese language pack in Thunderbird."""
+"""Check Mail and Thunderbolt appearance in both native themes."""
 import argparse
 import base64
 from pathlib import Path
 import time
 
-from native_smoke import launch
+from native_smoke import TESTS, execute, launch
 from native_space import open_space, space_chrome, space_content
 
 
@@ -26,6 +26,51 @@ def relative_luminance(rgb):
     return sum(weight * value for weight, value in zip((0.2126, 0.7152, 0.0722), linear))
 
 
+def contrast_ratio(foreground, background):
+    low, high = sorted((relative_luminance(foreground), relative_luminance(background)))
+    return (high + 0.05) / (low + 0.05)
+
+
+def check_mail_palette(chrome, mode):
+    chrome("""
+        const button = tabmail.currentAbout3Pane.document.getElementById("folderPaneWriteMessage");
+        return Promise.all(button.getAnimations().map(animation => animation.finished)).then(() => true);
+    """)
+    colors = chrome("""
+        const pane = tabmail.currentAbout3Pane;
+        const ctx = pane.document.createElement("canvas").getContext("2d");
+        const read = (id, property) => {
+            const el = pane.document.getElementById(id);
+            if (!el.getBoundingClientRect().width) throw new Error(id + " is hidden");
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = pane.getComputedStyle(el)[property];
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+            if (a !== 255) throw new Error(id + " needs an opaque " + property);
+            return [r, g, b];
+        };
+        return {
+            canvas: read("messagePane", "backgroundColor"),
+            sidebar: read("folderPane", "backgroundColor"),
+            header: read("threadPaneHeaderBar", "backgroundColor"),
+            title: read("threadPaneFolderName", "color"),
+            button: read("folderPaneWriteMessage", "backgroundColor"),
+            label: read("folderPaneWriteMessage", "color"),
+        };
+    """)
+    if mode == "light":
+        assert colors["canvas"] == [245, 246, 250] and colors["sidebar"] == [242, 244, 248], colors
+        assert colors["header"] == [255, 255, 255] and colors["button"] == [11, 92, 189], colors
+    else:
+        for name in ("canvas", "sidebar", "header"):
+            rgb = colors[name]
+            assert max(rgb) - min(rgb) <= 4, (name, rgb)
+        assert relative_luminance(colors["canvas"]) < relative_luminance(colors["header"]) < 0.1, colors
+        assert colors["button"] == [88, 201, 255], colors
+    assert contrast_ratio(colors["title"], colors["header"]) >= 4.5, colors
+    assert contrast_ratio(colors["label"], colors["button"]) >= 4.5, colors
+
+
 def run(args):
     with launch(args.binary, args.gecko, headless=not args.show_window) as request:
         def chrome(script, *params):
@@ -34,7 +79,23 @@ def run(args):
         def content(script):
             return space_content(request, script)
 
+        def screenshot(name):
+            if args.screenshots:
+                args.screenshots.mkdir(parents=True, exist_ok=True)
+                image = request("WebDriver:TakeScreenshot", {"full": False})["value"]
+                (args.screenshots / f"{name}.png").write_bytes(base64.b64decode(image))
+
         request("WebDriver:SetWindowRect", {"width": 1320, "height": 860})
+        fixture = execute(request, (TESTS / "native-fixture.js").read_text())
+        chrome("tabmail.currentAbout3Pane.displayFolder(arguments[0])", fixture["folderURI"])
+        wait_for(lambda: chrome("return tabmail.currentAbout3Pane.gDBView?.rowCount === 1"), "fixture folder")
+        chrome("""
+            const pane = tabmail.currentAbout3Pane;
+            pane.paneLayout.messagePaneVisible = true;
+            pane.threadTree.selectedIndex = 0;
+        """)
+        wait_for(lambda: chrome("return !!tabmail.currentAbout3Pane.messagePane.messageBrowser.contentWindow.gMessage"),
+                 "fixture message")
         request("Addon:Install", {"temporary": True, "path": str(args.xpi.resolve())})
         open_space(request)
         wait_for(lambda: content("return !!document.querySelector('textarea')"), "chat composer")
@@ -78,6 +139,11 @@ def run(args):
                 .then(addon => addon.enable())
             """, mode)
             wait_for(lambda: content("return getComputedStyle(document.documentElement).colorScheme") == mode, mode)
+            chrome("doc.getElementById('mailButton').click()")
+            wait_for(lambda: chrome("return !!tabmail.currentAbout3Pane"), "mail view")
+            check_mail_palette(chrome, mode)
+            screenshot(f"mail-{mode}")
+            open_space(request)
             appearance = content("return window.messenger.thunderboltPanel.getAppearance()")
             content("document.activeElement.blur()")
             rendered = content("""
@@ -112,8 +178,9 @@ def run(args):
               ctx.fillRect(0, 0, 1, 1)
               return [[...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3), bg]
             """)
-            low, high = sorted((relative_luminance(text), relative_luminance(background)))
-            contrast = (high + 0.05) / (low + 0.05)
+            if mode == "dark":
+                assert max(background) - min(background) <= 4, ("Thunderbolt composer", background)
+            contrast = contrast_ratio(text, background)
             assert contrast >= 4.5, (mode, text, background, contrast)
             content("document.querySelector('[data-testid=thunderbird-settings]').click()")
             wait_for(lambda: content("return !!document.querySelector('[role=dialog] input[name=key]')"),
@@ -121,10 +188,7 @@ def run(args):
             content("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
             wait_for(lambda: content("return !document.querySelector('[role=dialog]')"), "dialog dismissal")
             print(f"Thunderbird {mode} theme: composer text contrast {contrast:.2f}:1.", flush=True)
-            if args.screenshots:
-                args.screenshots.mkdir(parents=True, exist_ok=True)
-                image = request("WebDriver:TakeScreenshot", {"full": False})["value"]
-                (args.screenshots / f"space-{mode}.png").write_bytes(base64.b64decode(image))
+            screenshot(f"space-{mode}")
 
         request("WebDriver:SetWindowRect", {"width": 690, "height": 720})
         wait_for(lambda: content("return innerWidth <= 690"), "narrow window")
@@ -133,9 +197,7 @@ def run(args):
             return r.width > 200 && r.left >= 0 && r.right <= innerWidth &&
                 document.documentElement.scrollWidth <= innerWidth
         """), "The narrow composer must fit the tab"
-        if args.screenshots:
-            image = request("WebDriver:TakeScreenshot", {"full": False})["value"]
-            (args.screenshots / "space-narrow.png").write_bytes(base64.b64decode(image))
+        screenshot("space-narrow")
 
         if args.japanese_langpack:
             request("Addon:Install", {"temporary": True, "path": str(args.japanese_langpack.resolve())})

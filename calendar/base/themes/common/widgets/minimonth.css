@@ -19,7 +19,7 @@ calendar-minimonth {
   --mmDayBackground: transparent;
   --mmDayBorderColor: transparent;
   --mmDayOtherColor: light-dark(var(--color-gray-40), var(--color-gray-50));
-  --mmDayWeekColor: light-dark(var(--color-ink-40), var(--color-ink-40));
+  --mmDayWeekColor: light-dark(var(--color-ink-40), var(--color-text-muted));
   --mmDayOtherBackground: transparent;
   --mmDayOtherBorderColor: transparent;
   --mmDayTodayColor: light-dark(var(--color-gray-90), var(--color-ink-10));

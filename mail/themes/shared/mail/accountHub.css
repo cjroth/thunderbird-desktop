@@ -76,7 +76,7 @@ dialog {
   box-shadow: 0 18px 64px light-dark(rgb(24 32 52 / 14%), rgb(0 0 0 / 38%));
 
   &.account-hub-first-run::backdrop {
-    background: light-dark(rgb(22 30 48 / 36%), rgb(8 11 20 / 66%));
+    background: light-dark(rgb(22 30 48 / 36%), rgb(0 0 0 / 66%));
   }
 
   &.minimized .account-hub-view {

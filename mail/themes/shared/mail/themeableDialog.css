@@ -71,11 +71,11 @@
   :host,
   :root[lwtheme],
   :root[lwtheme]:not([lwt-tree]) dialog {
-    --box-text-color: var(--color-ink-10);
-    --box-background-color: var(--color-ink-80);
+    --box-text-color: var(--desk-ink);
+    --box-background-color: var(--desk-surface);
     --box-border-color: rgba(249, 249, 250, 0.3);
-    --field-text-color: var(--color-ink-10);
-    --field-background-color: var(--color-gray-70);
+    --field-text-color: var(--desk-ink);
+    --field-background-color: var(--color-surface-deep);
     --field-border-color: hsla(0, 0%, 70%, 0.4);
     --field-border-hover-color: hsla(0, 0%, 70%, 0.5);
     --highlight-background: var(--color-white);

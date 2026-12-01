@@ -32,7 +32,7 @@
     --read-status-fill: transparent;
     --read-status-stroke: transparent;
     --new-subject-color: light-dark(var(--color-blue-60), var(--color-blue-40));
-    --thread-line-color: light-dark(var(--color-ink-40), var(--color-ink-50));
+    --thread-line-color: light-dark(var(--color-ink-40), var(--color-surface-border-intense));
     --new-color: light-dark(var(--color-blue-60), var(--color-blue-40));
     /* Spam Colors */
     --tree-card-border-hover-spam: light-dark(var(--color-red-30), var(--color-red-80));

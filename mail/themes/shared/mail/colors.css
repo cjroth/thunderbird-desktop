@@ -72,7 +72,7 @@
   --color-white: #ffffff;
   --color-black: #000000;
 
-  --color-neutral-200: light-dark(#d9d9de, #4c4d58);
+  --color-neutral-200: light-dark(#d9d9de, #4e4e4e);
 
   /*
    * Bolt Colors
@@ -122,13 +122,13 @@
   --color-accent-pink-light: #e247c4;
   --color-accent-ink-light: #6e6f9b;
 
-  --color-surface-base-dark: #131721;
-  --color-surface-raised-dark: #1c2230;
-  --color-surface-subtle-dark: #242c3b;
-  --color-surface-deep-dark: #30394b;
-  --color-surface-border-dark: #323b4d;
-  --color-surface-border-intense-dark: #69758c;
-  --color-surface-lower-dark: #171c28;
+  --color-surface-base-dark: #171717;
+  --color-surface-raised-dark: #242424;
+  --color-surface-subtle-dark: #2d2d2d;
+  --color-surface-deep-dark: #353535;
+  --color-surface-border-dark: #3d3d3d;
+  --color-surface-border-intense-dark: #808080;
+  --color-surface-lower-dark: #1c1c1c;
   --color-primary-soft-dark: #262c40;
   --color-primary-default-dark: #58c9ff;
   --color-primary-hover-dark: #32aeff;
@@ -149,16 +149,16 @@
   --color-critical-hover-dark: #f87171;
   --color-critical-default-dark: #fca5a5;
   --color-critical-pressed-dark: #f05252;
-  --color-text-base-dark: #eef1fa;
-  --color-text-base-inverted-dark: #141b37;
-  --color-text-secondary-dark: #c6cfe2;
-  --color-text-muted-dark: #a2aec5;
+  --color-text-base-dark: #f2f2f2;
+  --color-text-base-inverted-dark: #171717;
+  --color-text-secondary-dark: #cecece;
+  --color-text-muted-dark: #adadad;
   --color-text-brand-dark: #32aeff;
   --color-text-highlight-dark: #58c9ff;
   --color-text-warning-dark: #fee78a;
   --color-text-critical-dark: #f87171;
   --color-text-success-dark: #55d37e;
-  --color-text-disabled-dark: #71717a;
+  --color-text-disabled-dark: #797979;
   --color-accent-teal-dark: #a3ece3;
   --color-accent-blue-dark: #58c9ff;
   --color-accent-purple-dark: #8022ce;
