@@ -22,6 +22,10 @@ mailattachcount {
 /* :::: message header ::::: */
 
 @media screen {
+  :root {
+    overscroll-behavior-x: none;
+  }
+
   /* The MIME converter owns these wrappers. Sender-authored HTML keeps its
      original content width and formatting. */
   body > :is(.moz-text-flowed, .moz-text-plain) {
