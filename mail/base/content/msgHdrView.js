@@ -3745,27 +3745,7 @@ function MsgReplyToListMessage(event) {
 }
 
 function MsgForwardMessage(event) {
-  var forwardType = Services.prefs.getIntPref("mail.forward_message_mode", 0);
-
-  // mail.forward_message_mode could be 1, if the user migrated from 4.x
-  // 1 (forward as quoted) is obsolete, so we treat is as forward inline
-  // since that is more like forward as quoted then forward as attachment
-  if (forwardType == 0) {
-    MsgForwardAsAttachment(event);
-  } else {
-    MsgForwardAsInline(event);
-  }
-}
-
-function MsgForwardAsAttachment(event) {
-  commandController._composeMsgByType(
-    Ci.nsIMsgCompType.ForwardAsAttachment,
-    event
-  );
-}
-
-function MsgForwardAsInline(event) {
-  commandController._composeMsgByType(Ci.nsIMsgCompType.ForwardInline, event);
+  commandController.doCommand("cmd_forward", event);
 }
 
 function MsgRedirectMessage(event) {

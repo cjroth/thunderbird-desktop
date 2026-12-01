@@ -21,7 +21,8 @@
 @media screen {
   #messagepane {
     margin-block: clamp(20px, 4vi, 36px);
-    margin-inline: clamp(16px, 4vi, 32px);
+    min-inline-size: 0;
+    margin-inline: var(--reader-gutter);
   }
 }
 

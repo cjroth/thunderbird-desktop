@@ -169,7 +169,20 @@ var commandController = {
       }
     },
     cmd_forward(event) {
-      if (Services.prefs.getIntPref("mail.forward_message_mode", 0) == 0) {
+      const reader = top.document.getElementById("tabmail")?.currentAbout3Pane;
+      const selected =
+        window.gMessage ||
+        (gDBView?.numSelected == 1 && gDBView.hdrForFirstSelectedMessage);
+      // Keep the complete original, including its MIME parts, in reader forwards.
+      const inReader =
+        selected &&
+        reader?.messagePane.activeMessageBrowser?.contentWindow.gMessage ===
+          selected &&
+        Services.prefs.getBoolPref("mail.compose.inReader", true);
+      if (
+        inReader ||
+        Services.prefs.getIntPref("mail.forward_message_mode", 0) == 0
+      ) {
         commandController.doCommand("cmd_forwardAttachment", event);
       } else {
         commandController.doCommand("cmd_forwardInline", event);
@@ -598,9 +611,9 @@ var commandController = {
    * A reply belongs to the open message in the thread reader. A context menu
    * opened on a different list row uses its own selection instead.
    */
-  _replyConversation(command) {
+  _composeConversation(command) {
     if (
-      !command.startsWith("cmd_reply") ||
+      (!command.startsWith("cmd_reply") && command != "cmd_forward") ||
       mailContextMenu.selectionIsOverridden
     ) {
       return null;
@@ -611,7 +624,7 @@ var commandController = {
 
   // eslint-disable-next-line complexity
   isCommandEnabled(command) {
-    const conversation = this._replyConversation(command);
+    const conversation = this._composeConversation(command);
     if (conversation) {
       return !!conversation.messageBrowser?.contentWindow.commandController?.isCommandEnabled(
         command
@@ -869,7 +882,7 @@ var commandController = {
     return false;
   },
   doCommand(command, ...args) {
-    const conversation = this._replyConversation(command);
+    const conversation = this._composeConversation(command);
     if (conversation) {
       conversation.messageBrowser?.contentWindow.commandController?.doCommand(
         command,

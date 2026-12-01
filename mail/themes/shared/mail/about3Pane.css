@@ -1158,7 +1158,7 @@ conversation-view {
 }
 
 #messagePane {
-  --reader-gutter: clamp(16px, 4.5cqi, 24px);
+  --reader-gutter: clamp(24px, calc(4cqi + 8px), 40px);
 }
 
 .reader-reply-entry:not([hidden]) {
@@ -1259,6 +1259,10 @@ conversation-view {
 
   & > header > strong::before {
     color: var(--desk-accent);
+  }
+
+  &[data-compose-kind="forward"] > header > strong::before {
+    mask-image: var(--icon-forward);
   }
 
   &[data-uri=""] > header > strong::before {

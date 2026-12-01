@@ -220,14 +220,18 @@ class MessagePane extends HTMLElement {
     card.className = "reader-compose";
     card.dataset.uri = uri;
     card.dataset.mode = mode;
+    const kind =
+      params.type == Ci.nsIMsgCompType.ForwardAsAttachment
+        ? "forward"
+        : uri
+          ? "reply"
+          : "new";
+    card.dataset.composeKind = kind;
     card.toggleAttribute("data-current", true);
     card.classList.toggle("compose-solo", !uri);
     const header = document.createElement("header");
     const title = document.createElement("strong");
-    document.l10n.setAttributes(
-      title,
-      uri ? "reader-compose-reply" : "reader-compose-new"
-    );
+    document.l10n.setAttributes(title, `reader-compose-${kind}`);
     const close = document.createElement("button");
     close.className = "icon-button icon-only reader-compose-close";
     document.l10n.setAttributes(close, "reader-compose-close");
@@ -260,10 +264,7 @@ class MessagePane extends HTMLElement {
       frame.removeEventListener("DOMDocElementInserted", initialize, true);
       const editor = frame.contentWindow;
       editor.arguments = [params];
-      editor.document.documentElement.setAttribute(
-        "data-reader-compose",
-        uri ? "reply" : "new"
-      );
+      editor.document.documentElement.setAttribute("data-reader-compose", kind);
       editor.addEventListener("reader-compose-finished", event => {
         if (event.target === editor) {
           const wasVisible = !card.inert;

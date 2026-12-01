@@ -79,6 +79,7 @@ async function ComposeMessage(
       type == types.New ||
       (messageArray?.length == 1 &&
         [
+          types.ForwardAsAttachment,
           types.Reply,
           types.ReplyAll,
           types.ReplyToSender,
@@ -282,16 +283,7 @@ async function ComposeMessage(
             : MailServices.messageServiceFromURI(
                 messageArray[0]
               ).messageURIToMsgHdr(messageArray[0]);
-        MailServices.compose.OpenComposeWindow(
-          null,
-          hdr,
-          messageArray.join(","),
-          type,
-          format,
-          identity,
-          null,
-          true
-        );
+        openComposer(hdr, messageArray.join(","), identity);
       }
       return;
     default:

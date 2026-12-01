@@ -833,6 +833,7 @@ folder-delete-filter-confirm = Deleting the folder ‘{ $name }’ will disable 
 
 reader-compose-new = New message
 reader-compose-reply = Reply
+reader-compose-forward = Forward
 reader-compose-close =
     .aria-label = Close draft
     .title = Close draft

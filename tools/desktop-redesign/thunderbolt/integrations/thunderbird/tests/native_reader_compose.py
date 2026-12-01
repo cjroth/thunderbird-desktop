@@ -36,6 +36,36 @@ def run(binary, gecko, *, plain_text=False):
         chrome("pane.paneLayout.messagePaneVisible = true; pane.threadTree.selectedIndex = 0")
         until(lambda: chrome("return !!pane.messagePane.messageBrowser.contentWindow.gMessage"), "message")
         until(lambda: chrome('return !!pane.document.querySelector(".reader-reply-launch")?.getBoundingClientRect().width'), "reader reply button")
+        until(lambda: chrome("""
+            const view = pane.messagePane.messageBrowser.contentWindow;
+            return !!view.getMessagePaneBrowser().contentDocument?.querySelector(".moz-text-plain");
+        """), "message body")
+        assert chrome("""
+            const view = pane.messagePane.messageBrowser.contentWindow;
+            const browser = view.getMessagePaneBrowser();
+            const doc = browser.contentDocument;
+            const header = view.document.querySelector(".message-header-container");
+            const headerStyle = view.getComputedStyle(header);
+            const bodyStyle = doc.defaultView.getComputedStyle(doc.body);
+            const browserStyle = view.getComputedStyle(browser);
+            doc.body.style.width = "100%";
+            return ["Left", "Right"].every(side =>
+              parseFloat(browserStyle["margin" + side]) + parseFloat(bodyStyle["margin" + side])
+                === parseFloat(headerStyle["padding" + side])
+            ) && doc.defaultView.scrollMaxX === 0;
+        """), "reader gutters and full-width email"
+        chrome('pane.messagePane.messageBrowser.contentDocument.getElementById("hdrForwardButton").doCommand()')
+        wait_for_editor("inline forward")
+        forward = chrome("""
+            const fields = editor.gMsgCompose.compFields;
+            return [card.dataset.composeKind, fields.to, fields.cc, fields.bcc,
+              fields.attachments.length, fields.attachments[0]?.contentType,
+              fields.attachments[0]?.name, !!Services.wm.getMostRecentWindow("msgcompose")];
+        """)
+        assert forward[:6] == ["forward", "", "", "", 1, "message/rfc822"], forward
+        assert forward[6:] == ["Thunderbolt MCP sample.eml", False], forward
+        chrome('card.querySelector(".reader-compose-close").click()')
+        until(lambda: chrome("return !card"), "closed forward")
         chrome('pane.document.querySelector(".reader-reply-launch").click()')
         wait_for_editor("inline reply")
         assert chrome('return editor.gMsgCompose.compFields.to.includes("fixture@example.invalid")')
