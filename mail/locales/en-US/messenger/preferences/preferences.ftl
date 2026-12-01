@@ -699,7 +699,7 @@ dark-mode-message-text-description = Applies a dark background to all incoming m
 dark-message-mode-toggle-label =
     .label = Show dark message mode toggle
     .accesskey = t
-dark-mode-toggle-description = Lets you quickly switch an email back to light mode while reading, without changing your main settings.
+dark-message-mode-toggle-description = Switch between the sender’s colors and dark message mode from the message header. Your choice applies to all messages.
 
 general-folder-settings-header = Folder settings
 

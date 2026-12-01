@@ -1606,8 +1606,8 @@ pref("mail.experimental_features_settings.enabled", true);
 pref("mail.thread.conversation.enabled", true);
 #endif
 
-// Enable the conversion to dark mode for all messages when using a dark theme.
-pref("mail.dark-reader.enabled", true);
+// Preserve sender colors unless the reader opts into dark message conversion.
+pref("mail.dark-reader.enabled", false);
 pref("mail.dark-reader.show-toggle", true);
 
 // Enable address book setup via account hub

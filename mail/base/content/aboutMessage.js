@@ -63,6 +63,18 @@ function getMessagePaneBrowser() {
   return document.getElementById("messagepane");
 }
 
+function updateDarkReaderToggle() {
+  const toggle = document.getElementById("disableDarkReader");
+  const enabled = Services.prefs.getBoolPref("mail.dark-reader.enabled");
+  toggle.checked = !enabled;
+  document.l10n.setAttributes(
+    toggle,
+    enabled
+      ? "dark-message-mode-toggle-enabled"
+      : "dark-message-mode-toggle-disabled"
+  );
+}
+
 function ReloadMessage() {
   if (!gMessageURI) {
     return;
@@ -132,27 +144,11 @@ window.addEventListener("DOMContentLoaded", event => {
   prefersDarkQuery.addEventListener("change", msgObserver);
   forcedColorsQuery.addEventListener("change", msgObserver);
 
-  const disableDarkReaderToggle = document.getElementById("disableDarkReader");
-  disableDarkReaderToggle.checked = !Services.prefs.getBoolPref(
-    "mail.dark-reader.enabled",
-    true
-  );
-  document.l10n.setAttributes(
-    disableDarkReaderToggle,
-    disableDarkReaderToggle.checked
-      ? "dark-message-mode-toggle-disabled"
-      : "dark-message-mode-toggle-enabled"
-  );
-  disableDarkReaderToggle.addEventListener("click", e => {
+  updateDarkReaderToggle();
+  document.getElementById("disableDarkReader").addEventListener("click", e => {
     const messagePane = getMessagePaneBrowser();
     messageScrolled = messagePane.contentDocument.documentElement.scrollTop;
     Services.prefs.setBoolPref("mail.dark-reader.enabled", !e.target.checked);
-    document.l10n.setAttributes(
-      disableDarkReaderToggle,
-      disableDarkReaderToggle.checked
-        ? "dark-message-mode-toggle-disabled"
-        : "dark-message-mode-toggle-enabled"
-    );
     messagePane.focus();
   });
 
@@ -441,8 +437,7 @@ var preferenceObserver = {
     if (data == "mail.show_headers") {
       AdjustHeaderView(Services.prefs.getIntPref(data));
     } else if (data == "mail.dark-reader.enabled") {
-      document.getElementById("disableDarkReader").checked =
-        !Services.prefs.getBoolPref(data);
+      updateDarkReaderToggle();
     }
     timeoutReload();
   },

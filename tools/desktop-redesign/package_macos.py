@@ -51,8 +51,11 @@ def git(*args, source=SOURCE):
 def overlay(source_path, before, after, packaged, *, context=6):
     """Apply edit hunks to preprocessed resources, rejecting ambiguous contexts."""
     if source_path.endswith("all-thunderbird.js"):
-        before = [line for line in before.splitlines(True) if line.startswith(b"pref(")]
-        after = [line for line in after.splitlines(True) if line.startswith(b"pref(")]
+        # Keep conditional boundaries between edits. The preprocessor emits
+        # source markers there, so the shipped pref lines may be nonadjacent.
+        prefixes = (b"pref(", b"#")
+        before = [line for line in before.splitlines(True) if line.startswith(prefixes)]
+        after = [line for line in after.splitlines(True) if line.startswith(prefixes)]
         context = 0
     else:
         before = [line for line in before.splitlines(True) if not line.startswith(b"#")]

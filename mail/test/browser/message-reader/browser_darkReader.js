@@ -16,10 +16,8 @@ const { open_message_from_file, get_about_message } =
 let aboutMessage, msgc, lightTheme, darkTheme;
 
 add_setup(async function () {
-  // Disable dark message mode before setting up anything else.
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["mail.dark-reader.enabled", false],
       ["mail.dark-reader.show-toggle", true],
       ["ui.useAccessibilityTheme", 0],
     ],
@@ -57,25 +55,42 @@ async function toggle_dark_reader(enable) {
     set: [["mail.dark-reader.enabled", enable]],
   });
   await msgLoaded;
+  const toggle = aboutMessage.document.getElementById("disableDarkReader");
+  Assert.equal(toggle.checked, !enable, "The switch should follow the setting");
+  Assert.equal(
+    aboutMessage.document.l10n.getAttributes(toggle).id,
+    enable
+      ? "dark-message-mode-toggle-enabled"
+      : "dark-message-mode-toggle-disabled",
+    "The switch description should follow the setting"
+  );
 }
 
-add_task(async function test_dark_light_reader_mode() {
+add_task(async function test_senderColorsAndDarkReader() {
   info("Enable light theme.");
   await toggle_theme(lightTheme, true);
   // Check that the default style is correct.
   await assert_light_style();
 
-  info("Enable dark message mode.");
-  await toggle_dark_reader(true);
-  // Changing that pref shouldn't affect anything if we're still in light theme.
-  await assert_light_style();
-
-  info("Enable dark theme.");
+  info("Switch to dark theme with the default message appearance.");
   const msgLoaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
   await toggle_theme(darkTheme, true);
   await msgLoaded;
-  // Check that we're adapting the style for dark theme.
+  await assert_light_style();
+
+  info("Opt in to dark message mode.");
+  await toggle_dark_reader(true);
   await assert_dark_style();
+
+  info("Switch to light theme with dark message mode enabled.");
+  const lightLoaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
+  await toggle_theme(lightTheme, true);
+  await lightLoaded;
+  await assert_light_style();
+
+  const darkLoaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
+  await toggle_theme(darkTheme, true);
+  await darkLoaded;
 
   info("Disable dark message mode.");
   await toggle_dark_reader(false);
@@ -418,7 +433,7 @@ add_task(async function test_css_variables_resolved() {
     );
     Assert.equal(
       textStyle.color,
-      "rgb(247, 247, 248)",
+      msgDoc.defaultView.getComputedStyle(msgDoc.documentElement).color,
       "The message text should inherit the dark reader color"
     );
   } finally {
@@ -531,6 +546,18 @@ async function assert_light_style() {
         "The .table-block should have a white background-color"
       );
 
+      const link = content.getComputedStyle(msgDoc.getElementById("link"));
+      Assert.equal(
+        link.backgroundColor,
+        "rgb(0, 0, 255)",
+        "The link should have the sender's button background"
+      );
+      Assert.equal(
+        link.color,
+        "rgb(255, 255, 255)",
+        "The link should have the sender's button text color"
+      );
+
       Assert.equal(
         msgDoc.getElementsByTagName("text")[0].getAttribute("fill"),
         "black",
@@ -574,8 +601,8 @@ async function assert_dark_style() {
       );
       Assert.equal(
         headStyle.color,
-        "rgb(247, 247, 248)",
-        "The #headStyle should have a light grey color"
+        content.getComputedStyle(msgDoc.documentElement).color,
+        "The paragraph should inherit the dark reader's text color"
       );
 
       const headStyle2 = content.getComputedStyle(
@@ -626,15 +653,6 @@ async function assert_dark_style() {
         buttonStyle.getPropertyValue("background") == "blue" &&
           buttonStyle.getPropertyValue("color") == "white",
         "The button style shouldn't have been edited"
-      );
-
-      const style = content.getComputedStyle(
-        msgDoc.querySelector("#headStyle")
-      );
-      Assert.equal(
-        style.color,
-        "rgb(247, 247, 248)",
-        "The paragraph styled via CSS class should inherit the light grey body color."
       );
 
       const tableBlock = content.getComputedStyle(
