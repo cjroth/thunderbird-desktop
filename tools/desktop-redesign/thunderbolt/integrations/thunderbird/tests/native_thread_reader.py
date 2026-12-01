@@ -39,10 +39,10 @@ def run(binary, gecko, *, indexed):
               const parents = id === "standalone" ? [] : ids.slice(0, index);
               const raw = [
                 "From reader@example.invalid Tue Nov 24 12:00:00 2026",
-                `From: ${id} <${id}@example.invalid>`,
+                `From: ${id === "standalone" ? "Independent Regional Communications and Operations Team" : id} <${id}@example.invalid>`,
                 "To: reader@example.invalid",
                 `Date: Tue, 24 Nov 2026 ${10 + index}:00:00 +0000`,
-                `Subject: ${parents.length ? "Re: " : ""}${id === "standalone" ? "Independent" : "Thread fixture"}`,
+                `Subject: ${parents.length ? "Re: " : ""}${id === "standalone" ? "Independent " + "subject ".repeat(40) : "Thread fixture"}`,
                 `Message-ID: <${id}@example.invalid>`,
                 ...(parents.length ? [
                   `References: ${parents.map(parent => "<" + parent + "@example.invalid>").join(" ")}`,
@@ -133,7 +133,15 @@ def run(binary, gecko, *, indexed):
                       const bounds = row.getBoundingClientRect();
                       const rect = selector => row.querySelector(selector).getBoundingClientRect();
                       const sender = rect(".sender"), subject = rect(".subject");
-                      return !rect(".twisty").height && sender.width && subject.width &&
+                      const clipped = selector => {
+                        const node = row.querySelector(selector);
+                        return node.scrollWidth > node.clientWidth &&
+                          pane.getComputedStyle(node).textOverflow === "ellipsis";
+                      };
+                      return (!row.querySelector(".subject").textContent.startsWith("Independent") ||
+                        (clipped(".sender") && clipped(".subject"))) &&
+                        sender.width <= rect(".thread-card-column").width / 4 + 1 &&
+                        !rect(".twisty").height && sender.width && subject.width &&
                         [sender, subject].every(item => item.top >= bounds.top - 1 &&
                           item.bottom <= bounds.bottom + 1) &&
                         Math.abs((sender.top + sender.bottom) - (subject.top + subject.bottom)) < 4;
