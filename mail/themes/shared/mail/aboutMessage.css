@@ -18,6 +18,13 @@
   flex: 1;
 }
 
+@media screen {
+  #messagepane {
+    margin-block: clamp(10px, 2vi, 20px);
+    margin-inline: clamp(8px, 2vi, 16px);
+  }
+}
+
 /* Dim the final message painting as a unit so artwork, text and controls
    keep their original backdrops. The message document keeps its own CSS. */
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
