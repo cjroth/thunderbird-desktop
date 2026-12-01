@@ -125,6 +125,7 @@ def run(binary, gecko, *, indexed):
             until(lambda: chrome("return !card"), "closed composer")
 
         if indexed:
+            chrome('pane.document.getElementById("threadPaneCompactView").doCommand()')
             jobs = chrome("""
                 ChromeUtils.importESModule("resource:///modules/gloda/GlodaPublic.sys.mjs");
                 const { GlodaMsgIndexer } = ChromeUtils.importESModule("resource:///modules/gloda/IndexMsg.sys.mjs");
@@ -146,8 +147,11 @@ def run(binary, gecko, *, indexed):
             expect_thread("archived")
             assert chrome('return view.currentMessage.folder.name === "Thread Archive"')
             expect_reply_to("archived")
-            click_row("original", twisty=True)
-            until(lambda: chrome("return pane.gDBView.rowCount === 4"), "expanded indexed message list")
+            chrome("""
+                const row = pane.threadTree.getRowAtIndex(pane.threadTree.currentIndex);
+                row.dispatchEvent(new pane.KeyboardEvent("keydown", {key: "ArrowRight", bubbles: true}));
+            """)
+            until(lambda: chrome("return pane.gDBView.rowCount === 4"), "keyboard-expanded compact thread")
             click_row("middle")
             expect_thread("middle")
             assert chrome("return view.currentMessage.folder.URI === pane.gFolder.URI")

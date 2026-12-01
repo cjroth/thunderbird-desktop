@@ -212,7 +212,7 @@
 
   /* Use the deeper Bolt text blue on lightly tinted navigation and badges. */
   --thunderbird-accent-color: light-dark(var(--color-text-brand-light), var(--color-primary-default-dark));
-  --desk-font: system-ui, sans-serif;
+  --desk-font: Arial, system-ui, sans-serif;
   --desk-display: Georgia, "Noto Serif", serif;
   --desk-canvas: var(--color-surface-base);
   --desk-surface: var(--color-surface-raised);

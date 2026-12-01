@@ -74,8 +74,8 @@ export const appearancePane = {
    */
   toggleExtraViewOptions() {
     const prefValue = Preferences.get("mail.threadpane.listview").value;
-    document.getElementById("cardsViewOptions").hidden = prefValue === 1;
-    document.getElementById("tableViewOptions").hidden = prefValue === 0;
+    document.getElementById("cardsViewOptions").hidden = prefValue !== 0;
+    document.getElementById("tableViewOptions").hidden = prefValue !== 1;
   },
 
   /**

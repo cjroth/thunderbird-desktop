@@ -4334,13 +4334,10 @@ var threadPaneHeader = {
     if (event.target.id != "threadPaneDisplayContext") {
       return;
     }
-    document
-      .getElementById(
-        threadTree.getAttribute("rows") == "thread-row"
-          ? "threadPaneTableView"
-          : "threadPaneCardsView"
-      )
-      .toggleAttribute("checked", true);
+    const view = threadTree.dataset.listView;
+    for (const item of event.target.querySelectorAll(".thread-view-option")) {
+      item.toggleAttribute("checked", item.getAttribute("value") == view);
+    }
   },
 
   /**
@@ -5392,7 +5389,9 @@ var threadPane = {
           cardRowConstant + lineGap * this.rowCount + densityPaddingConstant;
         break;
     }
-    cardClass.ROW_HEIGHT = Math.max(cardRowHeight, 40);
+    cardClass.ROW_HEIGHT = threadTree.dataset.listView == "compact"
+      ? Math.max(rowHeight + 6, 26)
+      : Math.max(cardRowHeight, 40);
     rowClass.ROW_HEIGHT = Math.max(rowHeight, 18);
   },
 
@@ -6231,23 +6230,14 @@ var threadPane = {
   },
 
   /**
-   * Update the display view of the message list. Current supported options are
-   * table and cards.
+   * Apply the saved message list presentation.
    */
   updateThreadView() {
-    switch (Services.prefs.getIntPref("mail.threadpane.listview", 0)) {
-      case 1:
-        // Table view.
-        threadTree.setAttribute("rows", "thread-row");
-        threadTree.headerHidden = false;
-        break;
-      case 0:
-      default:
-        // Cards view.
-        threadTree.setAttribute("rows", "thread-card");
-        threadTree.headerHidden = true;
-        break;
-    }
+    const value = Services.prefs.getIntPref("mail.threadpane.listview", 0);
+    const view = ["cards", "table", "compact"][value] ?? "cards";
+    threadTree.dataset.listView = view;
+    threadTree.setAttribute("rows", view == "table" ? "thread-row" : "thread-card");
+    threadTree.headerHidden = view != "table";
   },
 
   /**
@@ -6697,6 +6687,9 @@ commandController.registerCallback(
 
 commandController.registerCallback("cmd_threadPaneViewCards", () => {
   Services.prefs.setIntPref("mail.threadpane.listview", 0);
+});
+commandController.registerCallback("cmd_threadPaneViewCompact", () => {
+  Services.prefs.setIntPref("mail.threadpane.listview", 2);
 });
 commandController.registerCallback("cmd_threadPaneViewTable", () => {
   Services.prefs.setIntPref("mail.threadpane.listview", 1);

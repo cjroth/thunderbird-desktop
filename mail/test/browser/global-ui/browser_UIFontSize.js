@@ -61,7 +61,7 @@ add_task(async function testInitialization() {
   Assert.greater(UIFontSize.osValue, 0, "The platform size is initialized");
   Assert.greaterOrEqual(
     UIFontSize.defaultSize,
-    14,
+    13,
     "The default chrome size should respect the reading baseline"
   );
   Assert.equal(UIFontSize.prefValue, 7, "Pref value should be attached");

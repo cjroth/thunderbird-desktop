@@ -33,6 +33,9 @@ thread-pane-folder-selected-count =
 thread-pane-header-context-table-view =
   .label = Table View
 
+thread-pane-header-context-compact-view =
+  .label = Compact View
+
 thread-pane-header-context-cards-view =
   .label = Cards View
 

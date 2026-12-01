@@ -12,6 +12,7 @@
 @namespace html url("http://www.w3.org/1999/xhtml");
 
 :root {
+  font-family: var(--desk-font);
   user-select: none;
 
   &:-moz-locale-dir(rtl) {
@@ -39,7 +40,6 @@ body {
 }
 
 #messengerWindow {
-  font-family: var(--desk-font);
   text-rendering: optimizeLegibility;
   min-block-size: 95px;
   min-inline-size: 95px;

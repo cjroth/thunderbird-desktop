@@ -1489,6 +1489,9 @@ appearance-view-style-select =
 appearance-radio-table =
     .label = Table view
 
+appearance-radio-compact-view =
+    .label = Compact view
+
 appearance-radio-card-view =
     .label = Card view
 

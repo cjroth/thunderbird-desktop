@@ -35,10 +35,10 @@ export const UIFontSize = {
 
   /**
    * The reading size for app chrome. Honor larger platform text sizes and
-   * give the desktop workspace a 14px baseline on smaller system defaults.
+   * give the desktop workspace a 13px baseline on smaller system defaults.
    */
   get defaultSize() {
-    return Math.max(14, this.osValue);
+    return Math.max(13, this.osValue);
   },
 
   /**

@@ -137,7 +137,10 @@ class ThreadCard extends TreeViewTableRow {
     this.senderLine.textContent = data.sender;
     this.senderLine.title = data.sender;
     this.#updateMonogram(data.sender);
-    if (window.threadPane.rowCount === 3) {
+    if (
+      window.threadPane.rowCount === 3 &&
+      window.threadTree.dataset.listView != "compact"
+    ) {
       this.#showPreview(this.view.getMsgHdrAt(this._index));
     }
     this.dateLine.textContent = data.date;

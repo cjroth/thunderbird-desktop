@@ -159,6 +159,15 @@ def run(args):
             """), f"Spaces menu icons should use the {mode} menu foreground"
             chrome('doc.getElementById("spacesButtonMenuPopup").hidePopup(); win.gSpacesToolbar.setPlacement("top")')
             check_mail_palette(chrome, mode)
+            assert chrome("""
+                const pane = tabmail.currentAbout3Pane;
+                const row = pane.threadTree.querySelector(".card-layout");
+                const box = row.querySelector(".card-container");
+                const style = pane.getComputedStyle(box);
+                return style.borderRadius === "0px" &&
+                    Math.abs(box.getBoundingClientRect().width - row.getBoundingClientRect().width) < 1 &&
+                    pane.getComputedStyle(row.querySelector(".subject")).fontFamily.includes("Arial");
+            """), "Square, full-width cards with the desktop typeface"
             def paper_colors():
                 return chrome("""
                     const pane = tabmail.currentAbout3Pane;
@@ -172,6 +181,24 @@ def run(args):
             width, gutter, footer = paper_colors()
             assert float(width[:-2]) > 0 and gutter == footer == "rgb(255, 255, 255)", (width, gutter, footer)
             screenshot(f"mail-{mode}")
+            chrome("""
+                const pane = tabmail.currentAbout3Pane;
+                pane.document.getElementById("threadPaneCompactView").doCommand();
+            """)
+            wait_for(lambda: chrome("""
+                const pane = tabmail.currentAbout3Pane;
+                const row = pane.threadTree.querySelector("tr.card-layout");
+                if (!row || pane.threadTree.dataset.listView !== "compact") return false;
+                const rect = sel => row.querySelector(sel).getBoundingClientRect();
+                const sender = rect(".sender"), subject = rect(".subject");
+                return sender.width > 0 && subject.width > 0 && sender.right <= subject.left &&
+                    sender.top < subject.bottom && subject.top < sender.bottom &&
+                    row.getBoundingClientRect().height < 40 && pane.threadTree.headerHidden &&
+                    [".date", ".sender-monogram", ".tree-button-more", ".button-star", ".message-excerpt"]
+                        .every(sel => rect(sel).width === 0);
+            """), "one-line sender and subject")
+            screenshot(f"mail-compact-{mode}")
+            chrome('tabmail.currentAbout3Pane.document.getElementById("threadPaneCardsView").doCommand()')
             if mode == "dark":
                 for label in ("Darken messages", "Use original message colors"):
                     chrome("""

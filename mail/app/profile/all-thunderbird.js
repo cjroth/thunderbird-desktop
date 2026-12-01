@@ -789,32 +789,32 @@ pref("mail.font.windows.version", 2);
 #endif
 
 #ifdef XP_MACOSX
-pref("font.name.sans-serif.x-unicode", "Lucida Grande");
+pref("font.name.sans-serif.x-unicode", "Arial");
 pref("font.name.monospace.x-unicode", "Menlo");
-pref("font.name-list.sans-serif.x-unicode", "Lucida Grande");
+pref("font.name-list.sans-serif.x-unicode", "Arial");
 pref("font.name-list.monospace.x-unicode", "Menlo, Monaco");
-pref("font.size.variable.x-unicode", 15);
+pref("font.size.variable.x-unicode", 13);
 pref("font.size.monospace.x-unicode", 12);
 
-pref("font.name.sans-serif.x-western", "Lucida Grande");
+pref("font.name.sans-serif.x-western", "Arial");
 pref("font.name.monospace.x-western", "Menlo");
-pref("font.name-list.sans-serif.x-western", "Lucida Grande");
+pref("font.name-list.sans-serif.x-western", "Arial");
 pref("font.name-list.monospace.x-western", "Menlo, Monaco");
-pref("font.size.variable.x-western", 15);
+pref("font.size.variable.x-western", 13);
 pref("font.size.monospace.x-western", 12);
 
-pref("font.name.sans-serif.x-cyrillic", "Lucida Grande");
+pref("font.name.sans-serif.x-cyrillic", "Arial");
 pref("font.name.monospace.x-cyrillic", "Menlo");
-pref("font.name-list.sans-serif.x-cyrillic", "Lucida Grande");
+pref("font.name-list.sans-serif.x-cyrillic", "Arial");
 pref("font.name-list.monospace.x-cyrillic", "Menlo, Monaco");
-pref("font.size.variable.x-cyrillic", 15);
+pref("font.size.variable.x-cyrillic", 13);
 pref("font.size.monospace.x-cyrillic", 12);
 
-pref("font.name.sans-serif.el", "Lucida Grande");
+pref("font.name.sans-serif.el", "Arial");
 pref("font.name.monospace.el", "Menlo");
-pref("font.name-list.sans-serif.el", "Lucida Grande");
+pref("font.name-list.sans-serif.el", "Arial");
 pref("font.name-list.monospace.el", "Menlo, Monaco");
-pref("font.size.variable.el", 15);
+pref("font.size.variable.el", 13);
 pref("font.size.monospace.el", 12);
 #endif
 
@@ -1636,6 +1636,7 @@ pref("calendar.event.createEditDialog.enabled", false);
 // List view style for the thread pane:
 // 0 - Cards view.
 // 1 - Table view.
+// 2 - Compact sender and subject view.
 pref("mail.threadpane.listview", 0);
 
 // Row count for the cards view, currently bound to a range between 2 and 3.

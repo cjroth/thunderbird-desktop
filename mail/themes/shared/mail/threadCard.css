@@ -70,7 +70,7 @@
 }
 
 #threadTree[rows="thread-card"] {
-  padding-block: 4px;
+  padding-block: 0;
   --avatar-size: 22px;
   --card-action-size: clamp(24px, calc(var(--list-item-min-height) + 2px), 32px);
 
@@ -238,7 +238,7 @@
     }
 
     & td {
-      padding-inline: var(--tree-card-inline);
+      padding: 0;
 
       & button {
         min-block-size: 16px;
@@ -307,7 +307,7 @@
         display: flex;
         align-items: center;
         padding-inline: clamp(9px, 3cqi, 16px);
-        border-radius: 9px;
+        border-radius: 0;
         box-sizing: border-box;
         position: relative;
         overflow: visible;
@@ -546,7 +546,9 @@
   & .card-layout[data-properties~="thread-children"] {
     & td {
       --circle-size: 12px;
-      padding-inline-start: calc(var(--thread-child-start) + var(--circle-size));
+      & .card-container {
+        padding-inline-start: calc(var(--thread-child-start) + var(--circle-size));
+      }
 
       &::after {
         position: absolute;
@@ -766,14 +768,8 @@
     --tree-card-background-selected-current-unfocused: var(--desk-accent-soft);
     --tree-card-background-selected-current-unfocused-hover: var(--desk-accent-soft);
 
-    & .card-layout:not([data-properties~="junk"]) td {
-      --divider: color-mix(in srgb, var(--desk-line) 70%, transparent);
-      background: linear-gradient(var(--divider), var(--divider)) center bottom /
-        calc(100% - 2 * var(--tree-card-inline)) 1px no-repeat;
-    }
-
-    & .card-layout.selected:not([data-properties~="junk"]) .card-container {
-      border-color: color-mix(in srgb, var(--desk-accent) 22%, var(--desk-surface));
+    & .card-layout td .card-container {
+      border-block-end-color: var(--desk-line);
     }
 
     & .card-layout td .card-container .date {
@@ -821,4 +817,45 @@
   #threadTree[rows="thread-card"] .sender-monogram {
     border: 1px solid CanvasText;
   }
+}
+
+#threadTree[data-list-view="compact"] .card-layout td .card-container {
+  & .thread-card-column {
+    display: grid;
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    padding-block: 0;
+  }
+
+  & .thread-card-row,
+  & .thread-card-dynamic-row {
+    display: contents;
+  }
+
+  & .thread-card-row > :not(.sender),
+  & .thread-card-dynamic-row > :not(.thread-card-subject-container) {
+    display: none;
+  }
+
+  & .sender {
+    grid-column: 1;
+    grid-row: 1;
+    padding-inline-start: 0;
+  }
+
+  & .thread-card-subject-container {
+    grid-area: 1 / 2;
+    padding-inline-start: 0;
+  }
+
+  & .subject {
+    font-size: 1rem;
+    letter-spacing: normal;
+    font-weight: inherit;
+  }
+}
+
+#threadTree[data-list-view="compact"] .card-layout[data-properties~="dummy"] td .thread-card-subject-container {
+  grid-column: 1 / -1;
 }
