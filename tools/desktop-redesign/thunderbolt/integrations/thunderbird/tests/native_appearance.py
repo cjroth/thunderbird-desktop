@@ -158,6 +158,22 @@ def run(args):
             if mode == "dark":
                 chrome('Services.prefs.setBoolPref("mail.dark-reader.enabled", true)')
                 wait_for(lambda: paper_colors()[0] == "0px" and paper_colors()[2] != footer, "dark reader sheet")
+                chrome("""
+                    const readerDoc = tabmail.currentAbout3Pane.messagePane.messageBrowser.contentDocument;
+                    const popup = readerDoc.getElementById("otherActionsPopup");
+                    const shown = new Promise(resolve => popup.addEventListener("popupshown", () => resolve(true), {once: true}));
+                    popup.openPopup(readerDoc.getElementById("otherActionsButton"), "after_end");
+                    return shown;
+                """)
+                assert chrome("""
+                    const readerDoc = tabmail.currentAbout3Pane.messagePane.messageBrowser.contentDocument;
+                    const item = readerDoc.getElementById("saveAsMenuItem");
+                    const icon = item.querySelector(".menu-icon");
+                    const check = readerDoc.querySelector("#darkReaderEnabled[checked] > .menu-icon");
+                    return check?.checkVisibility({visibilityProperty: true}) &&
+                      !icon.checkVisibility({visibilityProperty: true});
+                """), "Text-only menu commands should reserve an empty gutter"
+                chrome('tabmail.currentAbout3Pane.messagePane.messageBrowser.contentDocument.getElementById("otherActionsPopup").hidePopup()')
                 chrome('Services.prefs.clearUserPref("mail.dark-reader.enabled")')
             open_space(request)
             appearance = content("return window.messenger.thunderboltPanel.getAppearance()")

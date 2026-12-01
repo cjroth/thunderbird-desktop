@@ -148,28 +148,23 @@
                     oncommand="deleteFromMessageHeader(event);"/>
           <menuseparator/>
           <menuitem id="otherActionsRedirect"
-                    class="menuitem-iconic"
                     data-l10n-id="other-action-redirect-msg"
                     oncommand="MsgRedirectMessage();"/>
           <menuseparator id="otherActionsRedirectSeparator"/>
           <menuitem id="otherActionsOpenConversation"
-                    class="menuitem-iconic"
                     label="&otherActionsOpenConversation1.label;"
                     accesskey="&otherActionsOpenConversation1.accesskey;"
                     oncommand="new ConversationOpener(window).openConversationForMessages([gMessage]);"/>
           <menuitem id="otherActionsOpenInNewWindow"
-                    class="menuitem-iconic"
                     label="&otherActionsOpenInNewWindow1.label;"
                     accesskey="&otherActionsOpenInNewWindow1.accesskey;"
                     oncommand="top.MsgOpenNewWindowForMessage(gMessage, gViewWrapper);"/>
           <menuitem id="otherActionsOpenInNewTab"
-                    class="menuitem-iconic"
                     label="&otherActionsOpenInNewTab1.label;"
                     accesskey="&otherActionsOpenInNewTab1.accesskey;"
                     oncommand="top.OpenMessageInNewTab(gMessage, { event });"/>
           <menuseparator id="otherActionsSeparator"/>
           <menu id="otherActionsTag"
-                class="menu-iconic"
                 label="&tagMenu.label;"
                 accesskey="&tagMenu.accesskey;">
             <menupopup id="hdrTagDropdown" class="gutter-popup"
@@ -189,60 +184,48 @@
             </menupopup>
           </menu>
           <menuitem id="markAsReadMenuItem"
-                    class="menuitem-iconic"
                     label="&markAsReadMenuItem1.label;"
                     accesskey="&markAsReadMenuItem1.accesskey;"
                     oncommand="goDoCommand('cmd_markAsRead');"/>
           <menuitem id="markAsUnreadMenuItem"
-                    class="menuitem-iconic"
                     label="&markAsUnreadMenuItem1.label;"
                     accesskey="&markAsUnreadMenuItem1.accesskey;"
                     oncommand="goDoCommand('cmd_markAsUnread');"/>
           <menuitem id="saveAsMenuItem"
-                    class="menuitem-iconic"
                     label="&saveAsMenuItem1.label;"
                     accesskey="&saveAsMenuItem1.accesskey;"
                     oncommand="goDoCommand('cmd_saveAsFile')"/>
           <menuitem id="otherActionsPrint"
-                    class="menuitem-iconic"
                     label="&otherActionsPrint1.label;"
                     accesskey="&otherActionsPrint1.accesskey;"
                     oncommand="goDoCommand('cmd_print');"/>
           <menu id="otherActions-calendar-convert-menu"
-                class="menu-iconic"
                 data-l10n-id="calendar-context-convert-menu">
             <menupopup id="otherActions-calendar-convert-menupopup"
                        class="no-icon-menupopup">
               <menuitem id="otherActions-calendar-convert-event-menuitem"
-                        class="menuitem-iconic"
                         data-l10n-id="calendar-context-convert-to-event"
                         oncommand="convertToEventOrTask(true);"/>
               <menuitem id="otherActions-calendar-convert-task-menuitem"
-                        class="menuitem-iconic"
                         data-l10n-id="calendar-context-convert-to-task"
                         oncommand="convertToEventOrTask(false);"/>
             </menupopup>
           </menu>
           <menuitem id="otherActionsCopyMessageLink"
-                    class="menuitem-iconic"
                     data-l10n-id="other-action-copy-message-link"
                     oncommand="copyMessageLink();"/>
           <menuitem id="otherActionsCopyNewsLink"
-                    class="menuitem-iconic"
                     data-l10n-id="other-action-copy-news-link"
                     oncommand="copyNewsLink();"/>
           <menuseparator id="otherActionsComposeSeparator"/>
           <menuitem id="viewSourceMenuItem"
-                    class="menuitem-iconic"
                     label="&viewSourceMenuItem1.label;"
                     accesskey="&viewSourceMenuItem1.accesskey;"
                     oncommand="goDoCommand('cmd_viewPageSource');"/>
           <menuitem id="charsetRepairMenuitem"
-                    class="menuitem-iconic"
                     data-l10n-id="repair-text-encoding-button"
                     oncommand="MailSetCharacterSet()"/>
           <menu id="otherActionsMessageBodyAs"
-                class="menu-iconic"
                 label="&bodyMenu.label;">
             <menupopup id="hdrMessageBodyAsDropdown"
                        onpopupshowing="InitOtherActionsViewBodyMenu();">
@@ -269,7 +252,6 @@
             </menupopup>
           </menu>
           <menu id="otherActionsFeedBodyAs"
-                class="menu-iconic"
                 label="&bodyMenu.label;">
             <menupopup id="hdrFeedBodyAsDropdown"
                        onpopupshowing="InitOtherActionsViewBodyMenu(true);">
@@ -316,7 +298,6 @@
                     data-l10n-id="message-darken-menuitem"
                     data-l10n-attrs="aria-description"/>
           <menuitem id="messageHeaderMoreMenuCustomize"
-                    class="menuitem-iconic"
                     data-l10n-id="menuitem-customize-label"
                     oncommand="gHeaderCustomize.showPanel()"/>
         </menupopup>
