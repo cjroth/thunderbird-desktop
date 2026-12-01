@@ -21,6 +21,8 @@ add_setup(async function () {
     account.incomingServer.rootFolder,
     "layout"
   );
+  const date = new Date();
+  date.setHours(13, 9, 0, 0);
   for (const from of [
     ["A", "a@example.com"],
     ["A much longer sender name that needs more space", "long@example.com"],
@@ -28,9 +30,13 @@ add_setup(async function () {
     createMessages(folder, {
       count: 1,
       from,
-      subject: "Reader toolbar position",
+      subject:
+        "Planning the next release and coordinating schedules with the team",
       to: [["Recipient", "sender@nul.invalid"]],
-      clobberHeaders: { "Reply-To": "Operations <people-ops@example.invalid>" },
+      clobberHeaders: {
+        Date: date.toUTCString(),
+        "Reply-To": "Operations <people-ops@example.invalid>",
+      },
     });
   }
   messages = [...folder.messages];
@@ -129,7 +135,21 @@ add_task(async function test_morePositionWhenSenderWraps() {
 });
 
 add_task(async function test_addressDetailsDisclosure() {
-  await setMessageWidth(520);
+  await setMessageWidth(420);
+  const avatar = view.document.querySelector(
+    "#expandedfromBox .recipient-avatar"
+  );
+  const collapsedAvatar = avatar.getBoundingClientRect();
+  Assert.greater(collapsedAvatar.width, 0, "The sender avatar is visible");
+  const date = view.document.getElementById("dateLabel");
+  const range = view.document.createRange();
+  range.selectNodeContents(date);
+  Assert.equal(
+    range.getClientRects().length,
+    1,
+    "The time occupies one line beside the subject"
+  );
+
   const details = view.document.getElementById("messageAddressDetails");
   const toggle = view.document.getElementById("messageHeaderDetailsButton");
   Assert.equal(toggle.getAttribute("aria-controls"), details.id);
@@ -145,6 +165,17 @@ add_task(async function test_addressDetailsDisclosure() {
   Assert.ok(
     BrowserTestUtils.isVisible(details),
     "The keyboard opens the details"
+  );
+  const expandedAvatar = avatar.getBoundingClientRect();
+  Assert.equal(
+    expandedAvatar.x,
+    collapsedAvatar.x,
+    "The avatar keeps its inline position"
+  );
+  Assert.equal(
+    expandedAvatar.y,
+    collapsedAvatar.y,
+    "The avatar keeps its block position"
   );
   for (const [id, address] of [
     ["expandedtoBox", "sender@nul.invalid"],

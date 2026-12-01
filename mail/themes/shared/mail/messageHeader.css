@@ -126,7 +126,6 @@
     margin: 0;
     font-size: 0.84em;
     font-variant-numeric: tabular-nums;
-    white-space: normal;
   }
 
   & #expandedfromBox {
@@ -143,6 +142,10 @@
       align-items: center;
       max-inline-size: 100%;
       min-inline-size: 0;
+    }
+
+    & .recipient-avatar {
+      align-self: start;
     }
 
     & .recipient-multi-line {
