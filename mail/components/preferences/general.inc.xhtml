@@ -615,15 +615,15 @@
         </hbox>
         <vbox>
           <checkbox id="darkReader"
-                    data-l10n-id="dark-mode-checkbox-label"
+                    data-l10n-id="darken-messages-label"
+                    aria-describedby="darkenMessagesDescription"
                     preference="mail.dark-reader.enabled"/>
-          <description data-l10n-id="dark-mode-message-text-description"
+          <description id="darkenMessagesDescription"
+                       data-l10n-id="darken-messages-description"
                        class="tip-caption indent"/>
           <checkbox id="darkReaderToggle"
-                    data-l10n-id="dark-message-mode-toggle-label"
+                    data-l10n-id="show-darken-messages-switch"
                     preference="mail.dark-reader.show-toggle"/>
-          <description data-l10n-id="dark-message-mode-toggle-description"
-                       class="tip-caption indent"/>
         </vbox>
       </vbox>
       </html:fieldset>

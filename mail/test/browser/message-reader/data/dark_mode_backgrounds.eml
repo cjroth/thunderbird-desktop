@@ -11,6 +11,12 @@ Content-Transfer-Encoding: 7bit
   <head>
     <meta http-equiv="content-type" content="text/html; charset=UTF-8">
     <title>Dark mode backgrounds test</title>
+    <style>
+      body { line-height: 24px; }
+      td { padding: 8px; }
+      table[bgcolor] td { padding: 24px; }
+      a[style*="background"] { display: inline-block; padding: 8px 16px; }
+    </style>
   </head>
   <body bgcolor="#FFFF00">
     <div id="backgroundImage" style="background: #FFFF00 url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4/58BAAT/Af9jgNErAAAAAElFTkSuQmCC') repeat; color: black; padding: 10px;">
@@ -19,5 +25,11 @@ Content-Transfer-Encoding: 7bit
     <div id="gradient" style="background: #FFFF00 linear-gradient(#FFFF00, #ffffff); color: black; padding: 10px;">
       Gradient background.
     </div>
+    <table id="notification" bgcolor="white" width="90%" cellspacing="0">
+      <tr><td>
+        <p>The updated project brief is ready to review.</p>
+        <a href="https://example.invalid/" style="background: #6064cc; color: white">Open project</a>
+      </td></tr>
+    </table>
   </body>
 </html>

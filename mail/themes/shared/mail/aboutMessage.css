@@ -17,3 +17,11 @@
 #messagepane {
   flex: 1;
 }
+
+/* Dim the final message painting as a unit so artwork, text and controls
+   keep their original backdrops. The message document keeps its own CSS. */
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  .dimmed-message {
+    filter: brightness(0.86);
+  }
+}

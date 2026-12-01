@@ -1,0 +1,21 @@
+Message-ID: <dark-palette@example.invalid>
+Date: Tue, 1 Dec 2026 10:00:00 -0500
+To: Reader <reader@example.invalid>
+From: Studio <studio@example.invalid>
+Subject: Design review
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<!doctype html>
+<html>
+  <head>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        background-color: light-dark(white, #20242c);
+        color: light-dark(#20242c, white);
+      }
+    </style>
+  </head>
+  <body><p>The project is ready for review.</p></body>
+</html>

@@ -24,7 +24,7 @@ var { XPCOMUtils } = ChromeUtils.importESModule(
 ChromeUtils.defineESModuleGetters(
   this,
   {
-    adaptMessageForDarkMode: "chrome://messenger/content/DarkReader.mjs",
+    updateMessageAppearance: "chrome://messenger/content/DarkReader.mjs",
   },
   { global: "current" }
 );
@@ -64,15 +64,9 @@ function getMessagePaneBrowser() {
 }
 
 function updateDarkReaderToggle() {
-  const toggle = document.getElementById("disableDarkReader");
-  const enabled = Services.prefs.getBoolPref("mail.dark-reader.enabled");
-  toggle.checked = !enabled;
-  document.l10n.setAttributes(
-    toggle,
-    enabled
-      ? "dark-message-mode-toggle-enabled"
-      : "dark-message-mode-toggle-disabled"
-  );
+  const toggle = document.getElementById("darkReaderEnabled");
+  toggle.checked = Services.prefs.getBoolPref("mail.dark-reader.enabled");
+  toggle.disabled = Services.prefs.prefIsLocked("mail.dark-reader.enabled");
 }
 
 function ReloadMessage() {
@@ -145,10 +139,10 @@ window.addEventListener("DOMContentLoaded", event => {
   forcedColorsQuery.addEventListener("change", msgObserver);
 
   updateDarkReaderToggle();
-  document.getElementById("disableDarkReader").addEventListener("click", e => {
+  document.getElementById("darkReaderEnabled").addEventListener("change", e => {
     const messagePane = getMessagePaneBrowser();
     messageScrolled = messagePane.contentDocument.documentElement.scrollTop;
-    Services.prefs.setBoolPref("mail.dark-reader.enabled", !e.target.checked);
+    Services.prefs.setBoolPref("mail.dark-reader.enabled", e.target.checked);
     messagePane.focus();
   });
 
@@ -386,9 +380,10 @@ var msgObserver = {
   handleEvent(event) {
     switch (event.type) {
       case "MsgLoaded":
-        if (prefersDarkQuery.matches) {
-          adaptMessageForDarkMode(getMessagePaneBrowser());
-        }
+        updateMessageAppearance(
+          getMessagePaneBrowser(),
+          prefersDarkQuery.matches
+        );
         // Restore the scroll position of a message if it gets reloaded.
         if (messageScrolled) {
           getMessagePaneBrowser().contentDocument.documentElement.scrollTo({

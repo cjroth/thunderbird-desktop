@@ -55,14 +55,12 @@ async function toggle_dark_reader(enable) {
     set: [["mail.dark-reader.enabled", enable]],
   });
   await msgLoaded;
-  const toggle = aboutMessage.document.getElementById("disableDarkReader");
-  Assert.equal(toggle.checked, !enable, "The switch should follow the setting");
+  const toggle = aboutMessage.document.getElementById("darkReaderEnabled");
+  Assert.equal(toggle.checked, enable, "The switch should follow the setting");
   Assert.equal(
     aboutMessage.document.l10n.getAttributes(toggle).id,
-    enable
-      ? "dark-message-mode-toggle-enabled"
-      : "dark-message-mode-toggle-disabled",
-    "The switch description should follow the setting"
+    "message-darken-switch-help",
+    "The switch should explain what darkening does"
   );
 }
 
@@ -80,7 +78,12 @@ add_task(async function test_senderColorsAndDarkReader() {
 
   info("Opt in to dark message mode.");
   await toggle_dark_reader(true);
-  await assert_dark_style();
+  await assert_light_style();
+  Assert.notEqual(
+    getComputedStyle(aboutMessage.getMessagePaneBrowser()).filter,
+    "none",
+    "The light-colored message should be dimmed on screen"
+  );
 
   info("Switch to light theme with dark message mode enabled.");
   const lightLoaded = BrowserTestUtils.waitForEvent(aboutMessage, "MsgLoaded");
@@ -306,140 +309,209 @@ add_task(async function test_darkReaderToggleVisibility() {
   await SpecialPowers.popPrefEnv();
 });
 
-add_task(async function test_background_image_and_gradient_removed() {
-  const file = new FileUtils.File(
-    getTestFilePath("data/dark_mode_backgrounds.eml")
-  );
-  const backgroundMsgc = await open_message_from_file(file);
-  const previousAboutMessage = aboutMessage;
-  aboutMessage = get_about_message(backgroundMsgc);
-
-  try {
-    if (!darkTheme.isActive) {
-      await toggle_theme(darkTheme, true);
-    }
-    if (Services.prefs.getBoolPref("mail.dark-reader.enabled", false)) {
-      await toggle_dark_reader(false);
-    }
-    await toggle_dark_reader(true);
-
-    const msgDoc =
-      aboutMessage.document.getElementById("messagepane").contentDocument;
-
-    Assert.ok(
-      !msgDoc.body.hasAttribute("bgcolor"),
-      "The body shouldn't have a background attribute"
-    );
-
-    const imageBlock = msgDoc.querySelector("#backgroundImage").style;
-    Assert.ok(
-      !imageBlock.getPropertyValue("background-image"),
-      "The background image should be removed"
-    );
-    Assert.ok(
-      !imageBlock.getPropertyValue("background-color"),
-      "The background image fallback color should be removed"
-    );
-    Assert.ok(
-      !imageBlock.getPropertyValue("background"),
-      "The background shorthand should be removed"
-    );
-
-    const gradientBlock = msgDoc.querySelector("#gradient").style;
-    Assert.ok(
-      !gradientBlock.getPropertyValue("background-image"),
-      "The gradient background image should be removed"
-    );
-    Assert.ok(
-      !gradientBlock.getPropertyValue("background-color"),
-      "The gradient fallback color should be removed"
-    );
-    Assert.ok(
-      !gradientBlock.getPropertyValue("background"),
-      "The gradient background shorthand should be removed"
-    );
-  } finally {
-    aboutMessage = previousAboutMessage;
-    await BrowserTestUtils.closeWindow(backgroundMsgc);
+/**
+ * Read the same message at the same viewport width on both sides of the switch.
+ *
+ * @param {string} filename - An email in the data directory.
+ * @param {Function} readState - Read the rendered state from the message browser.
+ * @returns {Promise<object>} The sender and darkened states.
+ */
+async function compareMessageAppearance(filename, readState) {
+  if (!darkTheme.isActive) {
+    await toggle_theme(darkTheme, true);
   }
+  if (Services.prefs.getBoolPref("mail.dark-reader.enabled")) {
+    await toggle_dark_reader(false);
+  }
+  const file = new FileUtils.File(getTestFilePath(`data/${filename}`));
+  const messageWindow = await open_message_from_file(file);
+  const previous = aboutMessage;
+  aboutMessage = get_about_message(messageWindow);
+  try {
+    const pane = aboutMessage.getMessagePaneBrowser();
+    const original = readState(pane);
+    await toggle_dark_reader(true);
+    return { original, darkened: readState(pane) };
+  } finally {
+    aboutMessage = previous;
+    await BrowserTestUtils.closeWindow(messageWindow);
+  }
+}
+
+add_task(async function test_decoratedMessageLayout() {
+  const { original, darkened } = await compareMessageAppearance(
+    "dark_mode_backgrounds.eml",
+    pane => {
+      const doc = pane.contentDocument;
+      const win = pane.contentWindow;
+      const card = doc.getElementById("notification");
+      const cell = card.querySelector("td");
+      const button = card.querySelector("a");
+      const rects = [card, cell, card.querySelector("p"), button].map(node =>
+        node.getBoundingClientRect().toJSON()
+      );
+      return {
+        content: {
+          rects,
+          padding: win.getComputedStyle(cell).padding,
+          leading: win.getComputedStyle(doc.body).lineHeight,
+          button: win.getComputedStyle(button).backgroundColor,
+          image: win.getComputedStyle(doc.querySelector("#backgroundImage"))
+            .backgroundImage,
+          gradient: win.getComputedStyle(doc.querySelector("#gradient"))
+            .backgroundImage,
+        },
+        filter: aboutMessage.getComputedStyle(pane).filter,
+      };
+    }
+  );
+  Assert.equal(
+    original.content.padding,
+    "24px",
+    "The table attribute selects the sender's gutter"
+  );
+  Assert.equal(
+    original.content.leading,
+    "24px",
+    "Body text uses the sender's line height"
+  );
+  Assert.equal(
+    original.content.button,
+    "rgb(96, 100, 204)",
+    "The action has its branded fill"
+  );
+  Assert.notEqual(
+    original.content.image,
+    "none",
+    "The sender supplied a background image"
+  );
+  Assert.ok(
+    original.content.gradient.includes("linear-gradient"),
+    "The sender supplied a gradient"
+  );
+  Assert.equal(
+    original.filter,
+    "none",
+    "Original message colors are the default"
+  );
+  Assert.notEqual(
+    darkened.filter,
+    "none",
+    "The reader dims this light message"
+  );
+  Assert.deepEqual(
+    darkened.content,
+    original.content,
+    "Dimming preserves layout and sender styles"
+  );
 });
 
-add_task(async function test_blend_mode_removed() {
-  const file = new FileUtils.File(
-    getTestFilePath("data/dark_mode_blend_mode.eml")
+add_task(async function test_blendedArtwork() {
+  const { original, darkened } = await compareMessageAppearance(
+    "dark_mode_blend_mode.eml",
+    pane =>
+      ["#blended", "#inlineBlended"].map(
+        selector =>
+          pane.contentWindow.getComputedStyle(
+            pane.contentDocument.querySelector(selector)
+          ).mixBlendMode
+      )
   );
-  const blendMsgc = await open_message_from_file(file);
-  const previousAboutMessage = aboutMessage;
-  aboutMessage = get_about_message(blendMsgc);
-
-  try {
-    if (!darkTheme.isActive) {
-      await toggle_theme(darkTheme, true);
-    }
-    if (Services.prefs.getBoolPref("mail.dark-reader.enabled", false)) {
-      await toggle_dark_reader(false);
-    }
-    await toggle_dark_reader(true);
-
-    const msgDoc =
-      aboutMessage.document.getElementById("messagepane").contentDocument;
-
-    Assert.equal(
-      msgDoc.defaultView.getComputedStyle(msgDoc.querySelector("#blended"))
-        .mixBlendMode,
-      "normal",
-      "The blend mode coming from an embedded rule should be removed"
-    );
-    Assert.ok(
-      !msgDoc
-        .querySelector("#inlineBlended")
-        .style.getPropertyValue("mix-blend-mode"),
-      "The blend mode coming from an inline style should be removed"
-    );
-  } finally {
-    aboutMessage = previousAboutMessage;
-    await BrowserTestUtils.closeWindow(blendMsgc);
-  }
+  Assert.deepEqual(
+    original,
+    ["multiply", "multiply"],
+    "The fixture uses embedded and inline blend modes"
+  );
+  Assert.deepEqual(
+    darkened,
+    original,
+    "Artwork keeps its blending and compositing"
+  );
 });
 
-add_task(async function test_css_variables_resolved() {
-  const file = new FileUtils.File(
-    getTestFilePath("data/dark_mode_css_variables.eml")
+add_task(async function test_variableColors() {
+  const { original, darkened } = await compareMessageAppearance(
+    "dark_mode_css_variables.eml",
+    pane => {
+      const doc = pane.contentDocument;
+      const win = pane.contentWindow;
+      return [
+        win.getComputedStyle(doc.body).backgroundColor,
+        win.getComputedStyle(doc.querySelector("#messageText")).color,
+      ];
+    }
   );
-  const variablesMsgc = await open_message_from_file(file);
-  const previousAboutMessage = aboutMessage;
-  aboutMessage = get_about_message(variablesMsgc);
+  Assert.deepEqual(
+    original,
+    ["rgb(255, 255, 255)", "rgb(17, 17, 17)"],
+    "The original palette uses CSS variables"
+  );
+  Assert.deepEqual(
+    darkened,
+    original,
+    "The designed message retains its contrasting pair"
+  );
+});
 
-  try {
-    if (!darkTheme.isActive) {
-      await toggle_theme(darkTheme, true);
+add_task(async function test_simpleMailAndZeroLineHeight() {
+  const { original, darkened } = await compareMessageAppearance(
+    "dark_mode_unstyled.eml",
+    pane => {
+      const doc = pane.contentDocument;
+      return {
+        dark: InspectorUtils.isUsedColorSchemeDark(doc.documentElement),
+        paper: pane.contentWindow.windowUtils.canvasBackgroundColor,
+        ink: pane.contentWindow.getComputedStyle(doc.body).color,
+        lines: doc.querySelector("p").getBoundingClientRect().height,
+        filter: aboutMessage.getComputedStyle(pane).filter,
+      };
     }
-    if (Services.prefs.getBoolPref("mail.dark-reader.enabled", false)) {
-      await toggle_dark_reader(false);
-    }
-    await toggle_dark_reader(true);
+  );
+  Assert.ok(
+    !original.dark && darkened.dark,
+    "Unstyled HTML uses native dark colors when opted in"
+  );
+  Assert.notEqual(darkened.paper, original.paper, "The reading canvas changes");
+  Assert.notEqual(
+    darkened.ink,
+    original.ink,
+    "The text changes with its canvas"
+  );
+  Assert.ok(
+    original.lines > 0,
+    "A zero body line-height does not collapse the text"
+  );
+  Assert.equal(
+    darkened.lines,
+    original.lines,
+    "Darkening keeps the readable line height"
+  );
+  Assert.equal(
+    darkened.filter,
+    "none",
+    "The native dark canvas needs no dimming"
+  );
+});
 
-    const msgDoc =
-      aboutMessage.document.getElementById("messagepane").contentDocument;
-    const bodyStyle = msgDoc.defaultView.getComputedStyle(msgDoc.body);
-    const textStyle = msgDoc.defaultView.getComputedStyle(
-      msgDoc.querySelector("#messageText")
-    );
-
-    Assert.equal(
-      bodyStyle.backgroundColor,
-      "rgba(0, 0, 0, 0)",
-      "The light variable background should be removed"
-    );
-    Assert.equal(
-      textStyle.color,
-      msgDoc.defaultView.getComputedStyle(msgDoc.documentElement).color,
-      "The message text should inherit the dark reader color"
-    );
-  } finally {
-    aboutMessage = previousAboutMessage;
-    await BrowserTestUtils.closeWindow(variablesMsgc);
-  }
+add_task(async function test_senderDarkDesign() {
+  const { darkened } = await compareMessageAppearance(
+    "dark_mode_native_palette.eml",
+    pane => ({
+      paper: pane.contentWindow.getComputedStyle(pane.contentDocument.body)
+        .backgroundColor,
+      filter: aboutMessage.getComputedStyle(pane).filter,
+    })
+  );
+  Assert.equal(
+    darkened.paper,
+    "rgb(32, 36, 44)",
+    "Gecko selects the sender's dark palette"
+  );
+  Assert.equal(
+    darkened.filter,
+    "none",
+    "The sender's dark design needs no additional dimming"
+  );
 });
 
 async function assert_light_style() {
@@ -562,117 +634,6 @@ async function assert_light_style() {
         msgDoc.getElementsByTagName("text")[0].getAttribute("fill"),
         "black",
         "The text SVG should have a black fill"
-      );
-    }
-  );
-}
-
-async function assert_dark_style() {
-  await new Promise(resolve => aboutMessage.requestAnimationFrame(resolve));
-  await SpecialPowers.spawn(
-    aboutMessage.getMessagePaneBrowser(),
-    [],
-    function () {
-      const msgDoc = content.document;
-      Assert.ok(
-        !msgDoc.body.hasAttribute("bgcolor"),
-        "The body shouldn't have background"
-      );
-      Assert.ok(
-        !msgDoc.body.hasAttribute("color"),
-        "The body shouldn't have a text color"
-      );
-      Assert.ok(
-        !msgDoc
-          .querySelector("#div")
-          .style.getPropertyValue("background-color"),
-        "The first div shouldn't have a background color"
-      );
-      Assert.ok(
-        !msgDoc
-          .querySelector("#paragraph")
-          .style.getPropertyValue("background-color"),
-        "The paragraph shouldn't have a background color"
-      );
-
-      // Check embedded styles.
-      const headStyle = content.getComputedStyle(
-        msgDoc.querySelector("#headStyle")
-      );
-      Assert.equal(
-        headStyle.color,
-        content.getComputedStyle(msgDoc.documentElement).color,
-        "The paragraph should inherit the dark reader's text color"
-      );
-
-      const headStyle2 = content.getComputedStyle(
-        msgDoc.querySelector("#headStyle2")
-      );
-      Assert.equal(
-        headStyle2.color,
-        "rgb(255, 255, 255)",
-        "The #headStyle2 should maintain the same white color"
-      );
-      Assert.equal(
-        headStyle2.background,
-        "rgb(74, 74, 0)",
-        "The #headStyle2 should maintain the same brown background"
-      );
-
-      const headStyle3 = content.getComputedStyle(
-        msgDoc.querySelector("#headStyle3")
-      );
-      Assert.equal(
-        headStyle3.color,
-        "rgb(0, 0, 0)",
-        "The #headStyle3 should maintain the same black color"
-      );
-      Assert.equal(
-        headStyle3.backgroundColor,
-        "rgb(173, 173, 173)",
-        "The #headStyle3 should maintain the same dark grey background-color"
-      );
-
-      Assert.ok(
-        !msgDoc.querySelector("#span").style.getPropertyValue("color"),
-        "The span shouldn't have a text color"
-      );
-
-      const table = msgDoc.querySelector("#table");
-      Assert.ok(
-        !table.hasAttribute("bgcolor"),
-        "The table shouldn't have a background color"
-      );
-      Assert.ok(
-        !table.hasAttribute("color"),
-        "The table shouldn't have a text color"
-      );
-
-      const buttonStyle = msgDoc.querySelector("#button").style;
-      Assert.ok(
-        buttonStyle.getPropertyValue("background") == "blue" &&
-          buttonStyle.getPropertyValue("color") == "white",
-        "The button style shouldn't have been edited"
-      );
-
-      const tableBlock = content.getComputedStyle(
-        msgDoc.querySelector(".table-block")
-      );
-      Assert.equal(
-        tableBlock.color,
-        "rgb(221, 222, 223)",
-        "The .table-block should have a light grey color"
-      );
-      Assert.equal(
-        tableBlock.backgroundColor,
-        "rgba(0, 0, 0, 0)",
-        "The .table-block should have a transparent background-color"
-      );
-
-      Assert.equal(
-        msgDoc.getElementsByTagName("text")[0].getAttribute("fill"),
-        "currentColor",
-        "The text SVG should have a fill set to currentColor"
       );
     }
   );

@@ -151,11 +151,9 @@ message-header-field-show-count-more =
 
 ## Dark Message Mode
 
-dark-message-mode-toggle-enabled =
-  .title = Disable dark message mode
-
-dark-message-mode-toggle-disabled =
-  .title = Enable dark message mode
+message-darken-switch-label = Darken messages
+message-darken-switch-help =
+    .title = Applies to all messages. Logos and buttons may look different. Turn off to see the sender’s colors.
 
 ## Spam filter
 

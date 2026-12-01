@@ -1,0 +1,15 @@
+Message-ID: <dark-mode-prose@example.invalid>
+Date: Tue, 1 Dec 2026 09:00:00 -0500
+To: Reader <reader@example.invalid>
+From: Writer <writer@example.invalid>
+Subject: Meeting notes
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<!doctype html>
+<html>
+  <body style="line-height: 0">
+    <p>Thanks for reviewing the notes.</p>
+    <a href="https://example.invalid/">Meeting notes</a>
+  </body>
+</html>

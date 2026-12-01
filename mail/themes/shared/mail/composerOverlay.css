@@ -6,6 +6,11 @@
    compose window to appear, it must not @import a ton of other things, and
    especially must not trigger network access. */
 
+/* Keep quoted Outlook messages with zero body line-height editable. */
+body {
+  line-height: initial !important;
+}
+
 table.moz-email-headers-table:hover,
 table.moz-email-headers-table:hover > tbody > tr > th,
 table.moz-email-headers-table:hover > tbody > tr > td,

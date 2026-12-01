@@ -691,15 +691,14 @@ conversation-view-try-beta-link = Manage in Beta Features
 
 dark-mode-message-appearance = Message appearance
 
-dark-mode-checkbox-label =
-    .label = Use dark mode for message text
+darken-messages-label =
+    .label = Darken messages
     .accesskey = d
-dark-mode-message-text-description = Applies a dark background to all incoming messages, even if the sender formatted them in light colors.
+darken-messages-description = In a dark theme, simple messages use a dark background. Some formatted emails stay light to preserve their design. Turn off to restore the sender’s colors if logos or buttons are hard to see.
 
-dark-message-mode-toggle-label =
-    .label = Show dark message mode toggle
-    .accesskey = t
-dark-message-mode-toggle-description = Switch between the sender’s colors and dark message mode from the message header. Your choice applies to all messages.
+show-darken-messages-switch =
+    .label = Show the “Darken messages” switch in the message header
+    .accesskey = h
 
 general-folder-settings-header = Folder settings
 

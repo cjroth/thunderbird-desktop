@@ -13,11 +13,6 @@
 /* Override overflow: hidden in some messages. */
 :root {
   overflow: auto !important;
-
-  /* stylelint-disable-next-line media-query-no-invalid */
-  @media (prefers-color-scheme: dark) and -moz-pref("mail.dark-reader.enabled") {
-    color-scheme: dark;
-  }
 }
 
 mailattachcount {
@@ -55,7 +50,7 @@ mailattachcount {
 }
 
 /* stylelint-disable-next-line media-query-no-invalid */
-@media (prefers-color-scheme: dark) and -moz-pref("mail.dark-reader.enabled") {
+@media screen and (prefers-color-scheme: dark) and -moz-pref("mail.dark-reader.enabled") {
   .moz-header-part1 {
     background-color: var(--color-gray-70);
   }
@@ -114,14 +109,6 @@ mailattachcount {
 .moz-txt-formfeed {
   display: block;
   block-size: 100vh;
-}
-
-/* stylelint-disable-next-line media-query-no-invalid */
-@media (prefers-color-scheme: dark) and -moz-pref("mail.dark-reader.enabled") {
-  html {
-    background-color: var(--color-gray-90);
-    color: var(--color-text-base-dark);
-  }
 }
 
 /* Ignore named pages when printing. */
@@ -251,17 +238,6 @@ img {
 .moz-mime-attachment-file,
 .moz-mime-attachment-size {
   padding: 0 0 0.25em;
-}
-
-/* ::::: links ::::: */
-/* stylelint-disable-next-line media-query-no-invalid */
-@media (prefers-color-scheme: dark) and -moz-pref("mail.dark-reader.enabled") {
-  a:link {
-    color: var(--color-text-highlight-dark);
-  }
-  a:visited {
-    color: VisitedText;
-  }
 }
 
 /* Use the same paper tint under the generated plaintext body and header.

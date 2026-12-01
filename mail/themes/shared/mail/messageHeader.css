@@ -519,6 +519,7 @@ mail-tagfield[collapsed] {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  margin-inline-start: auto;
 }
 
 #buttonsBox {
@@ -1267,11 +1268,19 @@ button.email-action-flagged {
 
 /* Dark Message Mode */
 
-#darkReaderToggle {
+.message-color-switch {
   display: none;
+  align-items: center;
+  gap: 0.5em;
+  min-block-size: var(--message-header-button-height);
+  color: var(--color-text-secondary);
+  font-size: 0.88em;
+  line-height: 1.2;
+  cursor: pointer;
 
   & input {
-    margin-block: 0;
+    flex: none;
+    margin: 0;
   }
 }
 
@@ -1281,8 +1290,8 @@ button.email-action-flagged {
 
 /* stylelint-disable-next-line media-query-no-invalid */
 @media (prefers-color-scheme: dark) and -moz-pref("mail.dark-reader.show-toggle") {
-  #darkReaderToggle {
-    display: initial;
+  .message-color-switch {
+    display: inline-flex;
 
     @media (prefers-contrast) {
       display: none;
@@ -1293,38 +1302,5 @@ button.email-action-flagged {
 @media (prefers-color-scheme: dark) {
   #headerShowDarkToggle {
     display: flex;
-  }
-}
-
-.dark-reader-toggle {
-  position: relative;
-
-  &::after {
-    position: absolute;
-    display: flex;
-    align-items: center;
-    content: var(--icon-moon-xs);
-    -moz-context-properties: fill, stroke;
-    fill: color-mix(in srgb, currentColor 10%, transparent);
-    stroke: color-mix(in srgb, currentColor 55%, transparent);
-    inset-block: 0;
-    inset-inline-end: 3px;
-  }
-
-  &:checked::after {
-    content: var(--icon-sun-xs);
-    fill: color-mix(in srgb, var(--selected-item-text-color) 40%, transparent);
-    stroke: color-mix(in srgb, var(--selected-item-text-color) 90%, transparent);
-    translate: -23px;
-  }
-
-  &.toggle-checkbox-sm {
-    &::after {
-      inset-inline-end: 2px;
-    }
-
-    &:checked::after {
-      translate: -20px;
-    }
   }
 }
