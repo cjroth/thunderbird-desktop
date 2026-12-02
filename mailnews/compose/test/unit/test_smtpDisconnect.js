@@ -137,3 +137,52 @@ add_task(async function testNewMessageRetriesAfterInterruptedRetry() {
   );
   Assert.equal(attempts, 4, "Each message should get one retry");
 });
+
+add_task(async function testDelayedSocketErrorAfterCancellation() {
+  const { SmtpClient } = ChromeUtils.importESModule(
+    "resource:///modules/SmtpClient.sys.mjs"
+  );
+  for (const pauseAt of ["securityInfo", "errorListener"]) {
+    const client = new SmtpClient({ hostname: "localhost" });
+    const paused = Promise.withResolvers();
+    const resume = Promise.withResolvers();
+    const socket = new EventTarget();
+    socket.readyState = "closed";
+    socket.transport = {
+      tlsSocketControl: {
+        async asyncGetSecurityInfo() {
+          if (pauseAt == "securityInfo") {
+            paused.resolve();
+            await resume.promise;
+          }
+          return null;
+        },
+      },
+    };
+    client.socket = socket;
+    client.onerror = async () => {
+      Assert.equal(pauseAt, "errorListener");
+      paused.resolve();
+      await resume.promise;
+    };
+
+    let handling;
+    socket.addEventListener("error", event => {
+      handling = client._onError(event);
+    });
+    socket.dispatchEvent(new TCPSocketErrorEvent("error"));
+    await paused.promise;
+
+    // Cancellation releases the closed socket. Model the next pool checkout
+    // before allowing the old error handler to finish.
+    client.close(true);
+    client.socket = { readyState: "connecting" };
+    client._freed = false;
+    client.onerror = () =>
+      Assert.ok(false, "Reported an obsolete socket error");
+    client.onFree = () => Assert.ok(false, "Released the next send's client");
+    resume.resolve();
+    await handling;
+    Assert.ok(!client._freed, "The new send retains the client");
+  }
+});

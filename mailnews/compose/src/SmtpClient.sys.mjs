@@ -574,7 +574,8 @@ export class SmtpClient {
    */
   _onError = async event => {
     this.logger.error(`${event.name}: a ${event.message} error occurred`);
-    if (event.target !== this.socket || this._freed) {
+    const ownsSocket = () => event.target === this.socket && !this._freed;
+    if (!ownsSocket()) {
       // Ignore socket errors from an obsolete connection.
       return;
     }
@@ -588,6 +589,10 @@ export class SmtpClient {
       nsError = event.errorCode;
       secInfo =
         await event.target.transport?.tlsSocketControl?.asyncGetSecurityInfo();
+      // Cancellation can release this client while security info is pending.
+      if (!ownsSocket()) {
+        return;
+      }
       if (secInfo) {
         this.logger.error(`SecurityError info: ${secInfo.errorCodeString}`);
         if (secInfo.handshakeCertificates.length) {
@@ -603,7 +608,9 @@ export class SmtpClient {
     // Use nsresult to integrate with other parts of sending process, e.g.
     // MessageSend.sys.mjs will show an error message depending on the nsresult.
     await this.onerror(nsError, "", secInfo);
-    this._free(true); // true => call quit() before freeing.
+    if (ownsSocket()) {
+      this._free(true);
+    }
   };
 
   /**
