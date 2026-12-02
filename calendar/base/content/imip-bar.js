@@ -116,18 +116,12 @@ var calImipBar = {
       const doc = document.getElementById("messagepane").contentDocument;
       const details = doc.getElementById("imipHTMLDetails");
       const msgbody = doc.querySelector("div.moz-text-html");
-      if (!msgbody) {
+      // Keep the calendar disclosure alongside the sender's HTML. An empty
+      // HTML alternative (for example, a paragraph containing only a space)
+      // still needs the calendar details as its readable body.
+      msgbody?.before(details);
+      if (!msgbody?.innerText.trim() || Services.prefs.getBoolPref("calendar.itip.imipDetailsOpen")) {
         details.setAttribute("open", "open");
-      } else {
-        // The HTML representation can contain important notes.
-
-        // For consistent appearance, move the generated meeting details first.
-        msgbody.prepend(details);
-
-        if (Services.prefs.getBoolPref("calendar.itip.imipDetailsOpen", true)) {
-          // Expand the iMIP details if pref says so.
-          details.setAttribute("open", "open");
-        }
       }
     }
     // NOTE: processItipItem may call setupOptions asynchronously because the

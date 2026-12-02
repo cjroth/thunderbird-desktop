@@ -1,76 +1,131 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this file,
- * You can obtain one at http://mozilla.org/MPL/2.0/. */
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-.invitation-details {
-  text-align: center;
-  margin: 1em 0;
-  padding: 1em;
-}
-
-.invitation-details[open] > summary {
-  margin-block-end: 0.5em;
-}
-
-.invitation-border {
-  border: 3px solid -moz-default-color;
-  margin-inline-start: auto;
-  margin-inline-end: auto;
-  inline-size: -moz-fit-content;
-  block-size: -moz-fit-content;
-}
-
-.invitation-table {
-  border-collapse: collapse;
-  inline-size: 40em;
-}
-
-.invitation-table :is(td, th) {
-  padding: 3px;
-  vertical-align: baseline;
-}
-
-.invitation-table td {
+#imipHTMLDetails {
+  color-scheme: light;
+  --invite-muted: color-mix(in srgb, CanvasText 66%, Canvas);
+  --invite-line: color-mix(in srgb, CanvasText 16%, Canvas);
+  margin-block: 0 1rem;
+  background-color: Canvas;
+  color: CanvasText;
+  font: 1rem/1.5 system-ui, sans-serif;
+  text-align: start;
   overflow-wrap: anywhere;
-}
 
-.invitation-table .description {
-  inline-size: 9em;
-  text-align: end;
-  font-weight: normal;
-  border-inline-end: 1px solid hsla(0, 0%, 50%, 0.2);
-  background-color: hsla(0, 0%, 50%, 0.2);
-}
-
-.invitation-table .content {
-  inline-size: 29em;
-}
-
-.invitation-table .added {
-  color: rgb(255, 0, 0);
-  text-decoration-line: none;
-}
-
-.invitation-table .modified {
-  color: rgb(255, 0, 0);
-  font-style: italic;
-}
-
-.invitation-table .removed {
-  color: rgb(125, 125, 125);
-}
-
-@media (prefers-contrast) {
-  .invitation-table .added {
-    color: currentColor;
-    font-weight: bold;
+  & > summary {
+    padding-block: 0.5em;
+    font-weight: 600;
+    cursor: pointer;
   }
 
-  .invitation-table .modified {
-    color: currentColor;
+  & > summary::marker {
+    color: var(--invite-muted);
   }
 
-  .invitation-table .removed {
-    color: currentColor;
+  &[open] > summary {
+    margin-block-end: 0.45em;
+    border-block-end: 1px solid var(--invite-line);
+  }
+
+  & .invitation-table {
+    inline-size: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+
+  & .invitation-table :is(td, th) {
+    padding: 0.4em 0;
+    vertical-align: top;
+    text-align: start;
+  }
+
+  & .invitation-table .description {
+    box-sizing: border-box;
+    inline-size: 8.5em;
+    padding-inline-end: 1em;
+    color: var(--invite-muted);
+    font-weight: 500;
+  }
+
+  & #imipHtml-summary-content {
+    font-weight: 650;
+  }
+
+  & .content a[href] {
+    color: LinkText;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  /* A generated bare URL can contain hundreds of characters of query data.
+     Keep the address available for copying, keyboard inspection and printing. */
+  @media screen {
+    & .content a:is(.moz-txt-link-freetext, .moz-txt-link-rfc2396):not(:focus-visible) {
+      display: inline-block;
+      max-inline-size: min(100%, 52ch);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: bottom;
+    }
+  }
+
+  & .attendee-label {
+    align-items: center;
+    padding: 1px 0;
+  }
+
+  & .attendee-name {
+    white-space: normal;
+  }
+
+  & .invitation-table .added {
+    font-weight: 600;
+    text-decoration: underline;
+  }
+
+  & .invitation-table .modified {
+    font-style: italic;
+  }
+
+  & .invitation-table .removed {
+    color: var(--invite-muted);
+    text-decoration: line-through;
+  }
+}
+
+/* Match the reader's original-color sheet until message darkening is enabled. */
+/* stylelint-disable-next-line media-query-no-invalid */
+@media screen and -moz-pref("mail.dark-reader.enabled") {
+  #imipHTMLDetails {
+    color-scheme: light dark;
+  }
+}
+
+@media (forced-colors: active) {
+  #imipHTMLDetails {
+    --invite-muted: CanvasText;
+    --invite-line: CanvasText;
+  }
+}
+
+@media (max-width: 30em) {
+  #imipHTMLDetails .invitation-table {
+    & :is(th, td) {
+      display: block;
+      inline-size: auto;
+    }
+
+    & .description {
+      padding-block: 0.65em 0;
+    }
+
+    & .content {
+      padding-block: 0.15em 0.35em;
+    }
   }
 }

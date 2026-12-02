@@ -24,11 +24,6 @@
     --appmenu-combined-radio-button-padding: 4px 8px;
     --appmenu-fontsize-icon-size: 20px;
     --appmenu-fontsize-reset-button-width: 47px;
-    --appmenu-warning-background-color: light-dark(#ffefbf, hsla(55, 100%, 50%, 0.1));
-    --appmenu-warning-background-color-hover: light-dark(#ffe8a2, hsla(55, 100%, 50%, 0.2));
-    --appmenu-warning-background-color-active: light-dark(#ffe38f, hsla(55, 100%, 50%, 0.3));
-    --appmenu-warning-color: light-dark(black, #f9f9fa);
-    --appmenu-warning-border-color: light-dark(hsl(45, 100%, 77%), hsla(55, 100%, 50%, 0.3));
     --appmenu-icons-fill: color-mix(in srgb, var(--desk-muted) 12%, transparent);
     --appmenu-icons-stroke: var(--desk-muted);
   }
@@ -779,15 +774,12 @@ toolbarpaletteitem[place="menu-panel"] > .subviewbutton-nav::after {
   padding-block: var(--appmenu-button-padding);
   box-sizing: border-box;
   box-shadow: none;
-  color: var(--appmenu-warning-color);
-  background-color: var(--appmenu-warning-background-color);
-  border-block-start: 1px solid var(--appmenu-warning-border-color);
-  border-inline: 1px solid var(--appmenu-warning-border-color);
+  color: var(--desk-ink);
+  background-color: var(--desk-surface);
+  border: 1px solid var(--desk-line);
   border-radius: var(--panel-menuitem-border-radius);
   transition: background-color;
   -moz-context-properties: fill, stroke;
-  fill: color-mix(in srgb, var(--appmenu-warning-color) 20%, transparent);
-  stroke: var(--appmenu-warning-color);
 
   &::after {
     content: "";
@@ -797,22 +789,13 @@ toolbarpaletteitem[place="menu-panel"] > .subviewbutton-nav::after {
     display: flex;
     background: var(--icon-warning) no-repeat center;
 
-    :root[lwt-popup-brighttext] & {
-      -moz-context-properties: fill;
-      fill: var(--color-amber-30);
-    }
+    color: var(--desk-warning-ink);
+    fill: color-mix(in srgb, currentColor 12%, transparent);
+    stroke: currentColor;
   }
 
-  &:last-child {
-    border-block-end: 1px solid var(--appmenu-warning-border-color);
-  }
-
-  &:is(:focus, :hover) {
-    background-color: var(--appmenu-warning-background-color-hover);
-  }
-
-  &:hover:active {
-    background-color: var(--appmenu-warning-background-color-active);
+  &:is(:focus-visible, :hover) {
+    border-color: var(--desk-accent);
   }
 
   & > .toolbarbutton-icon {

@@ -150,9 +150,10 @@ class ConversationView extends HTMLElement {
 
   /**
    * @param {nsIMsgDBHdr} message
+   * @param {string} [bodyId] - Reuse the disclosure's ID when a saved draft replaces it.
    * @returns {HTMLElement} A collapsed disclosure with sender and timestamp.
    */
-  #createRow(message) {
+  #createRow(message, bodyId = `thread-message-${this.#rows.size}`) {
     const template = document.getElementById("conversationViewMessageTemplate");
     const row = template.content.firstElementChild.cloneNode(true);
     row.dataset.messageId = message.messageId;
@@ -182,7 +183,7 @@ class ConversationView extends HTMLElement {
     time.title = date.toLocaleString();
 
     const body = row.querySelector(".message-body");
-    body.id = `thread-message-${this.#rows.size}`;
+    body.id = bodyId;
     const button = row.querySelector("button");
     button.title = decoded;
     button.setAttribute("aria-controls", body.id);
@@ -302,6 +303,42 @@ class ConversationView extends HTMLElement {
   /** Keep focus and a draft attached to the reader as indexed messages arrive. */
   keepCurrentMessage() {
     this.#followNewest = false;
+  }
+
+  /**
+   * Saving a draft replaces its message key. Keep the corresponding disclosure
+   * attached to the saved copy, including when the user edits another row.
+   *
+   * @param {string} oldURI
+   * @param {string} newURI
+   */
+  replaceSavedDraft(oldURI, newURI) {
+    const oldHeader = this.messages.find(
+      hdr => hdr.folder.getUriForMsg(hdr) === oldURI
+    );
+    if (!oldHeader) {
+      return;
+    }
+    const header =
+      MailServices.messageServiceFromURI(newURI).messageURIToMsgHdr(newURI);
+    const wasOpen = this.currentMessage === oldHeader;
+    if (wasOpen) {
+      this.#closeMessage();
+    }
+    const oldRow = this.#rows.get(oldHeader);
+    const row = this.#createRow(header, oldRow.querySelector(".message-body").id);
+    oldRow.remove();
+    this.#rows.delete(oldHeader);
+    if (this.#folderHeaders.delete(oldHeader)) {
+      this.#folderHeaders.add(header);
+    }
+    this.messages[this.messages.indexOf(oldHeader)] = header;
+    this.messages.sort((a, b) => a.date - b.date);
+    const next = this.messages[this.messages.indexOf(header) + 1];
+    this.#main.insertBefore(row, this.#rows.get(next) ?? null);
+    if (wasOpen) {
+      this.#openMessage(row, header);
+    }
   }
 
   /** Remove the thread and release the native message viewer. */

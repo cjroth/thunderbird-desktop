@@ -412,115 +412,131 @@
   }
 }
 
-/* iMIP notification bar */
-.calendar-notification-bar {
-  background-color: light-dark(var(--color-blue-10), var(--color-purple-40));
-  padding: 3px;
+/* Calendar invitation status and RSVP actions in the message reader. */
+#imip-bar[collapsed]:not([collapsed="false"]) {
+  display: none;
+}
 
-  @media (prefers-contrast) {
-    background-color: var(--selected-item-color);
+#imip-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(68%);
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px var(--reader-gutter);
+  border-block-end: 1px solid var(--desk-line);
+  background: var(--desk-sidebar);
+  color: var(--desk-ink);
 
-    & > *:not(#imip-view-toolbox) {
-      color: var(--selected-item-text-color);
-    }
+  & > img {
+    box-sizing: border-box;
+    inline-size: 28px;
+    block-size: 28px;
+    padding: 5px;
+    border-radius: 7px;
+    background: var(--desk-accent-soft);
+    color: var(--desk-accent);
+    -moz-context-properties: fill, stroke;
+    fill: color-mix(in srgb, currentColor 20%, transparent);
+    stroke: currentColor;
+  }
+
+  & > .msgNotificationBarText {
+    margin: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    font: 600 1rem/1.4 var(--desk-font);
   }
 }
 
-.calendar-notification-bar {
-  margin: 0 4px 4px;
-  border-radius: 4px;
-  box-shadow: 0 1px 2px rgba(58, 57, 68, 0.3);
+#imip-view-toolbox {
+  min-inline-size: 0;
+  padding: 0;
+
+  &:not(:has(#imip-view-toolbar > toolbarbutton:not([hidden]))) {
+    display: none;
+  }
 }
 
 #imip-view-toolbar {
-  --imip-button-background: linear-gradient(var(--layout-background-1), var(--layout-background-1));
-  --imip-button-background-hover:
-    linear-gradient(
-      var(--toolbarbutton-background-color-hover),
-      var(--toolbarbutton-background-color-hover)
-    ),
-    linear-gradient(var(--layout-background-1), var(--layout-background-1));
-  --imip-button-background-active:
-    linear-gradient(
-      var(--toolbarbutton-background-color-active),
-      var(--toolbarbutton-background-color-active)
-    ),
-    linear-gradient(var(--layout-background-1), var(--layout-background-1));
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
 }
 
-#imip-bar > img {
+#imip-view-toolbar > .message-header-view-button {
+  --toolbarbutton-background-color-active: color-mix(in srgb, currentColor 18%, transparent);
+  --toolbarbutton-background-color-hover: color-mix(in srgb, currentColor 9%, transparent);
+  --toolbarbutton-hover-bordercolor: transparent;
+  color: var(--desk-ink);
+  background-color: var(--desk-surface);
+  border: 1px solid var(--desk-line);
+  border-radius: 6px;
+  margin: 0;
+  min-block-size: max(28px, var(--message-header-button-height));
+  max-inline-size: 100%;
+  font: 500 0.94rem/1.25 var(--desk-font);
   -moz-context-properties: fill, stroke;
   fill: color-mix(in srgb, currentColor 20%, transparent);
   stroke: currentColor;
-  inline-size: 20px;
-}
 
-#imip-view-toolbar > .toolbarbutton-1[is="toolbarbutton-menu-button"] {
-  border-radius: var(--button-border-radius);
-}
-
-#imip-view-toolbar > .toolbarbutton-1.message-header-view-button {
-  -moz-context-properties: fill, stroke;
-  fill: color-mix(in srgb, currentColor 20%, transparent);
-  stroke: currentColor;
-  margin-inline-start: 6px;
-  background-image: var(--imip-button-background);
-  border-color: var(--toolbarbutton-header-bordercolor);
-
-  &:not(.imipMoreButton, :active):hover {
-    background-image: var(--imip-button-background-hover);
+  &:not([is="toolbarbutton-menu-button"], [disabled]):hover {
+    background-color: var(--toolbarbutton-background-color-hover);
   }
 
-  &:not([is="toolbarbutton-menu-button"], .imipMoreButton):hover:active {
-    background-image: var(--imip-button-background-active);
+  &:is(.imipAcceptButton, .imipAcceptRecurrencesButton) {
+    background-color: var(--desk-accent);
+    border-color: var(--desk-accent);
+    color: var(--desk-on-accent);
+    font-weight: 600;
   }
 
-  & > .toolbarbutton-menubutton-button,
+  &:not([is="toolbarbutton-menu-button"]),
+  & > .toolbarbutton-menubutton-button {
+    padding-inline: 7px;
+  }
+
   & > .toolbarbutton-menubutton-dropmarker {
-    border-color: var(--toolbarbutton-header-bordercolor);
+    min-inline-size: 23px;
+    border-inline-start-color: color-mix(in srgb, currentColor 22%, transparent);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset);
   }
 
   &.imipMoreButton {
-    padding-inline-end: 22px;
-    background-image: var(--icon-nav-down-sm), var(--imip-button-background);
-    background-position:
-      calc(100% - 6px) center,
-      0%;
-    background-repeat: no-repeat, repeat;
-
-    &:hover {
-      background-image: var(--icon-nav-down-sm), var(--imip-button-background-hover);
-      background-position:
-        calc(100% - 6px) center,
-        0%,
-        0%;
-      background-repeat: no-repeat, repeat, repeat;
-    }
-
-    &[open="true"] {
-      background-image: var(--icon-nav-down-sm), var(--imip-button-background-active);
-      background-position:
-        calc(100% - 6px) center,
-        0%,
-        0%;
-      background-repeat: no-repeat, repeat, repeat;
-    }
-
-    &:-moz-locale-dir(rtl) {
-      background-position-x: 6px, 0%;
-
-      &:hover {
-        background-position-x: 6px, 0%, 0%;
-      }
-
-      &[open="true"] {
-        background-position-x: 6px, 0%, 0%;
-      }
-    }
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--desk-muted);
+    gap: 3px;
 
     & > .toolbarbutton-icon {
       display: none;
     }
+
+    &::after {
+      content: "";
+      inline-size: 12px;
+      block-size: 12px;
+      background: var(--icon-nav-down-sm) center / contain no-repeat;
+    }
+
+    &:is(:hover, [open="true"]) {
+      color: var(--desk-ink);
+      background-color: var(--toolbarbutton-background-color-hover);
+    }
+  }
+}
+
+/* Keep the status readable when the reader is a narrow split pane. */
+@media (max-width: 700px) {
+  #imip-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  #imip-view-toolbox {
+    grid-column: 1 / -1;
   }
 }
 

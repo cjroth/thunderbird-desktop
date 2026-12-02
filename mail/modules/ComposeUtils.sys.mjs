@@ -2,10 +2,123 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+const { MailServices } = ChromeUtils.importESModule(
+  "resource:///modules/MailServices.sys.mjs"
+);
+
+const { setTimeout, clearTimeout } = ChromeUtils.importESModule(
+  "resource://gre/modules/Timer.sys.mjs"
+);
+
+const readerDraftRequests = new Map();
+const expiredReaderDrafts = new WeakMap();
+
 export var ComposeUtils = {
   isURLOfMessage,
   loadBlockedImage,
+  loadReaderDraft,
+  deliverReaderDraft,
+  findDraftEditor,
 };
+
+/**
+ * Find an existing editor, including a reader currently fetching the draft.
+ *
+ * @param {string} uri - Full message URI, including the owning folder.
+ * @returns {?object} An editor with a focus() method.
+ */
+function findDraftEditor(uri) {
+  for (const win of Services.wm.getEnumerator("mail:3pane")) {
+    const tabmail = win.document.getElementById("tabmail");
+    for (const tab of tabmail?.tabInfo ?? []) {
+      if (tab.mode.name !== "mail3PaneTab") {
+        continue;
+      }
+      const reader = tab.chromeBrowser.contentWindow;
+      if (reader.messagePane?.hasDraftEditor(uri)) {
+        return {
+          focus() {
+            tabmail.switchToTab(tab);
+            reader.paneLayout.messagePaneVisible = true;
+            reader.messagePane.focusOpenDraft(uri);
+            win.focus();
+          },
+        };
+      }
+    }
+  }
+  for (const win of Services.wm.getEnumerator("msgcompose")) {
+    if (win.gMsgCompose?.compFields.draftId === uri) {
+      return win;
+    }
+  }
+  return null;
+}
+
+/**
+ * Ask Thunderbird's compose service to restore a draft. Its MIME decoder
+ * delivers fields through a chrome shell, before that shell becomes visible.
+ *
+ * @param {nsIMsgDBHdr} draft
+ * @param {nsIMsgIdentity} identity
+ * @returns {Promise<nsIMsgComposeParams>}
+ */
+async function loadReaderDraft(draft, identity) {
+  const uri = draft.folder.getUriForMsg(draft);
+  const pending = readerDraftRequests.get(uri);
+  if (pending) {
+    return pending.promise;
+  }
+  const result = Promise.withResolvers();
+  readerDraftRequests.set(uri, result);
+  // Some offline IMAP fetches never return fields. Let the next selection
+  // retry; a late callback from this request still belongs to the reader.
+  const timeout = setTimeout(() => {
+    expiredReaderDrafts.set(draft, (expiredReaderDrafts.get(draft) ?? 0) + 1);
+    result.reject(new Error("Timed out loading the saved draft"));
+  }, 30000);
+  try {
+    MailServices.compose.OpenComposeWindow(
+      null,
+      draft,
+      uri,
+      Ci.nsIMsgCompType.Draft,
+      Ci.nsIMsgCompFormat.Default,
+      identity,
+      null,
+      true
+    );
+    return await result.promise;
+  } finally {
+    clearTimeout(timeout);
+    readerDraftRequests.delete(uri);
+  }
+}
+
+/** Route libmime's decoded fields to the reader that requested this draft. */
+function deliverReaderDraft(params) {
+  const hdr = params.origMsgHdr;
+  const uri = params.originalMsgURI || hdr?.folder?.getUriForMsg(hdr);
+  const request = readerDraftRequests.get(uri);
+  if (request) {
+    if (params.type === Ci.nsIMsgCompType.Draft) {
+      request.resolve(params);
+    } else {
+      request.reject(new Error("The message contained no saved draft fields"));
+    }
+    return true;
+  }
+  const expired = expiredReaderDrafts.get(hdr);
+  if (expired) {
+    if (expired === 1) {
+      expiredReaderDrafts.delete(hdr);
+    } else {
+      expiredReaderDrafts.set(hdr, expired - 1);
+    }
+    return true;
+  }
+  return false;
+}
 
 /**
  * Convert the blocked content to a data URL.

@@ -10,6 +10,11 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   SmtpClient: "resource:///modules/SmtpClient.sys.mjs",
 });
+ChromeUtils.defineLazyGetter(
+  lazy,
+  "l10n",
+  () => new Localization(["messenger/messageSend.ftl"], true)
+);
 
 /**
  * This class represents a single SMTP server.
@@ -649,9 +654,19 @@ export class SmtpServer {
     listener
   ) {
     const client = await this._getNextClient();
+    // A pooled client may have disconnected during the previous send's retry.
+    client.isRetry = false;
+    const showStatus = id =>
+      statusListener?.onStatusChange(
+        null,
+        null,
+        Cr.NS_OK,
+        lazy.l10n.formatValueSync(id)
+      );
     const { resolve, promise } = Promise.withResolvers();
     let requestCancelled = false;
     let stopNotified = false;
+    let socketOnDrain;
     // Cancellation may close the client while SMTP callbacks are still pending.
     // Report one terminal status and ignore later events from that client.
     const notifyStop = async (status, secInfo = null, errorMessage = null) => {
@@ -659,6 +674,8 @@ export class SmtpServer {
         return;
       }
       stopNotified = true;
+      // Release an upload waiting for a drain event that may never arrive.
+      socketOnDrain?.();
       // Await so the returned promise settles only after the listener has
       // finished processing the terminal status.
       await listener?.onSendStop(this.serverURI, status, secInfo, errorMessage);
@@ -678,16 +695,13 @@ export class SmtpServer {
       this.password = password;
     }
 
-    let socketOnDrain;
     const request = {
       async cancel(status = Cr.NS_ERROR_ABORT) {
-        if (requestCancelled) {
+        if (stopNotified || requestCancelled) {
           return;
         }
         requestCancelled = true;
         client.close(true);
-        // Unblock a message upload waiting for the socket buffer to drain.
-        socketOnDrain?.();
         await notifyStop(status);
       },
     };
@@ -697,9 +711,21 @@ export class SmtpServer {
     if (requestCancelled) {
       return promise;
     }
+    const failLocalSend = error => {
+      if (stopNotified || requestCancelled) {
+        return;
+      }
+      client.logger.error(error);
+      // In DATA, even QUIT would become part of the unfinished message.
+      client.close(true);
+      const message = error.name?.startsWith("NS_ERROR_FILE_")
+        ? lazy.l10n.formatValueSync("send-error-reading-outgoing-message")
+        : null;
+      return notifyStop(error.result || Cr.NS_ERROR_FAILURE, null, message);
+    };
     let fresh = true;
     client.onidle = () => {
-      if (requestCancelled) {
+      if (stopNotified || requestCancelled) {
         return;
       }
       // onidle can occur multiple times, but we should only init sending
@@ -709,85 +735,82 @@ export class SmtpServer {
       if (!fresh && !client.isRetry) {
         return;
       }
-      // Init when fresh==true OR re-init sending when client.isRetry==true.
       fresh = false;
-      let from = sender;
-      const to = recipients.concat(bccRecipients).map(rec => rec.email);
-
-      if (
-        !Services.prefs.getBoolPref("mail.smtp.useSenderForSmtpMailFrom", false)
-      ) {
-        from = userIdentity.email;
+      try {
+        const from = Services.prefs.getBoolPref(
+          "mail.smtp.useSenderForSmtpMailFrom",
+          false
+        )
+          ? sender
+          : userIdentity.email;
+        client.useEnvelope({
+          from: MailServices.headerParser.parseEncodedHeaderW(from)[0].email,
+          to: recipients.concat(bccRecipients).map(rec => rec.email),
+          size: messageFile.fileSize,
+          requestDSN,
+          messageId,
+        });
+      } catch (error) {
+        failLocalSend(error);
       }
-      client.useEnvelope({
-        from: MailServices.headerParser.parseEncodedHeaderW(from)[0].email,
-        to,
-        size: messageFile.fileSize,
-        requestDSN,
-        messageId,
-      });
     };
     client.onready = async () => {
-      if (requestCancelled) {
-        return;
-      }
-      const fstream = Cc[
-        "@mozilla.org/network/file-input-stream;1"
-      ].createInstance(Ci.nsIFileInputStream);
-      // PR_RDONLY
-      fstream.init(messageFile, 0x01, 0, 0);
-
-      const sstream = Cc["@mozilla.org/scriptableinputstream;1"].createInstance(
-        Ci.nsIScriptableInputStream
-      );
-      sstream.init(fstream);
-
-      const progressListener = statusListener?.QueryInterface(
-        Ci.nsIWebProgressListener
-      );
-      try {
-        let sentSize = 0;
-        const totalSize = messageFile.fileSize;
-
-        while (!requestCancelled && sstream.available()) {
-          const chunk = sstream.read(65536);
-          const canSendMore = client.send(chunk);
-          if (!canSendMore) {
-            // Socket buffer is full, wait for the ondrain event.
-            await new Promise(res => (socketOnDrain = res));
-            socketOnDrain = null;
-            if (stopNotified || requestCancelled) {
-              break;
-            }
-          }
-          // In practice, chunks are buffered by TCPSocket, progress reaches 100%
-          // almost immediately unless message is larger than chunk size.
-          sentSize += chunk.length;
-          progressListener?.onProgressChange(
-            null,
-            null,
-            sentSize,
-            totalSize,
-            sentSize,
-            totalSize
-          );
-        }
-      } finally {
-        sstream.close();
-        fstream.close();
-      }
-
       if (stopNotified || requestCancelled) {
         return;
       }
-      client.end();
+      let progressListener;
+      try {
+        showStatus("send-progress-uploading-message");
+        progressListener = statusListener?.QueryInterface(
+          Ci.nsIWebProgressListener
+        );
+        const fstream = Cc[
+          "@mozilla.org/network/file-input-stream;1"
+        ].createInstance(Ci.nsIFileInputStream);
+        // PR_RDONLY
+        fstream.init(messageFile, 0x01, 0, 0);
+        try {
+          const sstream = Cc[
+            "@mozilla.org/scriptableinputstream;1"
+          ].createInstance(Ci.nsIScriptableInputStream);
+          sstream.init(fstream);
+          let sentSize = 0;
+          const totalSize = messageFile.fileSize;
+          while (!stopNotified && !requestCancelled && sstream.available()) {
+            const chunk = sstream.read(65536);
+            if (!client.send(chunk)) {
+              // Socket buffer is full, wait for the ondrain event.
+              await new Promise(resolveDrain => (socketOnDrain = resolveDrain));
+              socketOnDrain = null;
+              if (stopNotified || requestCancelled) {
+                return;
+              }
+            }
+            sentSize += chunk.length;
+            progressListener?.onProgressChange(
+              null,
+              null,
+              sentSize,
+              totalSize,
+              sentSize,
+              totalSize
+            );
+          }
+        } finally {
+          fstream.close();
+        }
+        if (stopNotified || requestCancelled) {
+          return;
+        }
+        client.end();
+      } catch (error) {
+        await failLocalSend(error);
+        return;
+      }
 
       // Set progress to indeterminate.
       progressListener?.onProgressChange(null, null, 0, -1, 0, -1);
-    };
-    client.onclose = () => {
-      socketOnDrain?.();
-      return notifyStop(Cr.NS_ERROR_NET_INTERRUPT);
+      showStatus("send-progress-awaiting-confirmation");
     };
     client.ondrain = () => {
       // Socket buffer is empty, safe to continue sending.
@@ -812,6 +835,7 @@ export class SmtpServer {
       await notifyStop(nsError, secInfo, errorMessage);
     };
 
+    showStatus("send-progress-contacting-server");
     client.connect();
     return promise;
   }

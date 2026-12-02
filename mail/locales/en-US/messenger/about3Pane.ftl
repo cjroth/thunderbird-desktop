@@ -842,6 +842,7 @@ folder-delete-no-trash-confirm = Deleting this folder is not undoable and will d
 folder-delete-filter-confirm = Deleting the folder ‘{ $name }’ will disable its associated filter(s). Are you sure you want to delete the folder?
 
 reader-compose-new = New message
+reader-compose-draft = Draft
 reader-compose-reply = Reply
 reader-compose-forward = Forward
 reader-compose-close =

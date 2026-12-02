@@ -5413,7 +5413,7 @@ var threadPane = {
         break;
     }
     cardClass.ROW_HEIGHT = threadTree.dataset.listView == "compact"
-      ? Math.max(rowHeight + 6, 26)
+      ? Math.max(rowHeight + 10, 30)
       : Math.max(cardRowHeight, 40);
     rowClass.ROW_HEIGHT = Math.max(rowHeight, 18);
   },

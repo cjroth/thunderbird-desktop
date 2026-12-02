@@ -924,22 +924,8 @@ toolbarbutton.formatting-button {
   transform: scaleY(-1);
 }
 
-/* :::: attachment notification :::: */
-
 #compose-notification-bottom > .notificationbox-stack {
-  background-color: var(--toolbar-field-background-color-focus);
-}
-
-#attachmentReminderText {
-  margin-inline-start: 0;
-  cursor: pointer;
-}
-
-#attachmentKeywords {
-  font-weight: bold;
-  margin-inline-start: 0;
-  text-decoration: underline;
-  cursor: pointer;
+  background-color: var(--desk-surface, Canvas);
 }
 
 #identityLabel,
@@ -1972,7 +1958,7 @@ dialog .key-info-block {
   }
 }
 
-:root:is([data-reader-compose="reply"], [data-reader-compose="forward"]) {
+:root:is([data-reader-compose="reply"], [data-reader-compose="forward"], [data-reader-compose="draft"]) {
   & #composeContentBox #MsgHeadersToolbar {
     grid-template-columns: 0 fit-content(6rem) minmax(0, 1fr) auto;
     grid-template-rows: auto auto auto;

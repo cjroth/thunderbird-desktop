@@ -20,6 +20,9 @@ const { MailServices } = ChromeUtils.importESModule(
 const { ShortcutUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/ShortcutUtils.sys.mjs"
 );
+const { ComposeUtils } = ChromeUtils.importESModule(
+  "resource:///modules/ComposeUtils.sys.mjs"
+);
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://messenger/content/lazy-findbar.mjs";
 
@@ -152,15 +155,92 @@ class MessagePane extends HTMLElement {
    */
   #keepStartPageOpen = false;
 
+  #selectedMessageURI = null;
+
+  #draftId(card) {
+    return (
+      card.querySelector("browser").contentWindow?.gMsgCompose?.compFields
+        .draftId || card.dataset.initialDraftUri
+    );
+  }
+
+  #findDraftCard(uri) {
+    return Array.from(this.querySelectorAll(".reader-compose")).find(
+      card => this.#draftId(card) === uri
+    );
+  }
+
+  #releaseUneditedDraft(card) {
+    if (!card.inert || card.dataset.composeKind !== "draft") {
+      return;
+    }
+    const editor = card.querySelector("browser").contentWindow;
+    if (
+      editor?.composeEditorReady &&
+      !editor.gSaveOperationInProgress &&
+      !editor.gSendOperationInProgress &&
+      !editor.hasPendingComposeChanges()
+    ) {
+      card.remove();
+    }
+  }
+
+  /** Update the editor when the selected message or conversation card changes. */
+  showSelectedMessageComposer(header) {
+    this.#selectedMessageURI = header?.folder?.getUriForMsg(header) ?? null;
+    this.#showComposer(this.#selectedMessageURI);
+    if (header) {
+      this.editSelectedDraft(header);
+    }
+    for (const card of this.querySelectorAll(".reader-compose[inert]")) {
+      this.#releaseUneditedDraft(card);
+    }
+  }
+
+  /** Use the native draft decoder to restore the saved MIME body and fields. */
+  editSelectedDraft(header) {
+    if (
+      !Services.prefs.getBoolPref("mail.compose.inReader", true) ||
+      !header.folder?.isSpecialFolder(Ci.nsMsgFolderFlags.Drafts, true)
+    ) {
+      return false;
+    }
+    const uri = header.folder.getUriForMsg(header);
+    if (uri !== this.#selectedMessageURI) {
+      return false;
+    }
+    if (this.#findDraftCard(uri) || this.#pendingDrafts.has(uri)) {
+      return true;
+    }
+    // A draft already being edited elsewhere must have only one writable copy.
+    if (ComposeUtils.findDraftEditor(uri)) {
+      return false;
+    }
+    const type = Ci.nsIMsgCompType.Draft;
+    const [identity] = MailUtils.getIdentityForHeader(header, type);
+    if (!identity) {
+      return false;
+    }
+    this.#requestDraft(header, {
+      type,
+      format: Ci.nsIMsgCompFormat.Default,
+      identity,
+      originalMsgURI: uri,
+    });
+    return true;
+  }
+
+  hasDraftEditor(uri) {
+    return this.#pendingDrafts.has(uri) || !!this.#findDraftCard(uri);
+  }
+
   /** Show the draft selected in the folder, or the last reply opened for this message. */
   #showComposer(uri, target) {
     const cards = this.querySelectorAll(".reader-compose");
     if (target === undefined) {
       target = Array.from(cards).find(
         card =>
-          (uri &&
-            card.querySelector("browser").contentWindow.gMsgCompose?.compFields
-              .draftId === uri) ||
+          (uri && this.#draftId(card) === uri) ||
           (card.dataset.uri === uri && card.hasAttribute("data-current"))
       );
     }
@@ -169,28 +249,33 @@ class MessagePane extends HTMLElement {
     }
     for (const card of cards) {
       card.inert = card !== target;
+      const editingSelectedDraft =
+        card === target && !!uri && this.#draftId(card) === uri;
+      card.toggleAttribute("data-editing-selected-draft", editingSelectedDraft);
       if (card === target) {
         card.classList.toggle(
           "compose-solo",
-          !card.dataset.uri || card.dataset.uri !== uri
+          editingSelectedDraft
+            ? !this.conversationView || this.conversationView.hidden
+            : !card.dataset.uri || card.dataset.uri !== uri
         );
       }
     }
   }
 
   focusOpenDraft(uri) {
-    const card = Array.from(this.querySelectorAll(".reader-compose")).find(
-      item =>
-        item.querySelector("browser").contentWindow.gMsgCompose?.compFields
-          .draftId === uri
-    );
-    if (!card) {
+    const card = this.#findDraftCard(uri);
+    if (!card && !this.#pendingDrafts.has(uri)) {
       return false;
     }
-    const hdr = MailServices.messageServiceFromURI(uri).messageURIToMsgHdr(uri);
-    window.selectMessage(hdr);
-    this.#showComposer(uri, card);
-    card.querySelector("browser").focus();
+    if (this.#selectedMessageURI !== uri) {
+      const hdr = MailServices.messageServiceFromURI(uri).messageURIToMsgHdr(uri);
+      window.selectMessage(hdr);
+    }
+    if (card) {
+      this.#showComposer(uri, card);
+      card.querySelector("browser").focus();
+    }
     return true;
   }
 
@@ -201,6 +286,38 @@ class MessagePane extends HTMLElement {
   }
 
   #pendingDrafts = new Map();
+
+  async #requestDraft(draft, request) {
+    const uri = draft.folder.getUriForMsg(draft);
+    if (this.#pendingDrafts.has(uri)) {
+      return;
+    }
+    this.#pendingDrafts.set(uri, request);
+    try {
+      const params = await ComposeUtils.loadReaderDraft(draft, request.identity);
+      request = this.#pendingDrafts.get(uri);
+      if (window.closed || !this.isConnected) {
+        return;
+      }
+      if (this.#selectedMessageURI === request.originalMsgURI) {
+        this.openComposer(request, params);
+      } else if (this.#selectedMessageURI === uri) {
+        // The user selected the draft while its parent reply was loading.
+        this.openComposer(
+          {
+            type: Ci.nsIMsgCompType.Draft,
+            format: Ci.nsIMsgCompFormat.Default,
+            originalMsgURI: uri,
+          },
+          params
+        );
+      }
+    } catch (error) {
+      console.error("Could not open the saved draft in the reader", error);
+    } finally {
+      this.#pendingDrafts.delete(uri);
+    }
+  }
 
   /** Find the newest saved reply, preferring the selected message's parent link. */
   #findSavedReply(params) {
@@ -265,20 +382,6 @@ class MessagePane extends HTMLElement {
     return best;
   }
 
-  /** Accept native MIME-decoded fields only for a draft requested by this pane. */
-  takeDecodedDraft(params) {
-    const request = this.#pendingDrafts.get(params.originalMsgURI);
-    if (!request) {
-      return false;
-    }
-    this.#pendingDrafts.delete(params.originalMsgURI);
-    if (this.activeMessageBrowser?.contentWindow.gMessage !== request.origMsgHdr) {
-      return false;
-    }
-    this.openComposer(request, params);
-    return true;
-  }
-
   openComposer(params, decodedDraft = null) {
     this.conversationView?.keepCurrentMessage();
     const uri = params.originalMsgURI || "";
@@ -306,11 +409,7 @@ class MessagePane extends HTMLElement {
       const draft = this.#findSavedReply(params);
       if (draft) {
         const draftURI = draft.folder.getUriForMsg(draft);
-        const live = Array.from(this.querySelectorAll(".reader-compose")).find(
-          item =>
-            item.querySelector("browser").contentWindow.gMsgCompose?.compFields
-              .draftId === draftURI
-        );
+        const live = this.#findDraftCard(draftURI);
         if (live) {
           live.dataset.uri = uri;
           live.toggleAttribute("data-current", true);
@@ -318,50 +417,35 @@ class MessagePane extends HTMLElement {
           live.querySelector("browser").focus();
           return;
         }
-        for (const win of Services.wm.getEnumerator("msgcompose")) {
-          if (win.gMsgCompose?.compFields.draftId === draftURI) {
-            win.focus();
-            return;
-          }
-        }
-        if (!this.#pendingDrafts.has(draftURI)) {
+        if (this.#pendingDrafts.has(draftURI)) {
           this.#pendingDrafts.set(draftURI, params);
-          // An offline IMAP fetch can fail without delivering compose parameters.
-          window.setTimeout(() => {
-            if (this.#pendingDrafts.get(draftURI) === params) {
-              this.#pendingDrafts.delete(draftURI);
-            }
-          }, 30000);
-          try {
-            MailServices.compose.OpenComposeWindow(
-              null,
-              draft,
-              draftURI,
-              Ci.nsIMsgCompType.Draft,
-              Ci.nsIMsgCompFormat.Default,
-              params.identity,
-              null,
-              true
-            );
-          } catch (error) {
-            this.#pendingDrafts.delete(draftURI);
-            throw error;
-          }
+          return;
         }
+        const otherEditor = ComposeUtils.findDraftEditor(draftURI);
+        if (otherEditor) {
+          otherEditor.focus();
+          return;
+        }
+        this.#requestDraft(draft, params);
         return;
       }
     }
 
     const card = document.createElement("section");
     card.className = "reader-compose";
+    if (decodedDraft) {
+      card.dataset.initialDraftUri = decodedDraft.composeFields.draftId;
+    }
     card.dataset.uri = uri;
     card.dataset.mode = mode;
     const kind =
-      params.type == Ci.nsIMsgCompType.ForwardAsAttachment
-        ? "forward"
-        : uri
-          ? "reply"
-          : "new";
+      params.type === Ci.nsIMsgCompType.Draft
+        ? "draft"
+        : params.type === Ci.nsIMsgCompType.ForwardAsAttachment
+          ? "forward"
+          : uri
+            ? "reply"
+            : "new";
     card.dataset.composeKind = kind;
     card.toggleAttribute("data-current", true);
     card.classList.toggle("compose-solo", !uri);
@@ -401,6 +485,20 @@ class MessagePane extends HTMLElement {
       const editor = frame.contentWindow;
       editor.arguments = [decodedDraft ?? params];
       editor.document.documentElement.setAttribute("data-reader-compose", kind);
+      editor.addEventListener("reader-draft-replaced", event => {
+        const { oldURI, newURI } = event.detail;
+        if (card.dataset.uri === oldURI) {
+          card.dataset.uri = newURI;
+        }
+        this.conversationView?.replaceSavedDraft(oldURI, newURI);
+      });
+      if (kind === "draft") {
+        editor.addEventListener(
+          "compose-editor-ready",
+          () => this.#releaseUneditedDraft(card),
+          { once: true }
+        );
+      }
       editor.addEventListener("reader-compose-finished", event => {
         if (event.target === editor) {
           const wasVisible = !card.inert;
@@ -434,6 +532,7 @@ class MessagePane extends HTMLElement {
     frame.setAttribute("src", source);
     card.append(header, frame);
     this.append(card);
+    this.#showComposer(uri, card);
   }
 
   connectedCallback() {
@@ -500,7 +599,7 @@ class MessagePane extends HTMLElement {
     this.addEventListener("conversation-message-changed", event => {
       const header = event.detail;
       entry.hidden = true;
-      this.#showComposer(header ? header.folder.getUriForMsg(header) : null);
+      this.showSelectedMessageComposer(header);
       this.conversationView.messageBrowser?.addEventListener(
         "MsgLoaded",
         updateReplyEntry
@@ -652,7 +751,7 @@ class MessagePane extends HTMLElement {
    */
   #clearMessage() {
     this.querySelector(".reader-reply-entry").hidden = true;
-    this.#showComposer(null);
+    this.showSelectedMessageComposer(null);
     if (this.conversationView && !this.conversationView.hidden) {
       this.conversationView.clear();
     }
@@ -693,9 +792,9 @@ class MessagePane extends HTMLElement {
     this.#clearMessages();
 
     this.querySelector(".reader-reply-entry").hidden = true;
-    this.#showComposer(messageURI);
     this.messageBrowser.contentWindow.displayMessage(messageURI, gViewWrapper);
     this.messageBrowser.hidden = false;
+    this.showSelectedMessageComposer(this.messageBrowser.contentWindow.gMessage);
   }
 
   /**

@@ -107,7 +107,7 @@ imip-updated-item = The event has been updated.
 
 ## iTIP bar labels
 
-imip-bar-cancel-text = This message contains an event cancellation.
+imip-bar-cancel-text = Event cancellation
 imip-bar-counter-error-text = This message contains a counterproposal to an invitation that cannot be processed.
 imip-bar-counter-previous-version-text = This message contains a counterproposal to a previous version of an invitation.
 imip-bar-counter-text = This message contains a counterproposal to an invitation.
@@ -117,16 +117,16 @@ imip-bar-refresh-text = This message asks for an event update.
 imip-bar-refresh-not-attendee-text = This message asks for an event update, but it was not sent by an attendee of the event.
 imip-bar-refresh-not-organizer-text = This message asks for an event update, but only the organizer of the event can send one.
 imip-bar-publish-text = This message contains an event.
-imip-bar-request-text = This message contains an invitation to an event.
+imip-bar-request-text = Event invitation
 imip-bar-sent-text = This message contains a sent event.
 imip-bar-sent-but-removed-text = This message contains a sent out event that is not in your calendar anymore.
-imip-bar-update-text = This message contains an update to an existing event.
-imip-bar-update-multiple-text = This message contains updates to multiple existing events.
-imip-bar-update-series-text = This message contains an update to an existing series of events.
+imip-bar-update-text = Event update
+imip-bar-update-multiple-text = Updates to multiple events
+imip-bar-update-series-text = Recurring event update
 imip-bar-already-processed-text = This message contains an event that has already been processed.
-imip-bar-processed-needs-action = This message contains an event that you have not yet responded to.
-imip-bar-processed-multiple-needs-action = This message contains multiple events that you have not yet responded to.
-imip-bar-processed-series-needs-action = This message contains an event series that you have not yet responded to.
+imip-bar-processed-needs-action = Invitation awaiting your response
+imip-bar-processed-multiple-needs-action = Several invitations await your response
+imip-bar-processed-series-needs-action = Recurring invitation awaiting your response
 imip-bar-reply-text = This message contains a reply to an invitation.
 imip-bar-reply-to-not-existing-item = This message contains a reply referring to an event that is not in your calendar.
 

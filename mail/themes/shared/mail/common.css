@@ -5,6 +5,16 @@
 @import url("chrome://global/skin/in-content/common-shared.css");
 @import url("chrome://messenger/skin/layout.css");
 
+@media (prefers-contrast: no-preference) and (forced-colors: none) {
+  moz-message-bar[type="warning"] {
+    --message-bar-background-color-warning: var(--desk-surface, var(--background-color-box));
+    --message-bar-text-color-warning: var(--desk-ink, var(--text-color));
+    --message-bar-icon-background-color-warning: transparent;
+    --message-bar-icon-color: var(--desk-warning-ink, var(--icon-color-warning));
+    --message-bar-border-color: var(--desk-line, var(--border-color));
+  }
+}
+
 :host,
 :root {
   --button-height: 2.2em;

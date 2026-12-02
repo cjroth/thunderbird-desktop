@@ -20,9 +20,19 @@
   --tb-banner-icon: var(--icon-error-circle);
 
   .banner {
-    background-color: var(--color-warning-soft);
-    color: var(--color-text-warning);
-    border-color: var(--color-warning-default);
+    background-color: var(--desk-surface);
+    color: var(--desk-ink);
+    border-color: var(--desk-line);
+    border-radius: 6px;
+
+    summary .icon {
+      color: var(--desk-warning-ink);
+    }
+
+    summary .title {
+      font-weight: 600;
+      text-align: start;
+    }
   }
 }
 

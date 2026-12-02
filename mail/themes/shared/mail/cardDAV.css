@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, you can obtain one at http://mozilla.org/MPL/2.0/. */
 
+@import url("chrome://messenger/skin/colors.css");
+
 #carddav-statusArea {
   background: transparent;
   border: 1px solid transparent;
@@ -10,9 +12,15 @@
   color: var(--color-text-base);
 
   &[status="error"] {
-    background-color: #ffe900;
-    border-color: #f2d00f;
-    color: var(--color-ink-90);
+    padding: 8px 12px;
+    background-color: var(--desk-surface);
+    border-color: var(--desk-line);
+    border-radius: 6px;
+    color: var(--desk-ink);
+
+    #carddav-statusImage {
+      color: var(--desk-warning-ink);
+    }
   }
 
   &[status="loading"] {

@@ -79,3 +79,63 @@ add_task(async function testReaderDraftsAcrossReplyModesAndFolders() {
     )
   );
 });
+
+add_task(async function test_selectSavedDraftToEdit() {
+  await SpecialPowers.pushPrefEnv({ set: [["mail.compose.inReader", true]] });
+  const drafts = create_folder("Reader compose saved drafts");
+  drafts.setFlag(Ci.nsMsgFolderFlags.Drafts);
+  const ordinary = create_folder("Reader compose ordinary mail");
+  const pane = get_about_3pane();
+  registerCleanupFunction(() => {
+    for (const card of pane.document.querySelectorAll(".reader-compose")) {
+      card.remove();
+    }
+    drafts.deleteSelf(false);
+    ordinary.deleteSelf(false);
+  });
+
+  await add_message_to_folder(
+    [drafts],
+    create_message({
+      from: "tinderbox@foo.invalid",
+      to: "reviewer@example.invalid",
+      subject: "Notes for the reviewer",
+      body: { body: "Saved before reopening." },
+    })
+  );
+  await add_message_to_folder([ordinary], create_message());
+  const visibleEditor = () =>
+    pane.document.querySelector(".reader-compose:not([inert]) browser")
+      ?.contentWindow;
+  await be_in_folder(drafts);
+  pane.threadTree.selectedIndex = 0;
+  await TestUtils.waitForCondition(
+    () => visibleEditor()?.composeEditorReady,
+    "Selecting a draft should open its editor in the reader"
+  );
+  const win = visibleEditor();
+  const fields = win.gMsgCompose.compFields;
+  Assert.equal(
+    fields.draftId,
+    drafts.getUriForMsg(pane.gDBView.getMsgHdrAt(0)),
+    "Saving should update the selected draft"
+  );
+  Assert.equal(fields.subject, "Notes for the reviewer");
+  Assert.ok(fields.to.includes("reviewer@example.invalid"));
+  Assert.ok(
+    win.GetCurrentEditor().document.body.textContent.includes("Saved before reopening."),
+    "The editor should contain the previously saved body"
+  );
+  win.GetCurrentEditor().insertText("New edit.");
+
+  await be_in_folder(ordinary);
+  pane.threadTree.selectedIndex = 0;
+  await TestUtils.waitForCondition(() => !visibleEditor());
+  await be_in_folder(drafts);
+  pane.threadTree.selectedIndex = 0;
+  await TestUtils.waitForCondition(() => visibleEditor() === win);
+  Assert.ok(
+    win.GetCurrentEditor().document.body.textContent.includes("New edit."),
+    "Returning to the draft should preserve unsaved edits"
+  );
+});

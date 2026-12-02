@@ -266,26 +266,32 @@
 
   /* Colors for the message notification type */
   &.in-app-notification-message {
-    --title-text: var(--color-text-warning);
-    --border-color: #caa204;
-    --button-background: linear-gradient(var(--color-yellow-40), #eabd08);
-    --button-stroke: var(--border-color);
-    --button-background-hover: var(--button-background);
-    --button-background-active: var(--border-color);
-    --button-focus-ring: var(--border-color);
-    --button-text: var(--color-gray-90);
-    --content-border: var(--border-color);
-    --container-border: var(--border-color);
+    --title-text: var(--desk-ink);
+    --text: var(--desk-ink);
+    --button-background: var(--desk-accent-soft);
+    --button-stroke: transparent;
+    --button-stroke-hover: var(--desk-accent);
+    --button-background-hover: var(--desk-accent-soft);
+    --button-background-active: var(--desk-accent);
+    --button-focus-ring: var(--desk-accent);
+    --button-text: var(--desk-accent);
+    --button-text-active: var(--desk-on-accent);
+    --content-border: var(--desk-line);
     --icon-url: url("chrome://messenger/skin/icons/new/compact/error-circle.svg");
-    --icon-fill: #e1b555;
-    --icon-stroke: var(--color-yellow-90);
-    --container-background: linear-gradient(#ffdf8d, #fac439);
-    --content-background: linear-gradient(#fefae8, #f7f7f7);
+    --icon-fill: color-mix(in srgb, var(--desk-warning-ink) 12%, transparent);
+    --icon-stroke: var(--desk-warning-ink);
+    --content-background: var(--desk-surface);
+    --close-button-background: transparent;
+    --close-button-text: var(--desk-muted);
+    --notification-padding: 10px;
 
-    @media (prefers-contrast: more) {
-      --content-border: #eabd08;
-      --icon-stroke: #eabd08;
-      --icon-fill: transparent;
+    & .in-app-notification-content {
+      padding-inline-start: calc(var(--notification-padding) + 24px);
+    }
+
+    & .icon {
+      inset-block-start: calc(var(--notification-padding) + 2px);
+      inset-inline-start: var(--notification-padding);
     }
   }
 
@@ -317,7 +323,6 @@
     }
   }
 
-  &.in-app-notification-message,
   &.in-app-notification-security {
     & .in-app-notification-content {
       margin: -1px;
@@ -344,7 +349,6 @@
   }
 
   &.in-app-notification-blog,
-  &.in-app-notification-message,
   &.in-app-notification-security {
     @media (prefers-color-scheme: dark) {
       --content-background: var(--color-gray-90);

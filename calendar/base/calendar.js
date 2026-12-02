@@ -89,8 +89,8 @@ pref("calendar.itip.separateInvitationButtons", true);
 // Whether to show the imip bar.
 pref("calendar.itip.showImipBar", true);
 
-// Whether to always expand the iMIP details, instead of collapsing them.
-pref("calendar.itip.imipDetailsOpen", true);
+// Expand calendar details even when the sender supplied a readable HTML message.
+pref("calendar.itip.imipDetailsOpen", false);
 
 // Temporary pref for using the new invitation display instead of the old one.
 pref("calendar.itip.newInvitationDisplay", false);

@@ -31,6 +31,8 @@ send-error-smtp-request-refused = The message could not be sent because connecti
 # $hostname - outgoing server hostname
 send-error-smtp-interrupted = The message could not be sent because the connection to Outgoing server (SMTP) { $hostname } was lost in the middle of the transaction. Try again.
 
+smtp-delivery-unconfirmed = The connection closed before the outgoing server confirmed that it accepted your message. Sending it again could deliver a duplicate.
+
 # Variables:
 # $hostname - outgoing server hostname
 send-error-smtp-timeout = The message could not be sent because the connection to Outgoing server (SMTP) { $hostname } timed out. Try again.
@@ -46,6 +48,8 @@ send-progress-creating-mail-message = Creating mail message…
 # Variables:
 # $filename - name or URL of the file that could not be attached
 send-error-attaching-file = There was an error attaching { $filename }. Please check that you have access to the file.
+
+send-error-reading-outgoing-message = The prepared message could not be read. Please try sending it again.
 
 send-progress-assembling-message-done = Assembling message…Done
 
@@ -95,6 +99,9 @@ send-warning-large-message = Warning! You are about to send a message of size { 
 send-progress-copy-start = Copying message to { $folder } folder…
 
 send-progress-sending-message = Sending message…
+send-progress-contacting-server = Contacting the outgoing mail server…
+send-progress-uploading-message = Uploading your message and any attachments…
+send-progress-awaiting-confirmation = Waiting for the mail server to accept your message…
 
 send-error-nntp-ok = Your message has been posted to the newsgroup but has not been sent to the other recipient.
 

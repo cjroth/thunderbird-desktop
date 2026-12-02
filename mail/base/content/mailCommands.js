@@ -12,6 +12,7 @@ var { MailServices } = ChromeUtils.importESModule(
 ChromeUtils.defineESModuleGetters(this, {
   FeedUtils: "resource:///modules/FeedUtils.sys.mjs",
   MailUtils: "resource:///modules/MailUtils.sys.mjs",
+  ComposeUtils: "resource:///modules/ComposeUtils.sys.mjs",
   MessageSaver: "moz-src:///comm/mail/modules/MessageSaver.sys.mjs",
   MsgHdrToMimeMessage: "resource:///modules/gloda/MimeMessage.sys.mjs",
   MailStringUtils: "resource:///modules/MailStringUtils.sys.mjs",
@@ -28,22 +29,6 @@ function GetNextNMessages(folder) {
       newsFolder.getNextNMessages(true);
     }
   }
-}
-
-/**
- * Figure out the message key from the message uri.
- *
- * @param {string} uri - string defining internal storage.
- * @returns {?string}
- */
-function GetMsgKeyFromURI(uri) {
-  // Format of 'uri' : protocol://email/folder#key?params
-  //                   '?params' are optional
-  //   ex : mailbox-message://john%2Edoe@pop.isp.invalid/Drafts#12345
-  // We keep only the part after '#' and before an optional '?'.
-  // The regexp expects 'key' to be an integer (a series of digits) : '\d+'.
-  const match = /.+#(\d+)/.exec(uri);
-  return match ? match[1] : null;
 }
 
 /**
@@ -181,45 +166,18 @@ async function ComposeMessage(
     return "";
   }
 
-  let msgKey;
-  if (messageArray && messageArray.length == 1) {
-    msgKey = GetMsgKeyFromURI(messageArray[0]);
-  }
-
   // Resume an editor already displaying this draft, including parked readers.
   if (type == Ci.nsIMsgCompType.Draft && messageArray.length == 1) {
-    for (const win of Services.wm.getEnumerator("mail:3pane")) {
-      const tabmail = win.document.getElementById("tabmail");
-      for (const tab of tabmail.tabInfo) {
-        if (tab.mode.name != "mail3PaneTab") {
-          continue;
-        }
-        const pane = tab.chromeBrowser.contentWindow;
-        if (pane.messagePane?.focusOpenDraft(messageArray[0])) {
-          tabmail.switchToTab(tab);
-          pane.paneLayout.messagePaneVisible = true;
-          win.focus();
-          return;
-        }
-      }
+    const uri = messageArray[0];
+    const openEditor = ComposeUtils.findDraftEditor(uri);
+    if (openEditor) {
+      openEditor.focus();
+      return;
     }
-    // We'll search this uri in the opened windows.
-    for (const win of Services.wm.getEnumerator("")) {
-      // Check if it is a compose window.
-      if (
-        win.document.defaultView.gMsgCompose &&
-        win.document.defaultView.gMsgCompose.compFields.draftId
-      ) {
-        const wKey = GetMsgKeyFromURI(
-          win.document.defaultView.gMsgCompose.compFields.draftId
-        );
-        if (wKey == msgKey) {
-          // Found ! just focus it...
-          win.focus();
-          // ...and nothing to do anymore.
-          return;
-        }
-      }
+    const draft = MailServices.messageServiceFromURI(uri).messageURIToMsgHdr(uri);
+    if (reader?.messagePane.editSelectedDraft(draft)) {
+      reader.paneLayout.messagePaneVisible = true;
+      return;
     }
   }
   let identity = null;

@@ -220,6 +220,7 @@
   --desk-ink: var(--color-text-base);
   --desk-muted: var(--color-text-muted);
   --desk-line: var(--color-surface-border);
+  --desk-warning-ink: light-dark(#82500e, #edbd73);
   --desk-accent: var(--selected-item-color, var(--thunderbird-accent-color));
   --desk-on-accent: var(--selected-item-text-color, var(--color-text-base-inverted));
   --desk-accent-soft: color-mix(in srgb, var(--desk-accent) 12%, var(--desk-surface));
@@ -231,6 +232,7 @@
     --desk-ink: CanvasText;
     --desk-muted: CanvasText;
     --desk-line: ButtonBorder;
+    --desk-warning-ink: CanvasText;
     --desk-accent: Highlight;
     --desk-on-accent: HighlightText;
     --desk-accent-soft: Canvas;

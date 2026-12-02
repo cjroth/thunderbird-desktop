@@ -274,21 +274,13 @@ function transferDraftToReader() {
   if (
     window === window.top &&
     params instanceof Ci.nsIMsgComposeParams &&
-    params.type === Ci.nsIMsgCompType.Draft
+    (params.type === Ci.nsIMsgCompType.Draft ||
+      (params.type === Ci.nsIMsgCompType.New && params.origMsgHdr)) &&
+    lazy.ComposeUtils.deliverReaderDraft(params)
   ) {
-    for (const win of Services.wm.getEnumerator("mail:3pane")) {
-      const tabs = win.document.getElementById("tabmail")?.tabInfo ?? [];
-      for (const tab of tabs) {
-        if (
-          tab.mode.name === "mail3PaneTab" &&
-          tab.chromeBrowser.contentWindow.messagePane?.takeDecodedDraft(params)
-        ) {
-          window.docShell.treeOwner.QueryInterface(Ci.nsIBaseWindow).visibility = false;
-          window.close();
-          return true;
-        }
-      }
-    }
+    window.docShell.treeOwner.QueryInterface(Ci.nsIBaseWindow).visibility = false;
+    window.close();
+    return true;
   }
   return false;
 }
@@ -861,6 +853,25 @@ var stateListener = {
   },
 
   SaveInFolderDone(folderURI) {
+    if (document.documentElement.hasAttribute("data-reader-compose")) {
+      const fields = gMsgCompose.compFields;
+      const oldURI = fields.draftId;
+      if (oldURI) {
+        // OnStopCopy assigns the replacement message key immediately after
+        // this callback returns. The earlier "aftersave" event only reports
+        // that the save started.
+        Services.tm.dispatchToMainThread(() => {
+          const newURI = fields.draftId;
+          if (oldURI !== newURI && newURI) {
+            window.dispatchEvent(
+              new CustomEvent("reader-draft-replaced", {
+                detail: { oldURI, newURI },
+              })
+            );
+          }
+        });
+      }
+    }
     DisplaySaveFolderDlg(folderURI);
   },
 };
@@ -7498,12 +7509,12 @@ var spellCheckReadyObserver = {
   _ignoreWords: [],
 
   observe(aSubject, aTopic) {
-    if (aTopic != this._topic) {
+    if (aTopic != this._topic || aSubject != GetCurrentEditor()) {
       return;
     }
 
-    this.removeObserver();
     this._addWords();
+    this.removeObserver();
   },
 
   _isAdded: false,
@@ -7543,7 +7554,7 @@ var spellCheckReadyObserver = {
     // the compose together with the speller, so we need to check if they
     // are still valid.
     const checker = GetCurrentEditorSpellChecker();
-    if (gMsgCompose && checker?.enableRealTimeSpell) {
+    if (gMsgCompose && checker?.spellChecker) {
       checker.ignoreWords(this._ignoreWords);
     }
     this._clearPendingWords();
@@ -8182,13 +8193,7 @@ function ComposeCanClose() {
   }
 
   // Returns FALSE only if user cancels save action
-  if (
-    gContentChanged ||
-    gMsgCompose.bodyModified ||
-    gAutoSaveKickedIn ||
-    gReceiptOptionChanged ||
-    gDSNOptionChanged
-  ) {
+  if (hasPendingComposeChanges()) {
     // call window.focus, since we need to pop up a dialog
     // and therefore need to be visible (to prevent user confusion)
     window.focus();
@@ -8253,6 +8258,17 @@ function ComposeCanClose() {
   }
 
   return true;
+}
+
+// Used by the reader before releasing an automatically opened draft editor.
+function hasPendingComposeChanges() {
+  return (
+    gContentChanged ||
+    gMsgCompose?.bodyModified ||
+    gAutoSaveKickedIn ||
+    gReceiptOptionChanged ||
+    gDSNOptionChanged
+  );
 }
 
 function RemoveDraft() {

@@ -1568,6 +1568,45 @@ panel[type="arrow"].panel-block-padding::part(content) {
   }
 }
 
+notification-message[type="warning"] {
+  & .notification-button-container {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  & .notification-button {
+    margin: 0;
+    border-radius: var(--button-border-radius);
+  }
+
+  & toolbarbutton.notification-button[is="toolbarbutton-menu-button"] {
+    min-block-size: 24px;
+    margin: 0;
+    padding-inline: 0 5px;
+
+    & > toolbarbutton {
+      margin: 0;
+      padding-inline: 10px;
+      border-start-start-radius: inherit;
+      border-end-start-radius: inherit;
+    }
+
+    & > dropmarker {
+      margin: 0;
+    }
+  }
+}
+
+@media (prefers-contrast: no-preference) and (forced-colors: none) {
+  notification-message[value="attachmentReminder"] moz-button.notification-button {
+    --button-background-color: var(--desk-accent-soft);
+    --button-border-color: transparent;
+    --button-text-color: var(--desk-accent);
+    --button-background-color-hover: color-mix(in srgb, var(--desk-accent) 20%, var(--desk-surface));
+  }
+}
+
 /* TODO: Remove the plain class and set the needed styles directly. */
 .plain {
   appearance: none;

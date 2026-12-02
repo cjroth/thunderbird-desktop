@@ -1121,6 +1121,17 @@ conversation-view {
   display: none;
 }
 
+/* A selected draft uses the editor for its body. Keep the thread's
+ * disclosures above it and give the remaining space to the editable text. */
+#messagePane:has(> .reader-compose[data-editing-selected-draft]:not([inert])) > conversation-view {
+  flex: 0 1 auto;
+  max-block-size: 50%;
+
+  &::part(message-body) {
+    display: none;
+  }
+}
+
 .reader-compose {
   container-type: inline-size;
   box-sizing: border-box;
@@ -1134,7 +1145,7 @@ conversation-view {
   border-block-start: 1px solid var(--desk-line);
   background: var(--desk-surface);
 
-  &:is(.compose-expanded, .compose-solo) {
+  &:is(.compose-expanded, .compose-solo, [data-editing-selected-draft]) {
     flex: 1;
   }
 
@@ -1162,6 +1173,10 @@ conversation-view {
 
   &[data-compose-kind="forward"] > header > strong::before {
     mask-image: var(--icon-forward);
+  }
+
+  &[data-compose-kind="draft"] > header > strong::before {
+    mask-image: var(--icon-draft);
   }
 
   &[data-uri=""] > header > strong::before {

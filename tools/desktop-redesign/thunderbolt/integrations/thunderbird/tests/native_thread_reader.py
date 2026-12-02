@@ -187,7 +187,66 @@ def run(binary, gecko, *, indexed):
             click_row("middle")
             expect_thread("middle")
             assert chrome("return view.currentMessage.folder.URI === pane.gFolder.URI")
+
+            chrome("""
+                const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
+                const root = pane.gFolder.parent;
+                root.createSubfolder("Thread Drafts", null);
+                const drafts = root.getChildNamed("Thread Drafts");
+                drafts.setFlag(Ci.nsMsgFolderFlags.Drafts);
+                MailServices.accounts.findAccountForServer(pane.gFolder.server)
+                  .defaultIdentity.draftsFolderURI = drafts.URI;
+                pane.commandController.doCommand("cmd_reply");
+            """)
+            until(lambda: chrome("return editor?.composeEditorReady"), "reply to save in Drafts")
+            chrome('editor.GetCurrentEditor().insertText("Saved conversation draft."); editor.SaveAsDraft()')
+            until(lambda: chrome("return !!editor.gMsgCompose.compFields.draftId && !editor.gSaveOperationInProgress"), "saved reply")
+            draft_uri = chrome("return editor.gMsgCompose.compFields.draftId")
+            chrome('card.querySelector(".reader-compose-close").click()')
+            until(lambda: chrome("return !card"), "closed saved reply")
+            chrome("""
+                const { GlodaMsgIndexer } = ChromeUtils.importESModule("resource:///modules/gloda/IndexMsg.sys.mjs");
+                const folder = pane.gFolder.parent.getChildNamed("Thread Drafts");
+                folder.callFilterPlugins(null);
+                return new Promise(callback => {
+                  if (!GlodaMsgIndexer.indexFolder(folder, { callback, force: true })) callback(false);
+                });
+            """)
+            click_row("original")
+            until(lambda: chrome("return view.messages.some(hdr => hdr.folder.getUriForMsg(hdr) === arguments[0])", draft_uri), "indexed saved draft in inbox conversation")
+
+            def click_draft(uri):
+                chrome("""
+                    const hdr = view.messages.find(item => item.folder.getUriForMsg(item) === arguments[0]);
+                    articles.find(row => row.dataset.messageId === hdr.messageId).querySelector("button").click();
+                """, uri)
+
+            click_draft(draft_uri)
+            until(lambda: chrome("return editor?.composeEditorReady"), "editable conversation draft")
+            assert chrome("""
+                return editor.gMsgCompose.compFields.draftId === arguments[0] &&
+                  editor.gMsgCompose.compFields.to.includes("middle@example.invalid") &&
+                  editor.GetCurrentEditor().document.body.textContent.includes("Saved conversation draft.") &&
+                  view.getBoundingClientRect().height > 0 &&
+                  view.shadowRoot.querySelector(".message-body:not([hidden])").getBoundingClientRect().height === 0;
+            """, draft_uri)
+            chrome('editor.GetCurrentEditor().insertText("Revised."); editor.SaveAsDraft()')
+            until(lambda: chrome("""
+                const uri = view.currentMessage?.folder.getUriForMsg(view.currentMessage);
+                return uri && uri !== arguments[0] && editor?.gMsgCompose.compFields.draftId === uri;
+            """, draft_uri), "updated conversation row after saving the draft")
+            saved_uri = chrome("return editor.gMsgCompose.compFields.draftId")
+            chrome('articles[0].querySelector("button").click()')
+            until(lambda: chrome("return !card"), "returned to the original message")
+            click_draft(saved_uri)
+            until(lambda: chrome("return editor?.composeEditorReady"), "reopened revised draft")
+            assert chrome("""
+                return editor.gMsgCompose.compFields.draftId === arguments[0] &&
+                  editor.GetCurrentEditor().document.body.textContent.includes("Revised.") &&
+                  !Services.wm.getMostRecentWindow("msgcompose");
+            """, saved_uri)
             print("Verified indexed cross-folder conversation, deduplication, selected copy, and reply targeting.")
+            print("Verified editing an indexed conversation draft and reopening the saved revision.")
             return
 
         def select_standalone():
