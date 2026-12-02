@@ -23,6 +23,20 @@
         toolbar buttons. This can be later removed once a new API that doesn't rely
         on XUL currentset is in place. -->
       <hbox id="header-view-toolbar" class="header-buttons-container themeable-brighttext">
+      <hbox id="messageQuickActions">
+        <toolbarbutton id="hdrQuickArchiveButton" label="&hdrArchiveButton1.label;"
+                       tooltiptext="&hdrArchiveButton1.tooltip;"
+                       class="toolbarbutton-1 message-header-view-button hdrArchiveButton"
+                       oncommand="doMessageHeaderCommand('cmd_archive');"/>
+        <toolbarbutton id="hdrQuickReadButton"
+                       data-l10n-id="message-header-mark-unread"
+                       class="toolbarbutton-1 message-header-view-button"
+                       oncommand="doMessageHeaderCommand('cmd_toggleRead');"/>
+        <toolbarbutton id="hdrQuickTrashButton"
+                       data-l10n-id="message-header-delete"
+                       class="toolbarbutton-1 message-header-view-button hdrTrashButton"
+                       oncommand="deleteFromMessageHeader(event);"/>
+      </hbox>
       <toolbarbutton id="hdrReplyToSenderButton" label="&hdrReplyButton1.label;"
                      tooltiptext="&hdrReplyButton2.tooltip;"
                      oncommand="MsgReplySender(event);"
@@ -137,7 +151,7 @@
                     oncommand="MsgForwardMessage(event);"/>
           <menuitem id="hdrArchiveButton"
                     label="&hdrArchiveButton1.label;"
-                    oncommand="goDoCommand('cmd_archive');"/>
+                    oncommand="doMessageHeaderCommand('cmd_archive');"/>
           <menuitem id="hdrJunkButton"
                     data-l10n-id="header-spam-button"
                     observes="cmd_markAsJunk"
@@ -186,11 +200,11 @@
           <menuitem id="markAsReadMenuItem"
                     label="&markAsReadMenuItem1.label;"
                     accesskey="&markAsReadMenuItem1.accesskey;"
-                    oncommand="goDoCommand('cmd_markAsRead');"/>
+                    oncommand="doMessageHeaderCommand('cmd_markAsRead');"/>
           <menuitem id="markAsUnreadMenuItem"
                     label="&markAsUnreadMenuItem1.label;"
                     accesskey="&markAsUnreadMenuItem1.accesskey;"
-                    oncommand="goDoCommand('cmd_markAsUnread');"/>
+                    oncommand="doMessageHeaderCommand('cmd_markAsUnread');"/>
           <menuitem id="saveAsMenuItem"
                     label="&saveAsMenuItem1.label;"
                     accesskey="&saveAsMenuItem1.accesskey;"

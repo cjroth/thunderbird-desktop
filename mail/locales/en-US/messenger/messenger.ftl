@@ -470,6 +470,14 @@ message-header-undelete =
     .label = Undelete
     .tooltiptext = Undelete this message
 
+message-header-mark-read =
+    .label = Mark as Read
+    .tooltiptext = Mark this message as read
+
+message-header-mark-unread =
+    .label = Mark as Unread
+    .tooltiptext = Mark this message as unread
+
 # Variables:
 # $address (String) - The email address of the recipient this picture belongs to.
 message-header-recipient-avatar =

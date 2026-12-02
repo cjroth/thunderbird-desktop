@@ -11,6 +11,11 @@ reminder-title-at-start-task = The moment the task starts
 reminder-title-at-end-event = The moment the event ends
 reminder-title-at-end-task = The moment the task ends
 
+# Desktop notification shown while Thunderbird is in the background. Do not
+# include event details as this notification may appear on a locked screen.
+calendar-reminder-notification-title = Calendar reminders
+calendar-reminder-notification-body = Open Thunderbird to review your reminders.
+
 reminder-custom-origin-begin-before-event = before the event starts
 reminder-custom-origin-begin-after-event = after the event starts
 reminder-custom-origin-end-before-event = before the event ends

@@ -83,7 +83,7 @@
   }
 
   & .move-to .button-icon {
-    content: var(--icon-file);
+    content: var(--icon-folder-move-sm);
   }
 
   & .unifinder .button-icon {

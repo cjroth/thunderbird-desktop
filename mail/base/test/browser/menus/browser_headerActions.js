@@ -221,6 +221,120 @@ add_task(async function testMarkActions() {
   Assert.ok(!message.isFlagged);
 });
 
+add_task(async function testConversationQuickActions() {
+  // Keep the fixture's thread in one folder even after one member is moved.
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["mailnews.database.global.indexer.enabled", false],
+      ["mail.thread.conversation.enabled", true],
+      ["mail.operate_on_msgs_in_collapsed_threads", true],
+    ],
+  });
+  const folder = about3Pane.gFolder;
+  const root = folder.rootFolder.QueryInterface(Ci.nsIMsgLocalMailFolder);
+  const archives = root.createLocalSubfolder("Quick Action Archives");
+  const identity = MailServices.accounts.getIdentitiesForServer(
+    folder.server
+  )[0];
+  identity.archivesFolderURI = archives.URI;
+  identity.archiveGranularity = Ci.nsIMsgIdentity.singleArchiveFolder;
+  const trash = root.getFolderWithFlags(Ci.nsMsgFolderFlags.Trash);
+
+  about3Pane.sortController.sortThreaded();
+  about3Pane.commandController.doCommand("cmd_collapseAllThreads");
+  for (const [buttonId, destination] of [
+    ["hdrQuickArchiveButton", archives],
+    ["hdrQuickTrashButton", trash],
+  ]) {
+    const threadIndex = Array.from(
+      { length: about3Pane.gDBView.rowCount },
+      (_, index) => index
+    ).find(
+      index =>
+        about3Pane.gDBView.getThreadContainingIndex(index).numChildren >= 2
+    );
+    Assert.notEqual(
+      threadIndex,
+      undefined,
+      "A multi-message thread is available"
+    );
+    threadTree.selectedIndex = -1;
+    threadTree.selectedIndex = threadIndex;
+    const browser = await TestUtils.waitForCondition(
+      () => about3Pane.messagePane.conversationView?.messageBrowser,
+      "The collapsed list thread opens a conversation"
+    );
+    await messageLoadedIn(browser);
+    const reader = browser.contentWindow;
+    const { gMessage: target } = reader;
+    const siblings = about3Pane.messagePane.conversationView.messages.filter(
+      message => message != target
+    );
+    const siblingStates = siblings.map(message => message.isRead);
+    const toggle = reader.document.getElementById("hdrQuickReadButton");
+    const wasRead = target.isRead;
+    const unreadIcon = 'url("chrome://messenger/skin/icons/new/compact/unread.svg")';
+    const readIcon = 'url("chrome://messenger/skin/icons/sm/mail-open.svg")';
+    Assert.equal(
+      reader.getComputedStyle(toggle).listStyleImage,
+      wasRead ? unreadIcon : readIcon,
+      "The envelope shows the action available on the displayed message"
+    );
+    EventUtils.synthesizeMouseAtCenter(toggle, {}, reader);
+    Assert.equal(target.isRead, !wasRead, "The displayed message toggled");
+    Assert.equal(
+      reader.getComputedStyle(toggle).listStyleImage,
+      target.isRead ? unreadIcon : readIcon,
+      "The envelope changes along with the read state"
+    );
+    Assert.equal(
+      toggle.dataset.l10nId,
+      target.isRead ? "message-header-mark-unread" : "message-header-mark-read",
+      "The action label now offers the reverse operation"
+    );
+    Assert.deepEqual(
+      siblings.map(message => message.isRead),
+      siblingStates,
+      "Other members kept their original read state"
+    );
+    const conversation = about3Pane.messagePane.conversationView;
+    const count = conversation.messages.filter(message => !message.isRead)
+      .length;
+    const details = conversation.shadowRoot.querySelector(".details");
+    Assert.equal(
+      details.hidden ? 0 : JSON.parse(details.dataset.l10nArgs).count,
+      count,
+      "The thread's unread total follows the open message"
+    );
+
+    const id = target.messageId;
+    const key = target.messageKey;
+    EventUtils.synthesizeMouseAtCenter(
+      reader.document.getElementById(buttonId),
+      {},
+      reader
+    );
+    await TestUtils.waitForCondition(
+      () =>
+        destination.msgDatabase.getMsgHdrForMessageID(id) &&
+        !folder.msgDatabase.containsKey(key),
+      "The open message alone moved to the expected folder"
+    );
+    for (const sibling of siblings) {
+      Assert.ok(
+        folder.msgDatabase.containsKey(sibling.messageKey),
+        "A sibling stayed in the source folder"
+      );
+    }
+    await TestUtils.waitForCondition(
+      () =>
+        about3Pane.messagePane.activeMessageBrowser?.contentWindow.gMessage !=
+        target,
+      "The reader stopped showing the removed message"
+    );
+  }
+});
+
 /**
  * Wait for a message to be fully loaded in the given about:message.
  * See messageLoadedIn() - but the conditions from that are not fulfilled here.

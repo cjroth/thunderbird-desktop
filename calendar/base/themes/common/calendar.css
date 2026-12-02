@@ -638,3 +638,143 @@
     background: var(--layout-background-1);
   }
 }
+
+#calendar-reminders-button:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-inline-size: 0;
+  margin: 0 2px;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--desk-muted);
+  font: inherit;
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    inline-size: 12px;
+    block-size: 12px;
+    background: var(--icon-bell) center / contain no-repeat;
+    -moz-context-properties: fill, fill-opacity, stroke;
+    fill: currentColor;
+    fill-opacity: 1;
+    stroke: currentColor;
+  }
+
+  &:hover,
+  &[aria-expanded="true"] {
+    color: var(--desk-accent);
+    background-color: var(--desk-accent-soft);
+  }
+}
+
+#calendar-reminders-panel {
+  --panel-padding: 0;
+  --panel-background: var(--desk-surface);
+}
+
+.calendar-reminders-content {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(22rem, calc(100vw - 32px));
+  max-block-size: min(34rem, calc(100vh - 48px));
+  min-block-size: 0;
+  color: var(--desk-ink);
+  background-color: var(--desk-surface);
+  font-family: var(--desk-font);
+
+  & h2 {
+    margin: 0;
+    padding: 14px 16px 12px;
+    font-size: 1.12rem;
+    font-weight: 650;
+    /* Initial announcement target, outside the panel’s tab sequence. */
+    outline: none;
+  }
+
+  & button {
+    appearance: none;
+    margin: 0;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 3px 6px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: var(--desk-muted);
+    background-color: transparent;
+    font: inherit;
+    text-align: start;
+
+    &:enabled:hover {
+      color: var(--desk-accent);
+      background-color: var(--desk-accent-soft);
+    }
+
+    &:disabled {
+      opacity: 0.65;
+    }
+  }
+}
+
+#calendar-reminders-button:focus-visible,
+.calendar-reminders-content button:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: -2px;
+}
+
+#calendar-reminders-list {
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  min-block-size: 0;
+  list-style: none;
+}
+
+.calendar-reminder-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 1px 4px;
+  padding: 9px 16px;
+  border-block-start: 1px solid var(--desk-line);
+  overflow-wrap: anywhere;
+
+  & > .calendar-reminder-title {
+    grid-column: 1 / -1;
+    color: var(--desk-ink);
+    font-weight: 620;
+    margin-inline: -6px;
+    padding-block: 2px;
+  }
+
+  & > .calendar-reminder-time {
+    grid-column: 1 / -1;
+    color: var(--desk-muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & > .calendar-reminder-snooze,
+  & > .calendar-reminder-dismiss {
+    margin-block-start: 5px;
+    font-size: 0.9rem;
+    font-weight: 550;
+  }
+
+  & > .calendar-reminder-snooze {
+    margin-inline-start: -6px;
+    color: var(--desk-accent);
+  }
+}
+
+#calendar-reminders-manage {
+  align-self: stretch;
+  padding: 9px 16px;
+  border-radius: 0;
+  border-block-start: 1px solid var(--desk-line);
+}

@@ -397,9 +397,6 @@ function addWidgetFor(aItem, aAlarm) {
     alarmRichlist.selectedItem = alarmRichlist.firstElementChild;
     alarmRichlist.suppressOnSelect = false;
   }
-
-  window.focus();
-  window.getAttention();
 }
 
 /**

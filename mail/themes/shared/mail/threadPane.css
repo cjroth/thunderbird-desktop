@@ -58,7 +58,7 @@
     }
   }
 
-  & [data-properties~="unread"] {
+  & :is([data-properties~="unread"], .children.collapsed[data-properties~="hasUnread"]) {
     font-weight: bold;
   }
 
@@ -90,7 +90,6 @@
 
   & .table-layout.children.collapsed[data-properties~="hasUnread"][data-properties~="read"] {
     & :where(td, .subject-line) {
-      font-weight: 600;
       text-decoration: underline;
     }
 
@@ -770,6 +769,35 @@ tr[data-properties~="outgoing"].selected .correspondentcol-column {
 
     & .thread-pane-count-info {
       color: var(--desk-muted);
+    }
+
+    & :is(.card-layout, .table-layout):not([data-properties~="dummy"]) {
+      --message-row-surface: light-dark(var(--color-surface-subtle), var(--desk-canvas));
+      --message-row-ink: var(--desk-muted);
+
+      &:is([data-properties~="unread"], .children.collapsed[data-properties~="hasUnread"]) {
+        --message-row-surface: light-dark(var(--desk-surface), var(--color-surface-subtle));
+        --message-row-ink: var(--desk-ink);
+      }
+
+      &:not(.selected, [data-properties~="tagged"]) {
+        color: var(--message-row-ink);
+      }
+
+      &:hover:not(.selected, .context-menu-target, [data-properties~="junk"]) {
+        --tree-card-background-current: color-mix(in srgb, var(--message-row-surface) 95%, var(--desk-ink));
+        --listbox-hover: var(--tree-card-background-current);
+      }
+
+      &:not(:hover, :focus-within, .current, .selected, .context-menu-target) {
+        &.card-layout {
+          --tree-card-background: var(--message-row-surface);
+        }
+
+        &.table-layout {
+          background-color: var(--message-row-surface);
+        }
+      }
     }
   }
 }

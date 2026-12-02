@@ -1,7 +1,11 @@
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
-
-<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="context-fill">
-    <path d="M6.67 1.12c2.7 1.45 4.2 3.33 4.26 6.08v.74a4.03 4.03 0 01-3.92 4.04 4 4 0 01-3.93-4.04l-.02-1c0-1.57 1.22-2.93 2.14-3.58-.66 1.54-.64 2.77.63 3.8l.4.26.44-.24c1.55-2.01 1-4.04 0-6.06z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"
+     fill="none" stroke="context-fill currentColor" stroke-width="2.25"
+     stroke-linecap="round" stroke-linejoin="round"
+     fill-opacity="context-fill-opacity" stroke-opacity="context-fill-opacity">
+  <path d="m8.3 3 7.4 0L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3Z" fill="none"/>
+  <path d="M12 7.2v5.2"/>
+  <circle cx="12" cy="16.6" r="1.4" fill="context-fill currentColor" stroke="none"/>
 </svg>

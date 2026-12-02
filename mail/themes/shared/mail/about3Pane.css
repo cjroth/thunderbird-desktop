@@ -430,7 +430,7 @@ body:not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #plac
     -moz-context-properties: fill, stroke;
     fill: transparent;
     stroke: currentColor;
-    background: var(--icon-pencil) center / contain no-repeat;
+    background: var(--icon-new-mail) center / contain no-repeat;
   }
 
   & > span {
@@ -445,80 +445,6 @@ body:not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #plac
     border-radius: 4px;
     font: 500 0.75rem/1.4 var(--desk-font, system-ui);
   }
-}
-
-.folder-pane-account {
-  appearance: none;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  min-inline-size: 0;
-  margin: auto 10px 10px;
-  padding: 11px 5px;
-  border: 0;
-  border-block-start: 1px solid var(--desk-line);
-  color: inherit;
-  background: transparent;
-  text-align: start;
-  font: inherit;
-
-  &[hidden] {
-    display: none;
-  }
-
-  &::after {
-    content: "";
-    inline-size: 16px;
-    block-size: 16px;
-    -moz-context-properties: fill, stroke;
-    stroke: var(--desk-muted);
-    fill: transparent;
-    background: var(--icon-settings) center / contain no-repeat;
-  }
-
-  &:hover {
-    background-color: var(--desk-accent-soft);
-  }
-
-  &:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: -2px;
-  }
-}
-
-.folder-account-avatar {
-  inline-size: 30px;
-  block-size: 30px;
-  display: grid;
-  place-items: center;
-  background-color: var(--desk-ink);
-  color: var(--desk-surface);
-  border-radius: 10px;
-  font-size: 0.95rem;
-  font-weight: 650;
-}
-
-.folder-account-details {
-  display: grid;
-  min-inline-size: 0;
-  gap: 2px;
-
-  & > * {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-.folder-account-name {
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
-.folder-account-address {
-  color: var(--desk-muted);
-  font-size: 0.8rem;
 }
 
 #folderTree {
@@ -863,11 +789,6 @@ body:not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #plac
 
   #folderPaneWriteMessage {
     padding-inline: 10px;
-  }
-
-  #folderPaneWriteMessage kbd,
-  .folder-pane-account::after {
-    display: none;
   }
 
   #folderTree .container {

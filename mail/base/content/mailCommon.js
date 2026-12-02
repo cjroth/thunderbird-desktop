@@ -108,11 +108,49 @@ function filterRunListener(folder) {
 }
 
 var commandController = {
+  /**
+   * The ordinary preview shares the list's selection and lets the list
+   * advance after removal. A conversation card has its own selection, which
+   * may even be a message from a different folder.
+   */
+  get _sharesMessageListSelection() {
+    return (
+      parent.messagePane?.messageBrowser?.contentWindow === window &&
+      parent.gDBView?.numSelected == 1 &&
+      parent.gDBView.hdrForFirstSelectedMessage == window.gMessage
+    );
+  },
   _clearReadTimer() {
     if (window.ClearPendingReadTimer) {
       window.ClearPendingReadTimer();
     } else {
       window.messagePane?.activeMessageBrowser?.contentWindow.ClearPendingReadTimer?.();
+    }
+  },
+
+  /**
+   * Archive explicit targets with the same undo and error handling for both
+   * selection commands and individual row actions.
+   *
+   * @param {nsIMsgDBHdr[]} messages - The messages to archive.
+   */
+  async archiveMessages(messages) {
+    const archiver = new MessageArchiver();
+    // Set this property so the operation can be undone if requested.
+    archiver.interactive = true;
+    try {
+      await archiver.archiveMessages(messages);
+    } catch (e) {
+      console.error("Unable to archive messages", e);
+      const messageId =
+        e.result == Cr.NS_MSG_ERROR_FOLDER_MISSING
+          ? "archive-folder-missing"
+          : "archive-message-error";
+      const [title, message] = await document.l10n.formatValues([
+        "archive-message-error-title",
+        messageId,
+      ]);
+      Services.prompt.alert(window, title, message);
     }
   },
 
@@ -388,31 +426,12 @@ var commandController = {
       Services.prefs.setBoolPref("mail.last_msg_movecopy_was_move", false);
     },
     async cmd_archive() {
-      if (parent.location.href == "about:3pane") {
-        // If we're in about:message inside about:3pane, it's the parent
-        // window that needs to advance to the next message.
+      if (commandController._sharesMessageListSelection) {
         parent.commandController.doCommand("cmd_archive");
         return;
       }
       dbViewWrapperListener.threadPaneCommandUpdater.updateNextMessageAfterDelete();
-      const archiver = new MessageArchiver();
-      // Set this property so the operation can be undone if requested.
-      archiver.interactive = true;
-      // Archive the selected message(s).
-      try {
-        await archiver.archiveMessages(gDBView.getSelectedMsgHdrs());
-      } catch (e) {
-        console.error("Unable to archive messages", e);
-        const messageId =
-          e.result == Cr.NS_MSG_ERROR_FOLDER_MISSING
-            ? "archive-folder-missing"
-            : "archive-message-error";
-        const [title, message] = await document.l10n.formatValues([
-          "archive-message-error-title",
-          messageId,
-        ]);
-        Services.prompt.alert(window, title, message);
-      }
+      await commandController.archiveMessages(gDBView.getSelectedMsgHdrs());
     },
     cmd_moveToFolderAgain() {
       if (parent.location.href == "about:3pane") {
@@ -432,9 +451,7 @@ var commandController = {
       }
     },
     cmd_deleteMessage() {
-      if (parent.location.href == "about:3pane") {
-        // If we're in about:message inside about:3pane, it's the parent
-        // window that needs to advance to the next message.
+      if (commandController._sharesMessageListSelection) {
         parent.commandController.doCommand("cmd_deleteMessage");
         return;
       }
@@ -445,9 +462,7 @@ var commandController = {
       gDBView.doCommand(Ci.nsMsgViewCommandType.deleteMsg);
     },
     cmd_shiftDeleteMessage() {
-      if (parent.location.href == "about:3pane") {
-        // If we're in about:message inside about:3pane, it's the parent
-        // window that needs to advance to the next message.
+      if (commandController._sharesMessageListSelection) {
         parent.commandController.doCommand("cmd_shiftDeleteMessage");
         return;
       }

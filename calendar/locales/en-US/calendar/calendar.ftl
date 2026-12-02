@@ -1183,6 +1183,17 @@ calendar-properties-unsubscribe =
     .buttonaccesskeyextra1 = U
 
 calendar-alarm-dialog-title = Calendar Reminders
+
+calendar-menu-pending-reminders =
+    .label = Pending Reminders
+calendar-reminders-manage = Manage reminders…
+# Variables:
+# $minutes (Number) - The user's default snooze duration, in minutes.
+calendar-reminders-snooze = Snooze { $minutes } min
+calendar-reminders-dismiss = Dismiss
+calendar-reminders-readonly-snooze = { calendar-reminders-snooze }
+    .title = This calendar is read-only. This reminder can still be dismissed.
+
 calendar-alarm-details =
     .value = Details…
 

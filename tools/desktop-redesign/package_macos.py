@@ -34,14 +34,19 @@ CALENDAR_MANIFESTS = (
     "calendar/base/themes/common/jar.inc.mn",
 )
 CALENDAR_BUILD = "mail/components/calendar/moz.build"
+MAIL_SKIN_MANIFEST = "mail/themes/shared/jar.inc.mn"
 
 
 MESSENGER = "chrome/messenger/content/messenger/messenger.xhtml"
 BRANDING = "mail/branding/thunderbird/"
 INCLUDES = {
     "calendar/base/calendar.js": "defaults/pref/calendar.js",
+    "calendar/base/content/calendar-context-menus-and-tooltips.inc.xhtml": MESSENGER,
+    "calendar/base/content/calendar-menu-events-tasks.inc.xhtml": MESSENGER,
+    "calendar/base/content/calendar-status-bar.inc.xhtml": MESSENGER,
     "calendar/base/content/calendar-tab-panels.inc.xhtml": MESSENGER,
     "calendar/base/content/calendar-today-pane.inc.xhtml": MESSENGER,
+    "calendar/base/content/preferences/alarms.inc.xhtml": "chrome/messenger/content/messenger/preferences/preferences.xhtml",
     "mail/components/calendar/content/calendar.inc.xhtml": MESSENGER,
     "mail/base/content/spacesToolbar.inc.xhtml": MESSENGER,
     "mail/components/customizableui/content/panelUI.inc.xhtml": MESSENGER,
@@ -49,6 +54,7 @@ INCLUDES = {
     "mail/base/content/msgHdrPopup.inc.xhtml": "chrome/messenger/content/messenger/aboutMessage.xhtml",
     "mail/base/content/msgHdrView.inc.xhtml": "chrome/messenger/content/messenger/aboutMessage.xhtml",
     "mail/components/preferences/appearance.inc.xhtml": "chrome/messenger/content/messenger/preferences/preferences.xhtml",
+    "mail/components/preferences/privacy.inc.xhtml": "chrome/messenger/content/messenger/preferences/preferences.xhtml",
     "mail/base/content/templates/conversationViewTemplate.inc.xhtml": "chrome/messenger/content/messenger/about3Pane.xhtml",
     "mail/base/content/templates/messagePaneTemplate.inc.xhtml": "chrome/messenger/content/messenger/about3Pane.xhtml",
 }
@@ -56,6 +62,19 @@ INCLUDES = {
 
 def git(*args, source=SOURCE):
     return subprocess.check_output(["git", *args], cwd=source)
+
+
+def skin_icons(source):
+    """Resolve symbolic images by their manifest path, including size variants and aliases."""
+    icons = {}
+    for manifest, package in ((MAIL_SKIN_MANIFEST, "classic"), (CALENDAR_MANIFESTS[1], "calendar")):
+        path = source / manifest
+        for target, origin in re.findall(
+            r"^\s+(skin/\S+\.svg)\s+\(([^)]+/icons/[^)]+\.svg)\)\s*$", path.read_text(), re.M
+        ):
+            filename = (path.parent.parent / "osx" / origin).resolve().relative_to(source)
+            icons[filename.as_posix()] = f"chrome/{package}/{target}"
+    return icons
 
 
 def new_calendar_resources():
@@ -146,15 +165,27 @@ def get_entries(pristine, *, source=SOURCE, base=BASE, packaged_base=None,
     names = defaultdict(list)
     for item in pristine.namelist():
         names[Path(item).name].append(item)
-    changed = git("diff", "--name-only", "-z", base, "--", ".", ":(exclude)tools/desktop-redesign/**", source=source).decode().split("\0")
+    changed = set(git("diff", "--name-only", "-z", base, "--", ".", ":(exclude)tools/desktop-redesign/**", source=source).decode().split("\0"))
+    icons = skin_icons(source)
+    changed.update(icons.keys() & set(git(
+        "ls-files", "--others", "--exclude-standard", "-z", "--", "mail/themes/shared/mail/icons",
+        "calendar/base/themes/common/icons", source=source
+    ).decode().split("\0")))
+    if packaged_base and includes:
+        # These fragments share a packaged document. Include upstream edits
+        # since the Daily too so its markup agrees with the shipped strings.
+        changed.update(git("diff", "--name-only", "-z", packaged_base, "--", *includes, source=source).decode().split("\0"))
     entries = {name: (source / path).read_bytes()
                for path, name in (new_resources or {}).items()}
-    for path in filter(None, changed):
-        if "/test/" in path or "/tests/" in path or path in manifests:
+    for path in sorted(filter(None, changed)):
+        if any(part in Path(path).parts for part in ("test", "tests", "docs")) or path in manifests:
             continue
         if path.startswith(("calendar/base/themes/linux/", "calendar/base/themes/windows/")):
             continue
         if new_resources and path in new_resources:
+            continue
+        if path in icons:
+            entries[icons[path]] = (source / path).read_bytes()
             continue
         if path.startswith(BRANDING):
             filename = path.removeprefix(BRANDING)
@@ -180,8 +211,8 @@ def get_entries(pristine, *, source=SOURCE, base=BASE, packaged_base=None,
             continue
         if path in includes:
             name = includes[path]
-        elif path.startswith("mail/locales/en-US/") and path.endswith(".ftl"):
-            name = path.replace("mail/locales/en-US/", "localization/en-US/", 1)
+        elif path.startswith(("mail/locales/en-US/", "calendar/locales/en-US/")) and path.endswith(".ftl"):
+            name = "localization/en-US/" + path.split("/locales/en-US/", 1)[1]
         elif len(candidates) == 1:
             name = candidates[0]
         else:
@@ -237,7 +268,7 @@ def package(daily, xpi, output):
                     **{MODULE_DIR + n: "modules/gloda/" + n for n in SEMANTIC_MODULES},
                     **new_calendar_resources(),
                 },
-                manifests=(module_manifest, CALENDAR_BUILD, *CALENDAR_MANIFESTS),
+                manifests=(module_manifest, CALENDAR_BUILD, *CALENDAR_MANIFESTS, MAIL_SKIN_MANIFEST),
             )
             with zipfile.ZipFile(stage / ARCHIVE, "w", compression=zipfile.ZIP_DEFLATED) as packed:
                 for item in pristine.infolist():

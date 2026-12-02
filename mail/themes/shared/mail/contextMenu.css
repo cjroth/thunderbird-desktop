@@ -223,11 +223,17 @@ menupopup {
 
 #navContext-markRead,
 #navContext-markUnread {
-  --menuitem-icon: var(--icon-unread);
-
   &[disabled] {
     display: none;
   }
+}
+
+#navContext-markRead {
+  --menuitem-icon: var(--icon-mail-open-sm);
+}
+
+#navContext-markUnread {
+  --menuitem-icon: var(--icon-unread);
 }
 
 #navContext-reply {

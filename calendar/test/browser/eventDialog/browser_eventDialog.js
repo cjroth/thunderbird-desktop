@@ -32,6 +32,10 @@ registerCleanupFunction(() => {
   CalendarTestUtils.removeCalendar(calendar);
 });
 
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.alarms.showDialog", true]] });
+});
+
 add_task(async function testEventDialog() {
   const now = new Date();
 

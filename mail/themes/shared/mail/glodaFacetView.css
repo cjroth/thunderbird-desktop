@@ -12,7 +12,8 @@
   --section-gap: calc(var(--space-step) * 6);
   --row-padding: calc(var(--space-base) + 2 * var(--space-step));
   --search-accent: var(--desk-accent);
-  --match-background: var(--desk-accent-soft);
+  --match-background: light-dark(#ffe49a, #76531e);
+  --match-ink: light-dark(#462f09, #fff1cd);
   /* These colors are consumed by the SVG timeline. */
   --dateColor: var(--layout-background-3);
   --dateTextColor: var(--layout-color-1);
@@ -24,7 +25,7 @@
   overflow: auto;
   color-scheme: light dark;
   color: var(--layout-color-1);
-  background: var(--layout-background-0);
+  background: var(--desk-canvas);
   font: 1rem/1.45 var(--desk-font);
 }
 
@@ -226,7 +227,7 @@
 
   &[aria-expanded="true"] {
     color: var(--search-accent);
-    background-color: var(--match-background);
+    background-color: var(--desk-accent-soft);
   }
 }
 
@@ -262,36 +263,90 @@
   display: block;
 }
 
-/* Result rows use the same subject, correspondent, and date hierarchy as the
- * thread pane's cards. The disclosure stays beside the preview when closed. */
+.results .messages {
+  display: grid;
+  gap: calc(var(--space-base) + var(--space-step));
+  padding-block-start: var(--section-gap);
+}
+
 .message {
+  --result-padding-inline: clamp(1rem, 2vw, 1.6rem);
+  --result-padding-block: calc(var(--space-base) + 3 * var(--space-step));
+  --details-target-size: max(26px, 1.85em);
   position: relative;
   display: grid;
   grid-template-areas:
-    "subject date"
-    "author author"
+    "author date"
+    "subject subject"
     "preview preview"
     "details details";
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
+  align-items: center;
   column-gap: var(--row-padding);
-  padding: var(--row-padding) clamp(var(--row-padding), 2vw, 1.5rem);
-  border-block-end: 1px solid var(--desk-line);
+  padding: var(--result-padding-block) var(--result-padding-inline);
+  background-color: var(--desk-surface);
+  border: 1px solid var(--desk-line);
+  border-radius: 10px;
   user-select: text;
 
   &:hover,
   &:focus-within {
-    background: var(--desk-canvas);
+    border-color: color-mix(in srgb, var(--search-accent) 36%, var(--desk-line));
   }
 }
 
+.message-byline {
+  grid-area: author;
+  display: flex;
+  gap: var(--space-base);
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: var(--details-target-size);
+
+  & .sender-monogram {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.8em;
+    block-size: 1.8em;
+    border-radius: 50%;
+    font-size: 0.85em;
+    font-weight: 650;
+    color: var(--avatar-tint);
+    background-color: color-mix(in srgb, var(--avatar-tint) 13%, var(--desk-surface));
+
+    &:empty {
+      background-image: var(--icon-user);
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: 1.1em;
+      -moz-context-properties: fill, stroke;
+      fill: transparent;
+      stroke: currentColor;
+    }
+  }
+}
+
+.message[unread] .sender-monogram::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-end: -1px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background-color: var(--search-accent);
+  box-shadow: 0 0 0 1.5px var(--desk-surface);
+}
+
 .message-subject-group {
-  position: relative;
   grid-area: subject;
   display: flex;
   align-items: baseline;
   min-inline-size: 0;
   gap: var(--space-step);
+  margin-block-start: var(--space-step);
 }
 
 .message-subject {
@@ -305,8 +360,8 @@
   background: none;
   color: var(--layout-color-0);
   font: inherit;
-  font-size: 1.075rem;
-  font-weight: 650;
+  font-size: 1.15rem;
+  font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1.4;
   text-align: start;
@@ -332,24 +387,17 @@
   stroke-opacity: 1;
 }
 
-.message[unread] .message-subject-group::before {
-  content: "";
-  position: absolute;
-  inset-block-start: 9px;
-  inset-inline-start: calc(-1 * var(--row-padding) + 2px);
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background-color: var(--search-accent);
+.message[unread] .message-subject {
+  font-weight: 700;
 }
 
 .message-author {
-  grid-area: author;
-  margin-inline-end: 2rem;
-  min-block-size: 24px;
-  align-content: center;
-  color: var(--layout-color-1);
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  color: var(--desk-ink);
+  font-size: 0.94em;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .message-date {
@@ -358,6 +406,10 @@
   font-size: 0.92em;
   font-variant-numeric: tabular-nums;
   text-align: end;
+
+  .message:has(.message-details) & {
+    margin-inline-end: calc(var(--details-target-size) + var(--space-base));
+  }
 }
 
 .message-body {
@@ -367,8 +419,9 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   margin: var(--space-step) 0 0;
+  max-inline-size: 96ch;
   color: var(--layout-color-2);
-  line-height: 1.45;
+  line-height: 1.55;
   overflow-wrap: anywhere;
 
   &:empty {
@@ -376,10 +429,13 @@
   }
 }
 
-.message-body-fulltext-match {
+facet-result-message mark {
   background-color: var(--match-background);
-  color: var(--layout-color-0);
-  font-weight: 600;
+  color: var(--match-ink);
+  padding-inline: 0.1em;
+  border-radius: 0.18em;
+  box-decoration-break: clone;
+  font-weight: 700;
 }
 
 .message-details {
@@ -389,10 +445,10 @@
 
 .message-details-toggle {
   position: absolute;
-  inset-inline-end: var(--row-padding);
-  inset-block-start: calc(var(--row-padding) + 22px);
-  inline-size: 26px;
-  block-size: 26px;
+  inset-inline-end: var(--result-padding-inline);
+  inset-block-start: var(--result-padding-block);
+  inline-size: var(--details-target-size);
+  block-size: var(--details-target-size);
   box-sizing: border-box;
   display: grid;
   place-content: center;
@@ -684,14 +740,8 @@
 
 @media (max-width: 28em) {
   .message {
-    padding-inline: var(--space-base);
+    --result-padding-inline: var(--row-padding);
     column-gap: var(--space-base);
-  }
-
-  .message[unread] .message-subject-group::before {
-    position: static;
-    flex: none;
-    align-self: center;
   }
 
   .query-line {
@@ -713,11 +763,15 @@
 @media (forced-colors: active) {
   .search-page {
     --match-background: Mark;
+    --match-ink: MarkText;
     --search-accent: LinkText;
   }
 
-  .message-body-fulltext-match {
-    color: MarkText;
+  facet-result-message mark {
+    forced-color-adjust: none;
+  }
+
+  .message[unread] .sender-monogram::after {
     forced-color-adjust: none;
   }
 

@@ -64,6 +64,9 @@ li {
     block-size: 48px;
     grid-area: icon;
     align-self: start;
+    -moz-context-properties: fill, stroke;
+    fill: transparent;
+    stroke: currentColor;
   }
 
   & > .displayText {

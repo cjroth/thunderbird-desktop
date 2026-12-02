@@ -81,16 +81,33 @@ add_task(async function test_headerSpansReadingPane() {
       "The message header should have a visible bottom divider"
     );
     Assert.equal(bounds.left, 0, "The divider should reach the left edge");
-    Assert.equal(bounds.right, width, "The divider should reach the right edge");
+    Assert.equal(
+      bounds.right,
+      width,
+      "The divider should reach the right edge"
+    );
 
     const subject = view.document.getElementById("expandedsubjectRow");
     const actions = view.document.getElementById("header-view-toolbox");
-    const left = Math.round(subject.getBoundingClientRect().left - bounds.left);
-    const right = Math.round(bounds.right - actions.getBoundingClientRect().right);
-    Assert.ok(left > 0 && left <= 24, "The subject has a small leading gutter");
-    Assert.ok(
-      right > 0 && right <= 24,
-      "The actions have a small trailing gutter"
+    const body = view.getMessagePaneBrowser();
+    const bodyBounds = body.getBoundingClientRect();
+    const bodyStyle = view.getComputedStyle(body);
+    Assert.equal(
+      Math.round(subject.getBoundingClientRect().left),
+      Math.round(bodyBounds.left + parseFloat(bodyStyle.paddingLeft)),
+      "The subject aligns with the leading edge of the message document"
+    );
+    Assert.equal(
+      Math.round(actions.getBoundingClientRect().right),
+      Math.round(bodyBounds.right - parseFloat(bodyStyle.paddingRight)),
+      "The actions align with the trailing edge of the message document"
+    );
+    const sender = view.document.getElementById("expandedfromRow");
+    Assert.equal(
+      actions.getBoundingClientRect().top >=
+        sender.getBoundingClientRect().bottom,
+      width == 420,
+      "The toolbar has its own line only in the narrower reader"
     );
   }
 });

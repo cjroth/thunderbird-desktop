@@ -29,6 +29,8 @@
   --icon-text-strikethrough-sm: url("chrome://messenger/skin/icons/sm/text-strikethrough.svg");
   --icon-undo-sm: url("chrome://messenger/skin/icons/sm/undo.svg");
   --icon-folder-compact-sm: url("chrome://messenger/skin/icons/sm/folder-compact.svg");
+  --icon-folder-move-sm: url("chrome://messenger/skin/icons/sm/folder-move.svg");
+  --icon-mail-open-sm: url("chrome://messenger/skin/icons/sm/mail-open.svg");
   --icon-sparkle-star-sm: url("chrome://messenger/skin/icons/sm/sparkle-star.svg");
   --icon-upload-sm: url("chrome://messenger/skin/icons/sm/upload.svg");
   --icon-mail-list: url("chrome://messenger/skin/icons/new/compact/user-list-alt.svg");

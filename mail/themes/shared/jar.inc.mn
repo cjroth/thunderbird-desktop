@@ -835,6 +835,8 @@
   skin/classic/messenger/icons/sm/date-time.svg                (../shared/mail/icons/sm/date-time.svg)
   skin/classic/messenger/icons/sm/dot.svg                      (../shared/mail/icons/sm/dot.svg)
   skin/classic/messenger/icons/sm/folder-compact.svg           (../shared/mail/icons/sm/folder-compact.svg)
+  skin/classic/messenger/icons/sm/folder-move.svg              (../shared/mail/icons/sm/folder-move.svg)
+  skin/classic/messenger/icons/sm/mail-open.svg                (../shared/mail/icons/sm/mail-open.svg)
   skin/classic/messenger/icons/sm/maximize.svg                 (../shared/mail/icons/sm/maximize.svg)
   skin/classic/messenger/icons/sm/minimize.svg                 (../shared/mail/icons/sm/minimize.svg)
   skin/classic/messenger/icons/sm/mobile-export.svg            (../shared/mail/icons/sm/mobile-export.svg)

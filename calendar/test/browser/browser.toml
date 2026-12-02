@@ -71,6 +71,8 @@ tags = ["notifications"]
 
 ["browser_menuCheckedState.js"]
 
+["browser_quietReminders.js"]
+
 ["browser_tabs.js"]
 
 ["browser_taskAllDay.js"]

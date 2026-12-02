@@ -25,6 +25,44 @@ add_setup(async function () {
   await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
 });
 
+add_task(async function test_reminderPresentation() {
+  const calendar = CalendarTestUtils.createCalendar("Reminder settings", "memory");
+  registerCleanupFunction(() => CalendarTestUtils.removeCalendar(calendar));
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["calendar.alarms.show", false],
+      ["calendar.alarms.showDialog", false],
+    ],
+  });
+  const { prefsDocument, prefsWindow } = await openNewPrefsTab("paneCalendar");
+  const menu = prefsDocument.getElementById("alarmPresentation");
+  Assert.equal(menu.value, "none", "An existing visual opt-out should be preserved");
+  for (const [mode, show, showDialog] of [
+    ["quiet", true, false],
+    ["dialog", true, true],
+    ["none", false, false],
+  ]) {
+    menu.scrollIntoView({ block: "center" });
+    const shown = BrowserTestUtils.waitForPopupEvent(menu.menupopup, "shown");
+    EventUtils.synthesizeMouseAtCenter(menu, {}, prefsWindow);
+    await shown;
+    const hidden = BrowserTestUtils.waitForPopupEvent(menu.menupopup, "hidden");
+    menu.menupopup.activateItem(menu.querySelector(`menuitem[value="${mode}"]`));
+    await hidden;
+    Assert.equal(
+      Services.prefs.getBoolPref("calendar.alarms.show"),
+      show,
+      `${mode} should store the visual alert preference`
+    );
+    Assert.equal(
+      Services.prefs.getBoolPref("calendar.alarms.showDialog"),
+      showDialog,
+      `${mode} should store the reminder window preference`
+    );
+  }
+  await closePrefsTab();
+});
+
 add_task(async function testDefaultAlarms() {
   // These preferences are changed through the Settings UI in tests below. Clear
   // existing user values so their original state is restored when the test ends.

@@ -6,7 +6,7 @@
 
 // mailCommon.js
 /* globals commandController, DBViewWrapper, dbViewWrapperListener,
-     nsMsgViewIndex_None, VirtualFolderHelper */
+     MessageArchiver, nsMsgViewIndex_None, VirtualFolderHelper */
 /* globals gDBView: true, gFolder: true, gViewWrapper: true */
 
 // mailContext.js
@@ -1760,8 +1760,6 @@ var folderPane = {
     UserFeedbackListener.target.addEventListener("show-tls-error", this);
 
     Services.prefs.addObserver("mail.accountmanager.accounts", this);
-    Services.prefs.addObserver("mail.identity.", this);
-    window.addEventListener("folderURIChanged", this);
     Services.prefs.addObserver("mailnews.tags.", this);
 
     Services.obs.addObserver(this, "folder-color-changed");
@@ -1829,11 +1827,6 @@ var folderPane = {
     this.updateFolderRowUIElements();
     this.updateWidgets();
 
-    this.accountButton = document.getElementById("folderPaneAccount");
-    this.accountButton.addEventListener("click", () =>
-      top.MsgAccountManager(null, this.accountButton.account.incomingServer)
-    );
-    this.updateAccountButton();
     this._initialized = true;
   },
 
@@ -1843,8 +1836,6 @@ var folderPane = {
     }
     UserFeedbackListener.target.removeEventListener("show-tls-error", this);
     Services.prefs.removeObserver("mail.accountmanager.accounts", this);
-    Services.prefs.removeObserver("mail.identity.", this);
-    window.removeEventListener("folderURIChanged", this);
     Services.prefs.removeObserver("mailnews.tags.", this);
     Services.obs.removeObserver(this, "folder-color-changed");
     Services.obs.removeObserver(this, "folder-color-preview");
@@ -1859,9 +1850,6 @@ var folderPane = {
 
   handleEvent(event) {
     switch (event.type) {
-      case "folderURIChanged":
-        this.updateAccountButton();
-        break;
       case "show-tls-error":
         window.MozXULElement.insertFTLIfNeeded("messenger/certError.ftl");
         this._changeRows(event.detail.server.rootFolder, row => {
@@ -1918,9 +1906,6 @@ var folderPane = {
       case "nsPref:changed":
         if (data == "mail.accountmanager.accounts") {
           this._forAllActiveModes("changeAccountOrder");
-          this.updateAccountButton();
-        } else if (data.startsWith("mail.identity.")) {
-          this.updateAccountButton();
         } else if (
           data.startsWith("mailnews.tags.") &&
           this._modes.tags.active
@@ -1987,32 +1972,6 @@ var folderPane = {
    */
   get isInitialized() {
     return this._initialized;
-  },
-
-  /** Show the identity and account settings for the current mailbox. */
-  updateAccountButton() {
-    const button = this.accountButton;
-    if (!button) {
-      return;
-    }
-    const account =
-      gFolder && MailServices.accounts.findAccountForServer(gFolder.server);
-    button.account = account?.defaultIdentity
-      ? account
-      : MailServices.accounts.defaultAccount;
-    const identity = button.account?.defaultIdentity;
-    const name = identity?.fullName || identity?.email;
-    button.hidden = !name;
-    if (!name) {
-      return;
-    }
-
-    button.querySelector(".folder-account-name").textContent = name;
-    button.querySelector(".folder-account-address").textContent = identity.email;
-    const initial = name.trim().match(/[\p{L}\p{N}]/u)?.[0] || "";
-    button.querySelector(".folder-account-avatar").textContent =
-      initial.toLocaleUpperCase();
-    document.l10n.setAttributes(button, "folder-pane-account-settings", { name });
   },
 
   /**
@@ -4631,6 +4590,17 @@ var threadPane = {
 
     this.updateClassList();
 
+    this.treeTable.body.addEventListener("keydown", event => {
+      if (
+        event.key == "Tab" &&
+        !event.shiftKey &&
+        event.target == this.treeTable.body &&
+        threadTree.getRowAtIndex(threadTree.currentIndex)?.focusQuickActions?.()
+      ) {
+        event.preventDefault();
+      }
+    });
+
     threadTree.addEventListener("contextmenu", this);
     threadTree.addEventListener("click", this);
     threadTree.addEventListener("dblclick", this);
@@ -4645,6 +4615,59 @@ var threadPane = {
     threadTree.addEventListener("collapsed", this);
     threadTree.addEventListener("scroll", this);
     threadTree.addEventListener("showplaceholder", this);
+  },
+
+  /**
+   * Act on the indicated row using the same thread and permission rules as
+   * the message commands, without switching the visible selection.
+   *
+   * @param {integer} index - The message row at the time of activation.
+   * @param {"archive"|"read"|"delete"} action - The requested quick action.
+   */
+  runRowQuickAction(index, action) {
+    if (gViewWrapper.isGroupedByHeaderAtIndex(index)) {
+      return;
+    }
+    const messages = gDBView.getCollapsedMsgHdrsAt(index);
+    if (!messages.length) {
+      return;
+    }
+    if (action == "read") {
+      const markRead = messages.some(message => !message.isRead);
+      if (gDBView.selection.isSelected(index)) {
+        commandController._clearReadTimer();
+      }
+      MailUtils.batchByFolder(messages, (folder, headers) =>
+        folder.markMessagesRead(headers, markRead)
+      );
+      return;
+    }
+
+    if (action == "archive") {
+      if (!MessageArchiver.canArchive(messages, gViewWrapper.isSingleFolder)) {
+        return;
+      }
+    } else if (
+      action != "delete" ||
+      !messages.every(message => message.folder.canDeleteMessages) ||
+      !MailUtils.confirmDelete(
+        false,
+        gDBView,
+        messages[0].folder,
+        messages.length > 1
+      )
+    ) {
+      return;
+    }
+
+    if (gDBView.selection.count == 1 && gDBView.selection.isSelected(index)) {
+      dbViewWrapperListener.threadPaneCommandUpdater.updateNextMessageAfterDelete();
+    }
+    if (action == "archive") {
+      commandController.archiveMessages(messages);
+    } else {
+      gDBView.applyCommandToIndices(Ci.nsMsgViewCommandType.deleteMsg, [index]);
+    }
   },
 
   uninit() {
@@ -6544,7 +6567,12 @@ var folderListener = {
         break;
     }
   },
-  onFolderPropertyFlagChanged() {},
+  onFolderPropertyFlagChanged(message, property, oldFlags, newFlags) {
+    const readChanged = (oldFlags ^ newFlags) & Ci.nsMsgMessageFlags.Read;
+    if (property == "Status" && readChanged) {
+      messagePane?.conversationView?.updateUnreadCount(message);
+    }
+  },
   onFolderEvent(folder, event) {
     if (event == "RenameCompleted") {
       // If a folder is renamed, we get an `onFolderAdded` notification for

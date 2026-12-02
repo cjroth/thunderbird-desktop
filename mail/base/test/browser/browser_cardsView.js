@@ -187,16 +187,10 @@ add_task(async function testSwitchToCardsView() {
 
   const tableRow = threadTree.getRowAtIndex(1);
   const tableData = tableRow.querySelector(".card-container");
-  const rowHeight = getComputedStyle(tableRow).getPropertyValue("height");
-  const containerHeightNoPadding = getComputedStyle(tableData)
-    .getPropertyValue("height")
-    .slice(0, -2);
-  // Add 4 px of padding to the computed height.
-  const containerHeight = parseFloat(containerHeightNoPadding) + 4;
   Assert.equal(
-    rowHeight,
-    `${containerHeight}px`,
-    "The message and content container height should be the same"
+    tableRow.getBoundingClientRect().height,
+    tableData.getBoundingClientRect().height,
+    "The edge-to-edge card should fill its virtualized row"
   );
 
   const row = threadTree.getRowAtIndex(0);
@@ -527,4 +521,212 @@ add_task(async function testHeaderSpacingAcrossStatusFilters() {
       );
     }
   }
+});
+
+add_task(async function testRowQuickActions() {
+  const folder = rootFolder
+    .createLocalSubfolder("quickActions")
+    .QueryInterface(Ci.nsIMsgLocalMailFolder);
+  folder.addMessageBatch(
+    new MessageGenerator()
+      .makeMessages({ count: 5 })
+      .map(m => m.toMessageString())
+  );
+  const archive = rootFolder.createLocalSubfolder("quickActionsArchive");
+  const [identity] = MailServices.accounts.getIdentitiesForServer(
+    rootFolder.server
+  );
+  identity.archivesFolderURI = archive.URI;
+  identity.archiveGranularity = Ci.nsIMsgIdentity.singleArchiveFolder;
+
+  await ensure_cards_view(document);
+  const loaded = BrowserTestUtils.waitForEvent(about3Pane, "allMessagesLoaded");
+  about3Pane.displayFolder(folder.URI);
+  await loaded;
+  about3Pane.paneLayout.messagePaneVisible = false;
+
+  const view = about3Pane.gDBView;
+  threadTree.selectedIndices = [0, 1];
+  const selectedIds = () => view.getSelectedMsgHdrs().map(h => h.messageId);
+  const initialSelection = selectedIds();
+
+  function hover(row) {
+    EventUtils.synthesizeMouseAtCenter(row, { type: "mousemove" }, about3Pane);
+    return row.querySelector(".row-quick-actions");
+  }
+  function click(actions, name) {
+    const button = actions.querySelector(`[data-row-action="${name}"]`);
+    Assert.ok(BrowserTestUtils.isVisible(button), `${name} should be visible`);
+    EventUtils.synthesizeMouseAtCenter(button, {}, about3Pane);
+  }
+
+  const target = view.getMsgHdrAt(2);
+  const row = threadTree.getRowAtIndex(2);
+  const untouched = threadTree.getRowAtIndex(0);
+  const actions = hover(row);
+  Assert.ok(
+    BrowserTestUtils.isHidden(untouched.querySelector(".row-quick-actions")),
+    "Other rows should stay quiet"
+  );
+  Assert.ok(
+    BrowserTestUtils.isHidden(row.querySelector(".date")),
+    "The date should make room for the actions"
+  );
+  about3Pane.folderTree.focus();
+  click(actions, "read");
+  Assert.equal(
+    about3Pane.document.activeElement,
+    about3Pane.folderTree,
+    "A pointer action should preserve focus outside the row"
+  );
+  await TestUtils.waitForCondition(
+    () => target.isRead,
+    "The hovered message should be read"
+  );
+  Assert.deepEqual(
+    selectedIds(),
+    initialSelection,
+    "Marking another row should keep the selection"
+  );
+
+  await SpecialPowers.pushPrefEnv({ set: [["mail.threadpane.listview", 2]] });
+  const compactRow = threadTree.getRowAtIndex(2);
+  EventUtils.synthesizeMouseAtCenter(
+    threadTree.getRowAtIndex(0),
+    { type: "mousemove" },
+    about3Pane
+  );
+  const origins = () =>
+    [".sender", ".subject"].map(
+      selector => compactRow.querySelector(selector).getBoundingClientRect().x
+    );
+  const quietOrigins = origins();
+  const compactActions = hover(compactRow);
+  Assert.deepEqual(
+    origins(),
+    quietOrigins,
+    "A compact row's sender and subject should stay aligned on hover"
+  );
+  click(compactActions, "read");
+  await TestUtils.waitForCondition(
+    () => !target.isRead,
+    "The read action should now mark the message unread"
+  );
+
+  const archivedId = target.messageId;
+  click(hover(threadTree.getRowAtIndex(2)), "archive");
+  await TestUtils.waitForCondition(
+    () => archive.msgDatabase.getMsgHdrForMessageID(archivedId),
+    "The hovered message should arrive in Archives"
+  );
+  Assert.deepEqual(
+    selectedIds(),
+    initialSelection,
+    "Archiving another row should preserve the selection"
+  );
+
+  const deletedId = view.getMsgHdrAt(2).messageId;
+  click(hover(threadTree.getRowAtIndex(2)), "delete");
+  const trash = rootFolder.getFolderWithFlags(Ci.nsMsgFolderFlags.Trash);
+  await TestUtils.waitForCondition(
+    () => trash.msgDatabase.getMsgHdrForMessageID(deletedId),
+    "The hovered message should arrive in Trash"
+  );
+  Assert.deepEqual(
+    selectedIds(),
+    initialSelection,
+    "Deleting another row should preserve the selection"
+  );
+
+  threadTree.selectedIndex = 0;
+  threadTree.table.body.focus();
+  EventUtils.synthesizeKey("KEY_Tab", {}, about3Pane);
+  const activeElement = () => about3Pane.document.activeElement;
+  Assert.equal(
+    activeElement().dataset.rowAction,
+    "archive",
+    "Tab should enter the current row's actions"
+  );
+  EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true }, about3Pane);
+  Assert.equal(
+    activeElement(),
+    threadTree.table.body,
+    "Shift+Tab should return to the tree"
+  );
+  EventUtils.synthesizeKey("KEY_Tab", {}, about3Pane);
+  Assert.equal(
+    activeElement().dataset.rowAction,
+    "archive",
+    "Tab should re-enter the same row"
+  );
+  EventUtils.synthesizeKey("KEY_Tab", {}, about3Pane);
+  Assert.equal(
+    activeElement().dataset.rowAction,
+    "read",
+    "Tab should reach the read action"
+  );
+  EventUtils.synthesizeKey("KEY_Enter", {}, about3Pane);
+  Assert.ok(
+    view.getMsgHdrAt(0).isRead,
+    "Enter should mark the current message read"
+  );
+  Assert.equal(
+    activeElement(),
+    threadTree.table.body,
+    "Focus should return to the tree after activation"
+  );
+  MailServices.txns.transactionManager.clear();
+});
+
+add_task(async function testCollapsedRowDeleteConfirmation() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["mail.threadpane.listview", 0],
+      ["mail.operate_on_msgs_in_collapsed_threads", true],
+      ["mail.warn_on_collapsed_thread_operation", true],
+    ],
+  });
+  const folder = rootFolder
+    .createLocalSubfolder("quickActionThread")
+    .QueryInterface(Ci.nsIMsgLocalMailFolder);
+  const generator = new MessageGenerator();
+  const messages = [
+    generator.makeMessage(),
+    ...generator.makeMessages({ count: 3, msgsPerThread: 3 }),
+  ];
+  folder.addMessageBatch(messages.map(message => message.toMessageString()));
+  const loaded = BrowserTestUtils.waitForEvent(about3Pane, "allMessagesLoaded");
+  about3Pane.displayFolder(folder.URI);
+  await loaded;
+  goDoCommand("cmd_sort", { target: { value: "threaded" } });
+  goDoCommand("cmd_collapseAllThreads");
+
+  const view = about3Pane.gDBView;
+  Assert.equal(
+    view.rowCount,
+    2,
+    "The list should have a thread and a separate message"
+  );
+  const index = view.isContainer(0) ? 0 : 1;
+  threadTree.selectedIndex = 1 - index;
+  const selectedId = view.hdrForFirstSelectedMessage.messageId;
+  const row = threadTree.getRowAtIndex(index);
+  EventUtils.synthesizeMouseAtCenter(row, { type: "mousemove" }, about3Pane);
+  const cancelled = BrowserTestUtils.promiseAlertDialog("cancel");
+  EventUtils.synthesizeMouseAtCenter(
+    row.querySelector('[data-row-action="delete"]'),
+    {},
+    about3Pane
+  );
+  await cancelled;
+  Assert.equal(
+    folder.getTotalMessages(false),
+    4,
+    "Cancel should keep the entire thread"
+  );
+  Assert.equal(
+    view.hdrForFirstSelectedMessage.messageId,
+    selectedId,
+    "The other message should remain selected after cancelling"
+  );
 });

@@ -44,9 +44,14 @@
       </hbox>
     </vbox>
     <hbox align="center" flex="1">
-      <checkbox id="alarmshow"
-                preference="calendar.alarms.show"
-                data-l10n-id="reminder-dialog-label"/>
+      <label control="alarmPresentation" data-l10n-id="reminder-presentation-label"/>
+      <menulist id="alarmPresentation" oncommand="gAlarmsPane.setPresentation(this.value)">
+        <menupopup>
+          <menuitem value="quiet" data-l10n-id="reminder-presentation-quiet"/>
+          <menuitem value="dialog" data-l10n-id="reminder-presentation-dialog"/>
+          <menuitem value="none" data-l10n-id="reminder-presentation-none"/>
+        </menupopup>
+      </menulist>
     </hbox>
     <hbox align="center" flex="1">
       <checkbox id="missedalarms"

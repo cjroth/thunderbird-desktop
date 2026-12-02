@@ -4,6 +4,7 @@ prefs = [
   "calendar.event.popover.enabled=false",
   "calendar.item.promptDelete=false",
   "calendar.alarms.maxsoundsperminute=100",
+  "calendar.alarms.showDialog=true",
   "calendar.alarms.showmissed=true",
   "calendar.loglevel=All",
   "calendar.timezone.local=UTC",

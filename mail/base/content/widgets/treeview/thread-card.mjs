@@ -22,6 +22,7 @@ class ThreadCard extends TreeViewTableRow {
 
   #previewCallback;
   #lastPreviewHeader;
+  #quickActions;
 
   connectedCallback() {
     if (this.hasConnected) {
@@ -50,6 +51,53 @@ class ThreadCard extends TreeViewTableRow {
     this.twistyButton = this.querySelector("button.twisty");
     this.sortHeaderDetails = this.querySelector(".sort-header-details");
     this.statusIndicator = this.querySelector(".read-status");
+    this.#quickActions = this.querySelector(".row-quick-actions");
+    this.addEventListener("pointerover", event => {
+      if (!this.contains(event.relatedTarget)) {
+        this.#updateQuickActions();
+      }
+    });
+    this.addEventListener("pointerout", event => {
+      if (!this.contains(event.relatedTarget)) {
+        this.#quickActions.hidden =
+          !this.#quickActions.matches(":focus-within");
+      }
+    });
+    this.#quickActions.addEventListener("focusout", event => {
+      if (!this.#quickActions.contains(event.relatedTarget)) {
+        for (const button of this.#quickActions.children) {
+          button.tabIndex = -1;
+        }
+        this.#quickActions.hidden = !this.matches(":hover");
+      }
+    });
+    this.#quickActions.addEventListener("keydown", event => {
+      // Let native button activation and tabbing run inside the treegrid.
+      event.stopPropagation();
+      if (event.key == "Escape") {
+        this.list.ensureCorrectFocus();
+      }
+    });
+    this.#quickActions.addEventListener("keypress", event =>
+      event.stopPropagation()
+    );
+    this.#quickActions.addEventListener("mousedown", event => {
+      if (event.button == 0) {
+        // Triage with the mouse without stealing focus from the reader.
+        event.preventDefault();
+      }
+    });
+    this.#quickActions.addEventListener("click", event => {
+      // The tree would otherwise select this row, replacing the open message.
+      event.stopPropagation();
+      const action = event.target.closest("button")?.dataset.rowAction;
+      if (action && event.detail <= 1) {
+        if (this.#quickActions.matches(":focus-within")) {
+          this.list.ensureCorrectFocus();
+        }
+        window.threadPane.runRowQuickAction(this.index, action);
+      }
+    });
   }
 
   fillRow() {
@@ -103,6 +151,9 @@ class ThreadCard extends TreeViewTableRow {
     const propertiesSet = new Set(properties.value.split(" "));
     this.dataset.properties = properties.value.trim();
     this.#updateTwistyButton();
+    if (!this.#quickActions.hidden || this.matches(":hover")) {
+      this.#updateQuickActions();
+    }
 
     this.subjectLine.textContent = data.subject;
     this.subjectLine.title = data.subject;
@@ -217,6 +268,62 @@ class ThreadCard extends TreeViewTableRow {
           .join(", ")
       );
     });
+  }
+
+  /**
+   * Enter the current row's actions from the keyboard. Every other row stays
+   * outside the tab order of the virtualized treegrid.
+   *
+   * @returns {boolean} Whether focus moved into the actions.
+   */
+  focusQuickActions() {
+    this.#updateQuickActions();
+    if (this.#quickActions.hidden) {
+      return false;
+    }
+    for (const button of this.#quickActions.children) {
+      button.tabIndex = 0;
+    }
+    this.#quickActions.querySelector("button:not([hidden])").focus();
+    return true;
+  }
+
+  #updateQuickActions() {
+    if (
+      this.index == null ||
+      this.index >= this.view.rowCount ||
+      window.gViewWrapper.isGroupedByHeaderAtIndex(this.index)
+    ) {
+      this.#quickActions.hidden = true;
+      return;
+    }
+
+    const messages = this.view.getCollapsedMsgHdrsAt(this.index);
+    this.#quickActions.hidden = !messages.length;
+    if (!messages.length) {
+      return;
+    }
+
+    const [archive, read, remove] = this.#quickActions.children;
+    archive.hidden = !window.MessageArchiver.canArchive(
+      messages,
+      window.gViewWrapper.isSingleFolder
+    );
+    const markRead = messages.some(message => !message.isRead);
+    document.l10n.setAttributes(
+      read,
+      markRead ? "threadpane-quick-mark-read" : "threadpane-quick-mark-unread"
+    );
+    remove.hidden = !messages.every(
+      message => message.folder.canDeleteMessages
+    );
+    const restore = messages.every(
+      message => message.flags & Ci.nsMsgMessageFlags.IMAPDeleted
+    );
+    document.l10n.setAttributes(
+      remove,
+      restore ? "threadpane-quick-restore" : "threadpane-quick-delete"
+    );
   }
 
   disconnectedCallback() {

@@ -281,10 +281,17 @@ class ConversationView extends HTMLElement {
     this.l10n.setAttributes(this.#total, "total-message-count", {
       count: this.messages.length,
     });
-    this.#updateUnreadCount();
+    this.updateUnreadCount();
   }
 
-  #updateUnreadCount() {
+  /**
+   * @param {nsIMsgDBHdr} [changedMessage] - For folder notifications, only
+   *   update the count if the affected message belongs to this conversation.
+   */
+  updateUnreadCount(changedMessage) {
+    if (changedMessage && !this.#rows.has(changedMessage)) {
+      return;
+    }
     const count = this.messages.filter(message => !message.isRead).length;
     this.#details.hidden = !count;
     if (count) {
@@ -361,7 +368,7 @@ class ConversationView extends HTMLElement {
         return;
       }
       this.#fitMessage(browser);
-      this.#updateUnreadCount();
+      this.updateUnreadCount();
     });
     body.append(browser);
     browser.docShell.allowDNSPrefetch = false;

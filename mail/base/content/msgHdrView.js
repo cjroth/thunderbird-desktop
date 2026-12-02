@@ -35,7 +35,6 @@ ChromeUtils.defineESModuleGetters(this, {
   Gloda: "resource:///modules/gloda/GlodaPublic.sys.mjs",
   GlodaUtils: "resource:///modules/gloda/GlodaUtils.sys.mjs",
   MailUtils: "resource:///modules/MailUtils.sys.mjs",
-  MessageArchiver: "resource:///modules/MessageArchiver.sys.mjs",
   PgpSqliteDb2: "chrome://openpgp/content/modules/sqliteDb.sys.mjs",
   PhishingDetector: "resource:///modules/PhishingDetector.sys.mjs",
   calendarDeactivator:
@@ -191,8 +190,6 @@ var currentCharacterSet = "";
  * Folder database listener object. This is used alongside the
  * nsIDBChangeListener implementation in order to listen for the changes of the
  * messages' flags that don't trigger a messageHeaderSink.processHeaders().
- * For now, it's used only for the flagged/marked/starred flag, but it could be
- * extended to handle other flags changes and remove the full header reload.
  */
 var gFolderDBListener = null;
 
@@ -242,6 +239,14 @@ class FolderDBListener {
       updateStarButton();
     }
 
+    const changedFlags = oldFlags ^ newFlags;
+    if (changedFlags & Ci.nsMsgMessageFlags.Read) {
+      updateHeaderReadButton();
+    }
+    if (changedFlags & Ci.nsMsgMessageFlags.IMAPDeleted) {
+      updateHeaderToolbarButtons();
+    }
+
     // If the offline flag gets removed, reload to download the message again.
     // This could happen if the message's storeToken points to a bogus place in
     // the message store.
@@ -252,7 +257,24 @@ class FolderDBListener {
       ReloadMessage();
     }
   }
-  onHdrDeleted() {}
+  onHdrDeleted(message) {
+    if (
+      gMessage != message ||
+      parent.messagePane?.conversationView?.currentMessage != message
+    ) {
+      return;
+    }
+    // The list still has the thread selected when a message inside it is
+    // removed. Refresh after its DB view has processed the removal.
+    setTimeout(() => {
+      if (parent.messagePane?.conversationView?.currentMessage == message) {
+        parent.threadTree.dispatchEvent(new CustomEvent("select"));
+        // An indexed copy in Archives or Trash can arrive after the new
+        // selection. Keep the next remaining message open.
+        parent.messagePane.conversationView?.keepCurrentMessage();
+      }
+    });
+  }
   onHdrAdded() {}
   onParentChanged() {}
   onAnnouncerGoingAway() {}
@@ -3756,8 +3778,23 @@ function MsgComposeDraftMessage(event) {
   commandController._composeMsgByType(Ci.nsIMsgCompType.Draft, event);
 }
 
+/**
+ * A header action belongs to the visible message. A remote deletion may
+ * already have advanced the DB selection while its old header is on screen.
+ *
+ * @param {string} command - The message command to run.
+ */
+function doMessageHeaderCommand(command) {
+  if (
+    gDBView?.numSelected == 1 &&
+    gDBView.hdrForFirstSelectedMessage == gMessage
+  ) {
+    commandController.doCommand(command);
+  }
+}
+
 function deleteFromMessageHeader(event) {
-  goDoCommand(
+  doMessageHeaderCommand(
     event.shiftKey && event.currentTarget.dataset.imapDeleted == "false"
       ? "cmd_shiftDeleteMessage"
       : "cmd_deleteMessage"
@@ -3765,7 +3802,17 @@ function deleteFromMessageHeader(event) {
 }
 
 /**
- * Update the "archive", "junk" and "delete" buttons in the message header area.
+ * Reflect both automatic and manual read-state changes in the action offered.
+ */
+function updateHeaderReadButton() {
+  document.l10n.setAttributes(
+    document.getElementById("hdrQuickReadButton"),
+    gMessage.isRead ? "message-header-mark-unread" : "message-header-mark-read"
+  );
+}
+
+/**
+ * Update the actions for the displayed message and their overflow menu entries.
  */
 function updateHeaderToolbarButtons() {
   const isDummyMessage = !gViewWrapper.isSynthetic && !gMessage.folder;
@@ -3773,28 +3820,37 @@ function updateHeaderToolbarButtons() {
   const junkButton = document.getElementById("hdrJunkButton");
   const trashButton = document.getElementById("hdrTrashButton");
 
+  const canArchive =
+    !isDummyMessage && commandController.isCommandEnabled("cmd_archive");
+  const canDelete =
+    !isDummyMessage && commandController.isCommandEnabled("cmd_deleteMessage");
+  document.getElementById("hdrQuickArchiveButton").hidden = !canArchive;
+  document.getElementById("hdrQuickReadButton").hidden =
+    !commandController.isCommandEnabled("cmd_toggleRead");
+  const quickTrashButton = document.getElementById("hdrQuickTrashButton");
+  quickTrashButton.hidden = !canDelete;
+  archiveButton.disabled = !canArchive;
+  trashButton.disabled = !canDelete;
   if (isDummyMessage) {
-    archiveButton.disabled = true;
     junkButton.disabled = true;
-    trashButton.disabled = true;
     return;
   }
 
-  archiveButton.disabled = !MessageArchiver.canArchive([gMessage]);
+  updateHeaderReadButton();
   const junkScore = gMessage.getStringProperty("junkscore");
   let hideJunk = junkScore == Ci.nsIJunkMailPlugin.IS_SPAM_SCORE;
   if (!gDBView.getCommandStatus(Ci.nsMsgViewCommandType.junk)) {
     hideJunk = true;
   }
   junkButton.disabled = hideJunk;
-  trashButton.disabled = false;
-
-  const isIMAPDeleted = gMessage?.flags & Ci.nsMsgMessageFlags.IMAPDeleted;
-  document.l10n.setAttributes(
-    trashButton,
-    isIMAPDeleted ? "message-header-undelete" : "message-header-delete"
-  );
-  trashButton.dataset.imapDeleted = !!isIMAPDeleted;
+  const isIMAPDeleted = !!(gMessage.flags & Ci.nsMsgMessageFlags.IMAPDeleted);
+  for (const button of [trashButton, quickTrashButton]) {
+    document.l10n.setAttributes(
+      button,
+      isIMAPDeleted ? "message-header-undelete" : "message-header-delete"
+    );
+    button.dataset.imapDeleted = isIMAPDeleted;
+  }
 }
 
 /**

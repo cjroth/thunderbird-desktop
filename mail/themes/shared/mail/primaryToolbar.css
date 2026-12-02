@@ -30,7 +30,7 @@
 }
 
 #button-newmsg {
-  list-style-image: var(--icon-pencil);
+  list-style-image: var(--icon-new-mail);
 }
 
 #button-address {
@@ -42,7 +42,7 @@
 }
 
 #button-file {
-  list-style-image: var(--icon-file);
+  list-style-image: var(--icon-folder-move-sm);
 }
 
 #button-nextUnread {

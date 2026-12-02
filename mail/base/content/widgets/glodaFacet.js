@@ -19,6 +19,7 @@
 
   const lazy = {};
   ChromeUtils.defineESModuleGetters(lazy, {
+    DisplayNameUtils: "resource:///modules/DisplayNameUtils.sys.mjs",
     makeFriendlyDateAgo: "resource:///modules/TemplateUtils.sys.mjs",
   });
   ChromeUtils.defineLazyGetter(
@@ -43,6 +44,133 @@
     return name && address && name != address
       ? `${name} <${address}>`
       : name || address || "";
+  }
+
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+
+  /**
+   * SQLite supplies (column, term, byte offset, byte length) for each actual
+   * FTS hit, including the retrieval hits used by semantic search.
+   *
+   * @param {GlodaMessage} message - Mail or chat search result.
+   * @returns {Map<number, number[][]>} UTF-8 [start, end) ranges by column.
+   */
+  function getMatchRanges(message) {
+    const context = window.FacetContext;
+    const collection =
+      context?.IMCollection &&
+      message instanceof Gloda.lookupNounDef("im-conversation").clazz
+        ? context.IMCollection
+        : context?.collection;
+    const offsets = collection?.stashedColumns?.[message.id]?.[0];
+    const columns = new Map();
+    if (!offsets) {
+      return columns;
+    }
+
+    const values = offsets.split(" ").map(Number);
+    for (let i = 0; i + 3 < values.length; i += 4) {
+      const column = values[i];
+      const start = values[i + 2];
+      const length = values[i + 3];
+      if (!columns.has(column)) {
+        columns.set(column, []);
+      }
+      columns.get(column).push([start, start + length]);
+    }
+    return columns;
+  }
+
+  /**
+   * Restrict offsets to the exact portion of an indexed field displayed in
+   * the result. In particular the author index contains the address and may
+   * include an old address-book name that the byline no longer shows.
+   *
+   * @param {string} indexed - Original indexed text.
+   * @param {string} visible - Text actually displayed.
+   * @param {number[][]} [ranges] - UTF-8 match ranges in the indexed field.
+   * @returns {number[][]} UTF-8 ranges relative to the displayed text.
+   */
+  function visibleMatchRanges(indexed, visible, ranges) {
+    if (!ranges?.length || indexed == visible) {
+      return ranges ?? [];
+    }
+    const offset = indexed.indexOf(visible);
+    if (offset < 0) {
+      return [];
+    }
+    const start = encoder.encode(indexed.slice(0, offset)).length;
+    const end = start + encoder.encode(visible).length;
+    return ranges
+      .filter(([from, to]) => from >= start && to <= end)
+      .map(([from, to]) => [from - start, to - start]);
+  }
+
+  /**
+   * Mark the indexed matches in a display field. Body excerpts include the
+   * first hit even when it occurs well into a long line.
+   *
+   * @param {Element} node - The field to populate.
+   * @param {string} text - The displayed field text.
+   * @param {number[][]} [ranges] - UTF-8 match ranges relative to text.
+   * @param {boolean} [excerpt] - Limit the field to a body preview.
+   */
+  function appendMatchedText(node, text, ranges, excerpt = false) {
+    if (!ranges?.length) {
+      const preview = excerpt ? text.match(/^.{0,240}/su)[0] : text;
+      node.textContent = excerpt
+        ? preview.trim() + (preview.length < text.length ? "…" : "")
+        : text;
+      return;
+    }
+
+    const bytes = encoder.encode(text);
+    const matches = [];
+    for (const [from, to] of ranges.sort((a, b) => a[0] - b[0])) {
+      // Overlapping hits are common with CJK bigrams and repeated query terms.
+      const previous = matches.at(-1);
+      if (previous && from < previous[1]) {
+        previous[1] = Math.max(previous[1], to);
+      } else {
+        matches.push([from, to]);
+      }
+    }
+
+    let start = excerpt ? Math.max(0, matches[0][0] - 40) : 0;
+    while ((bytes[start] & 0xc0) == 0x80) {
+      start++;
+    }
+    let end = excerpt
+      ? Math.min(bytes.length, Math.max(start + 260, matches[0][1]))
+      : bytes.length;
+    while ((bytes[end] & 0xc0) == 0x80) {
+      end++;
+    }
+
+    if (start) {
+      node.append("…");
+    }
+    let cursor = start;
+    for (const [from, to] of matches) {
+      if (from >= end) {
+        break;
+      }
+      node.append(decoder.decode(bytes.subarray(cursor, from)));
+      const mark = document.createElement("mark");
+      if (excerpt) {
+        mark.classList.add("message-body-fulltext-match");
+      }
+      mark.textContent = decoder.decode(
+        bytes.subarray(from, Math.min(end, to))
+      );
+      node.appendChild(mark);
+      cursor = to;
+    }
+    node.append(decoder.decode(bytes.subarray(cursor, end)));
+    if (end < bytes.length) {
+      node.append("…");
+    }
   }
 
   class MozFacetDate extends HTMLElement {
@@ -1148,6 +1276,8 @@
         return;
       }
       const message = this.message;
+      const matches = getMatchRanges(message);
+      // Gloda's FTS columns are body, subject, attachment names, author, recipients.
       const subjectText =
         message.subject.trim() ||
         glodaFacetStrings.GetStringFromName(
@@ -1159,7 +1289,11 @@
       this.subject = document.createElement("button");
       this.subject.classList.add("message-subject");
       this.subject.dir = "auto";
-      this.subject.textContent = subjectText;
+      appendMatchedText(
+        this.subject,
+        subjectText,
+        visibleMatchRanges(message.subject, subjectText, matches.get(1))
+      );
       heading.appendChild(this.subject);
       if (message.starred) {
         const star = document.createElement("span");
@@ -1195,7 +1329,16 @@
         });
         author.title = formatIdentity(first);
       } else {
-        author.textContent = message.from.contact?.name || message.from.value;
+        const name = message.from.contact?.name || message.from.value;
+        const authorHits = matches.get(3);
+        const ranges = authorHits
+          ? visibleMatchRanges(
+              message.folderMessage?.mime2DecodedAuthor ?? "",
+              name,
+              authorHits
+            )
+          : [];
+        appendMatchedText(author, name, ranges);
         author.title = formatIdentity(message.from);
       }
 
@@ -1212,16 +1355,42 @@
         describedBy.push(unread.id);
       }
       this.subject.setAttribute("aria-describedby", describedBy.join(" "));
-      this.append(heading, date, author, this.snippet);
+      const byline = document.createElement("div");
+      byline.classList.add("message-byline");
+      const correspondent =
+        message.fromMe?.length && recipients.length
+          ? recipients[0]
+          : message.from;
+      const { initials, tone } = lazy.DisplayNameUtils.getMonogram(
+        correspondent.contact?.name || correspondent.value || ""
+      );
+      const avatar = document.createElement("span");
+      avatar.classList.add("sender-monogram");
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = initials;
+      avatar.dataset.tone = tone;
+      byline.append(avatar, author);
+      this.append(byline, date, heading, this.snippet);
       this.toggleAttribute("unread", !message.read);
-      this.buildSnippet();
+      if (message.indexedBodyText) {
+        appendMatchedText(
+          this.snippet,
+          message.indexedBodyText,
+          matches.get(0),
+          true
+        );
+        this.firstMatchText = this.snippet.querySelector("mark")?.textContent;
+      }
       this.buildDetails(subjectText, recipients);
 
       this.addEventListener("click", event => {
         if (event.target.closest("details")) {
           return;
         }
-        if (event.target == this.subject || window.getSelection().isCollapsed) {
+        if (
+          this.subject.contains(event.target) ||
+          window.getSelection().isCollapsed
+        ) {
           FacetContext.showConversationInTab(
             this,
             event.ctrlKey || event.metaKey || event.shiftKey
@@ -1294,74 +1463,6 @@
       }
     }
 
-    buildSnippet() {
-      const body = this.message.indexedBodyText;
-      if (!body) {
-        return;
-      }
-      const isChat =
-        "IMCollection" in FacetContext &&
-        this.message instanceof Gloda.lookupNounDef("im-conversation").clazz;
-      const collection = isChat
-        ? FacetContext.IMCollection
-        : FacetContext.collection;
-      const offsets = collection.stashedColumns?.[this.message.id]?.[0];
-      const values = offsets ? offsets.split(" ").map(Number) : [];
-      const matches = [];
-      for (let index = 0; index + 3 < values.length; index += 4) {
-        if (values[index] == 0 && values[index + 3] > 0) {
-          matches.push([values[index + 2], values[index + 3]]);
-        }
-      }
-      if (!matches.length) {
-        this.snippet.textContent =
-          body.slice(0, 240).trim() + (body.length > 240 ? "…" : "");
-        return;
-      }
-
-      // SQLite offsets count UTF-8 bytes. Keep the first body match in view
-      // even if it occurs halfway through a long, unbroken line.
-      matches.sort((a, b) => a[0] - b[0]);
-      const bytes = new TextEncoder().encode(body);
-      let start = Math.max(0, matches[0][0] - 40);
-      while ((bytes[start] & 0xc0) == 0x80) {
-        start++;
-      }
-      let end = Math.min(
-        bytes.length,
-        Math.max(start + 260, matches[0][0] + matches[0][1])
-      );
-      while ((bytes[end] & 0xc0) == 0x80) {
-        end++;
-      }
-
-      const decoder = new TextDecoder();
-      if (start) {
-        this.snippet.append("…");
-      }
-      let cursor = start;
-      for (const [offset, length] of matches) {
-        if (offset >= end) {
-          break;
-        }
-        if (offset < cursor) {
-          continue;
-        }
-        this.snippet.append(decoder.decode(bytes.subarray(cursor, offset)));
-        const mark = document.createElement("mark");
-        mark.classList.add("message-body-fulltext-match");
-        mark.textContent = decoder.decode(
-          bytes.subarray(offset, Math.min(offset + length, end))
-        );
-        this.snippet.appendChild(mark);
-        this.firstMatchText ??= mark.textContent;
-        cursor = offset + length;
-      }
-      this.snippet.append(decoder.decode(bytes.subarray(cursor, end)));
-      if (end < bytes.length) {
-        this.snippet.append("…");
-      }
-    }
   }
 
   customElements.define("facet-result-message", MozFacetResultMessage);

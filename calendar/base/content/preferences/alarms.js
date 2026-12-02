@@ -12,6 +12,7 @@ Preferences.addAll([
   { id: "calendar.alarms.soundURL", type: "string" },
   { id: "calendar.alarms.soundType", type: "int" },
   { id: "calendar.alarms.show", type: "bool" },
+  { id: "calendar.alarms.showDialog", type: "bool" },
   { id: "calendar.alarms.showmissed", type: "bool" },
   { id: "calendar.alarms.onforevents", type: "int" },
   { id: "calendar.alarms.onfortodos", type: "int" },
@@ -36,6 +37,7 @@ var gAlarmsPane = {
    * values set in prefs.
    */
   init() {
+    this.updatePresentation();
     // Enable/disable the alarm sound URL box and buttons
     this.alarmsPlaySoundPrefChanged();
 
@@ -47,6 +49,20 @@ var gAlarmsPane = {
     Preferences.addSyncFromPrefListener(document.getElementById("alarmSoundFileField"), () =>
       this.readSoundLocation()
     );
+  },
+
+  /** Keep the legacy visual-alert opt-out independent of the presentation. */
+  setPresentation(value) {
+    Preferences.get("calendar.alarms.showDialog").value = value == "dialog";
+    Preferences.get("calendar.alarms.show").value = value != "none";
+  },
+
+  updatePresentation() {
+    const show = Preferences.get("calendar.alarms.show");
+    const dialog = Preferences.get("calendar.alarms.showDialog");
+    const menu = document.getElementById("alarmPresentation");
+    menu.value = !show.value ? "none" : dialog.value ? "dialog" : "quiet";
+    menu.disabled = show.locked || dialog.locked;
   },
 
   /**
@@ -154,5 +170,7 @@ var gAlarmsPane = {
 };
 
 Preferences.get("calendar.alarms.playsound").on("change", gAlarmsPane.alarmsPlaySoundPrefChanged);
+Preferences.get("calendar.alarms.show").on("change", gAlarmsPane.updatePresentation);
+Preferences.get("calendar.alarms.showDialog").on("change", gAlarmsPane.updatePresentation);
 Preferences.get("calendar.alarms.soundType").on("change", gAlarmsPane.alarmsPlaySoundPrefChanged);
 Preferences.get("calendar.alarms.soundURL").on("change", gAlarmsPane.readSoundLocation);

@@ -32,6 +32,8 @@ tags = ["virtualfolders"]
 
 ["browser_threadHorizontal.js"]
 
+["browser_threadReadAppearance.js"]
+
 ["browser_threadTreeDeleting.js"]
 tags = ["virtualfolders"]
 

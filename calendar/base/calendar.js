@@ -31,6 +31,7 @@ pref("calendar.agenda.days", 14);
 
 // alarm settings
 pref("calendar.alarms.show", true);
+pref("calendar.alarms.showDialog", false);
 pref("calendar.alarms.showmissed", false);
 pref("calendar.alarms.playsound", true);
 pref("calendar.alarms.soundType", 0);

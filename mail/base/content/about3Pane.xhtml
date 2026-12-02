@@ -90,16 +90,6 @@
         role="tree"
         class="sidebar-panel-scroll"
         aria-multiselectable="true"></ul>
-    <button id="folderPaneAccount"
-            class="folder-pane-account"
-            type="button"
-            hidden="hidden">
-      <span class="folder-account-avatar" aria-hidden="true"></span>
-      <span class="folder-account-details">
-        <strong class="folder-account-name"></strong>
-        <span class="folder-account-address"></span>
-      </span>
-    </button>
     <template id="modeTemplate">
       <li class="unselectable">
         <div class="mode-container">
@@ -368,6 +358,14 @@
               <img class="state redirected" src="" data-l10n-id="threadpane-message-redirected" />
               <img class="read-status" src="" alt="" />
               <span class="date"></span>
+              <div class="row-quick-actions" hidden="hidden">
+                <button type="button"
+                        data-row-action="archive"
+                        data-l10n-id="threadpane-quick-archive"
+                        tabindex="-1"></button>
+                <button type="button" data-row-action="read" tabindex="-1"></button>
+                <button type="button" data-row-action="delete" tabindex="-1"></button>
+              </div>
               <button type="button"
                       class="button icon-button icon-only tree-button-more"
                       aria-hidden="hidden"

@@ -1177,9 +1177,16 @@ export var MailUtils = {
    * @param {nsIMsgDBView} dbView - The view displaying the messages.
    * @param {nsIMsgFolder} [folder] - Defaults to the folder of the first
    *   selected message.
+   * @param {boolean} [includesCollapsedChildren] - Whether deleting the targets
+   *   would also delete hidden replies. Defaults to the current selection.
    * @returns {boolean} - True, if the user confirms the deletion.
    */
-  confirmDelete(deleteStorage, dbView, folder = null) {
+  confirmDelete(
+    deleteStorage,
+    dbView,
+    folder = null,
+    includesCollapsedChildren = dbView.selection.count != dbView.numSelected
+  ) {
     if (!folder && dbView.numSelected >= 1) {
       folder = dbView.hdrForFirstSelectedMessage?.folder;
     }
@@ -1201,7 +1208,7 @@ export var MailUtils = {
     }
     if (
       !activePref &&
-      dbView.selection.count != dbView.numSelected &&
+      includesCollapsedChildren &&
       Services.prefs.getBoolPref(warnCollapsedPref, true)
     ) {
       activePref = warnCollapsedPref;

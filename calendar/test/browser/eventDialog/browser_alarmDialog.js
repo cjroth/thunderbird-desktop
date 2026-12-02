@@ -8,6 +8,10 @@ var { saveAndCloseItemDialog, setData } = ChromeUtils.importESModule(
 
 var { dayView } = CalendarTestUtils;
 
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.alarms.showDialog", true]] });
+});
+
 add_task(async function testAlarmDialog() {
   const now = new Date();
 

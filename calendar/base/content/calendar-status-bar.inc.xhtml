@@ -62,6 +62,16 @@
 </hbox>
 <!-- end event/task in tab statusbarpanels -->
 
+<html:button id="calendar-reminders-button"
+             type="button"
+             class="plain hide-when-calendar-deactivated"
+             aria-haspopup="dialog"
+             aria-controls="calendar-reminders-panel"
+             aria-expanded="false"
+             hidden="hidden">
+  <html:span id="calendar-reminders-label"></html:span>
+</html:button>
+
 <calendar-modebox id="calendar-show-todaypane-panel"
                   class="statusbarpanel themeable-brighttext hide-when-calendar-deactivated"
                   mode="mail,calendar,task,chat,calendarEvent,calendarTask"

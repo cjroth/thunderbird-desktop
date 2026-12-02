@@ -191,9 +191,14 @@ reminder-browse-sound-label =
     .label = Browse…
     .accesskey = B
 
-reminder-dialog-label =
-    .label = Show the reminder dialog
-    .accesskey = x
+reminder-presentation-label =
+    .value = When a reminder is due:
+reminder-presentation-quiet =
+    .label = Show quietly
+reminder-presentation-dialog =
+    .label = Open the reminder window
+reminder-presentation-none =
+    .label = No visual alert
 
 missed-reminder-label =
     .label = Show missed reminders for writable calendars

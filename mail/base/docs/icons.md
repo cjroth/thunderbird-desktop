@@ -1,5 +1,18 @@
 # Icons
 
+## Drawing a glyph
+
+Use a 24-unit square viewBox for toolbar glyphs and keep the intrinsic width
+and height of each size variant. Start with a 2-unit centered stroke, rounded
+caps and joins, and roughly 2 units of clear space around the drawing. At
+12–16 px, simplify internal details so the silhouette still reads. Compare
+related states together, including read/unread and reply/reply all/forward.
+
+Use the paint channels supplied by the consumer. Most toolbar controls supply
+`context-stroke` for the outline and `context-fill` for an optional interior.
+Some older controls only supply `context-fill`. Check the glyph as an image
+and as a CSS mask, in light and dark themes, at the size at which it is used.
+
 ## Icon file structure
 
 Icons are placed into the appropriate folder for their size. They are then

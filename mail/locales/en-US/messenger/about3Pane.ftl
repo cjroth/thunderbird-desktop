@@ -215,11 +215,6 @@ folder-pane-compose-shortcut =
        *[other] Ctrl+N
     }
 
-# The name of the account identity displayed at the bottom of the folder pane.
-folder-pane-account-settings =
-  .title = Account settings for { $name }
-  .aria-label = Account settings for { $name }
-
 folder-pane-get-messages-button =
   .title = Get Messages
 
@@ -729,6 +724,18 @@ threadpane-sort-header-count =
     [one] <span>1</span> message
     *[other] <span>{ $total }</span> messages
   }
+
+# Quick actions operate on the message or collapsed thread under the pointer.
+threadpane-quick-archive =
+  .title = { archive-action }
+threadpane-quick-mark-read =
+  .title = { message-header-mark-read.label }
+threadpane-quick-mark-unread =
+  .title = { message-header-mark-unread.label }
+threadpane-quick-delete =
+  .title = { message-header-delete.label }
+threadpane-quick-restore =
+  .title = { message-header-undelete.label }
 
 threadpane-card-menu-button =
   .title = Message menu

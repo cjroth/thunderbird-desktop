@@ -10,6 +10,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
   CalEvent: "resource:///modules/CalEvent.sys.mjs",
   NotificationSounds: "resource:///modules/NotificationSounds.sys.mjs",
 });
+ChromeUtils.defineLazyGetter(
+  lazy,
+  "l10n",
+  () => new Localization(["calendar/calendar-alarms.ftl"], true)
+);
+
+const REMINDER_ALERT_NAME = "calendar-pending-reminders";
 
 const AlertNotification = Components.Constructor(
   "@mozilla.org/alert-notification;1",
@@ -22,31 +29,31 @@ function peekAlarmWindow() {
 }
 
 /**
- * The alarm monitor takes care of playing the alarm sound and opening one copy
- * of the calendar-alarm-dialog. Both depend on their respective prefs to be
- * set. This monitor is only used for DISPLAY type alarms.
+ * Owns the pending DISPLAY reminders for all main windows. Sound and alert
+ * delivery happen here once, independently of how many windows are open.
  */
 export function CalAlarmMonitor() {
   this.wrappedJSObject = this;
-  this.mAlarms = [];
-  this.mSound = Cc["@mozilla.org/sound;1"].getService(Ci.nsISound);
+  this._pending = new Map();
+  this._announced = new Map();
 
   Services.obs.addObserver(this, "alarm-service-startup");
   Services.obs.addObserver(this, "alarm-service-shutdown");
+  Services.prefs.addObserver("calendar.alarms.show", this);
 }
 
 var calAlarmMonitorClassID = Components.ID("{4b7ae030-ed79-11d9-8cd6-0800200c9a66}");
 var calAlarmMonitorInterfaces = [Ci.nsIObserver, Ci.calIAlarmServiceObserver];
 CalAlarmMonitor.prototype = {
-  mAlarms: null,
+  /** @returns {{item: calIItemBase, alarm: calIAlarm}[]} A snapshot of the pending reminders. */
+  get pendingAlarms() {
+    return [...this._pending.values()];
+  },
 
   // This is a work-around for the fact that there is a delay between when
   // we call openWindow and when it appears via getMostRecentWindow.  If an
   // alarm is fired in that time-frame, it will actually end up in another window.
   mWindowOpening: null,
-
-  // nsISound instance used for playing all sounds
-  mSound: null,
 
   classID: calAlarmMonitorClassID,
   QueryInterface: cal.generateQI(["nsIObserver", "calIAlarmServiceObserver"]),
@@ -61,7 +68,16 @@ CalAlarmMonitor.prototype = {
   /**
    * nsIObserver
    */
-  observe(aSubject, aTopic, _aData) {
+  observe(aSubject, aTopic, aData) {
+    if (aTopic == "nsPref:changed") {
+      if (
+        !Services.prefs.getBoolPref("calendar.alarms.show", true) ||
+        (aData == "calendar.alarms.showDialog" && Services.prefs.getBoolPref(aData, false))
+      ) {
+        this._closeReminderAlert();
+      }
+      return;
+    }
     const alarmService = Cc["@mozilla.org/calendar/alarm-service;1"].getService(
       Ci.calIAlarmService
     );
@@ -71,6 +87,7 @@ CalAlarmMonitor.prototype = {
         break;
       case "alarm-service-shutdown":
         alarmService.removeObserver(this);
+        this._removeAlarms(() => true);
         break;
     }
   },
@@ -89,56 +106,171 @@ CalAlarmMonitor.prototype = {
       return;
     }
 
-    this.mAlarms.push([aItem, aAlarm]);
+    // hashId includes the calendar and recurrence ID. An occurrence can have
+    // several distinct DISPLAY alarms, including multiple relative offsets.
+    const key = aItem.hashId + "\n" + aAlarm.icalString;
+    if (this._pending.has(key)) {
+      return;
+    }
+    this._pending.set(key, { item: aItem, alarm: aAlarm });
+    if (!this.mWindowOpening) {
+      peekAlarmWindow()?.addWidgetFor(aItem, aAlarm);
+    }
+    this._scheduleUpdate();
+  },
 
-    if (Services.prefs.getBoolPref("calendar.alarms.playsound", true)) {
-      // We want to make sure the user isn't flooded with alarms so we
-      // limit this using a preference. For example, if the user has 20
-      // events that fire an alarm in the same minute, then the alarm
-      // sound will only play 5 times. All alarms will be shown in the
-      // dialog nevertheless.
-      const maxAlarmSoundCount = Services.prefs.getIntPref("calendar.alarms.maxsoundsperminute", 5);
-      const now = new Date();
+  /** Coalesce changes while a provider removes and re-adds its alarms. */
+  _scheduleUpdate() {
+    if (this._updateScheduled || Services.startup.shuttingDown) {
+      return;
+    }
+    this._updateScheduled = true;
+    Services.tm.dispatchToMainThread(() => {
+      this._updateScheduled = false;
+      this._deliverChanges();
+    });
+  },
 
-      if (!this.mLastAlarmSoundDate || now - this.mLastAlarmSoundDate >= 60000) {
-        // Last alarm was long enough ago, reset counters. Note
-        // subtracting JSDate results in microseconds.
-        this.mAlarmSoundCount = 0;
-        this.mLastAlarmSoundDate = now;
-      } else {
-        // Otherwise increase the counter
-        this.mAlarmSoundCount++;
-      }
-
-      if (maxAlarmSoundCount > this.mAlarmSoundCount) {
-        // Only ring the alarm sound if we haven't hit the max count.
-        let soundURL;
-        if (Services.prefs.getIntPref("calendar.alarms.soundType", 0) == 0) {
-          soundURL = "chrome://calendar/content/sound.wav";
-        } else {
-          soundURL = Services.prefs.getStringPref("calendar.alarms.soundURL", null);
-        }
-        lazy.NotificationSounds.playCustomSound(soundURL);
+  _deliverChanges() {
+    Services.obs.notifyObservers(null, "calendar-pending-reminders-changed");
+    // A provider reload can straddle multiple turns. Retain its delivery
+    // history until it finishes, even when its pending list briefly empties.
+    const service = Cc["@mozilla.org/calendar/alarm-service;1"].getService(
+      Ci.calIAlarmService
+    ).wrappedJSObject;
+    for (const [key, calendarId] of this._announced) {
+      if (!this._pending.has(key) && !service.isCalendarLoading(calendarId)) {
+        this._announced.delete(key);
       }
     }
-
+    if (!this._pending.size && !this._announced.size) {
+      this._closeReminderAlert();
+      return;
+    }
+    let newReminders = false;
+    for (const [key, { item }] of this._pending) {
+      if (!this._announced.has(key)) {
+        this._announced.set(key, item.calendar.id);
+        newReminders = true;
+      }
+    }
+    if (!newReminders) {
+      return;
+    }
+    this._playSound();
     if (!Services.prefs.getBoolPref("calendar.alarms.show", true)) {
       return;
     }
+    if (Services.prefs.getBoolPref("calendar.alarms.showDialog", false)) {
+      this.openAlarmWindow();
+    } else if (!this._isAppActive()) {
+      this._showReminderAlert();
+    }
+  },
 
-    const calAlarmWindow = peekAlarmWindow();
-    if (!calAlarmWindow && (!this.mWindowOpening || this.mWindowOpening.closed)) {
-      this.mWindowOpening = Services.ww.openWindow(
-        null,
-        "chrome://calendar/content/calendar-alarm-dialog.xhtml",
-        "_blank",
-        "chrome,dialog=yes,all,resizable",
-        this
-      );
+  _isAppActive() {
+    return !!Services.focus.activeWindow;
+  },
+
+  _playSound() {
+    if (!Services.prefs.getBoolPref("calendar.alarms.playsound", true)) {
+      return;
     }
-    if (!this.mWindowOpening) {
-      calAlarmWindow.addWidgetFor(aItem, aAlarm);
+    const now = Date.now();
+    if (!this.mLastAlarmSoundDate || now - this.mLastAlarmSoundDate >= 60000) {
+      this.mAlarmSoundCount = 0;
+      this.mLastAlarmSoundDate = now;
     }
+    if (
+      this.mAlarmSoundCount >= Services.prefs.getIntPref("calendar.alarms.maxsoundsperminute", 5)
+    ) {
+      return;
+    }
+    this.mAlarmSoundCount++;
+    const soundURL =
+      Services.prefs.getIntPref("calendar.alarms.soundType", 0) == 0
+        ? "chrome://calendar/content/sound.wav"
+        : Services.prefs.getStringPref("calendar.alarms.soundURL", null);
+    lazy.NotificationSounds.playCustomSound(soundURL);
+  },
+
+  _showReminderAlert() {
+    // When native alerts are unavailable or disabled, the reminder remains
+    // in Thunderbird. A XUL notification fallback would open another window.
+    const alerts = Cc["@mozilla.org/system-alerts-service;1"];
+    if (
+      this._reminderAlert ||
+      !alerts ||
+      !Services.prefs.getBoolPref("alerts.useSystemBackend", true)
+    ) {
+      return;
+    }
+    const [title, text] = lazy.l10n.formatValuesSync([
+      "calendar-reminder-notification-title",
+      "calendar-reminder-notification-body",
+    ]);
+    const alert = new AlertNotification({
+      name: REMINDER_ALERT_NAME,
+      imageURL: AppConstants.platform == "macosx" ? "" : "chrome://branding/content/icon48.png",
+      title,
+      text,
+      silent: true,
+      textClickable: true,
+    });
+    this._reminderAlert = alert;
+    try {
+      alerts.getService(Ci.nsIAlertsService).showAlertWithCallbacks(alert, {
+        QueryInterface: ChromeUtils.generateQI(["nsIAlertCallbacks"]),
+        onAlertClick: () => {
+          if (!this._pending.size || this._reminderAlert != alert) {
+            return;
+          }
+          const win = Services.wm.getMostRecentWindow("mail:3pane");
+          if (win) {
+            win.focus();
+            win.CalendarReminderPanel.open();
+          } else {
+            cal.window.goToCalendar(mainWindow => mainWindow.CalendarReminderPanel.open());
+          }
+        },
+        onAlertFinished: () => {
+          if (this._reminderAlert == alert) {
+            this._reminderAlert = null;
+          }
+        },
+      });
+    } catch (error) {
+      this._reminderAlert = null;
+      console.warn("Unable to display calendar reminder notification", error);
+    }
+  },
+
+  _closeReminderAlert() {
+    if (this._reminderAlert) {
+      this._reminderAlert = null;
+      Cc["@mozilla.org/system-alerts-service;1"]
+        .getService(Ci.nsIAlertsService)
+        .closeAlert(REMINDER_ALERT_NAME);
+    }
+  },
+
+  /** Opens the full reminder manager on request or in opt-in dialog mode. */
+  openAlarmWindow() {
+    if (!this._pending.size || (this.mWindowOpening && !this.mWindowOpening.closed)) {
+      return;
+    }
+    const win = peekAlarmWindow();
+    if (win) {
+      win.focus();
+      return;
+    }
+    this.mWindowOpening = Services.ww.openWindow(
+      null,
+      "chrome://calendar/content/calendar-alarm-dialog.xhtml",
+      "_blank",
+      "chrome,dialog=yes,all,resizable",
+      this
+    );
   },
 
   /**
@@ -181,8 +313,8 @@ CalAlarmMonitor.prototype = {
   window_onLoad() {
     const calAlarmWindow = this.mWindowOpening;
     this.mWindowOpening = null;
-    if (this.mAlarms.length > 0) {
-      for (const [item, alarm] of this.mAlarms) {
+    if (this._pending.size) {
+      for (const { item, alarm } of this._pending.values()) {
         calAlarmWindow.addWidgetFor(item, alarm);
       }
     } else {
@@ -193,43 +325,36 @@ CalAlarmMonitor.prototype = {
   },
 
   onRemoveAlarmsByItem(aItem) {
-    const calAlarmWindow = peekAlarmWindow();
-    this.mAlarms = this.mAlarms.filter(([thisItem, alarm]) => {
-      // Match the exact occurrence, or every fired occurrence of the same
-      // parent when the parent itself is passed (hashIds differ per rid).
-      const keep =
-        aItem.hashId != thisItem.hashId &&
-        !(
-          aItem.parentItem === aItem &&
-          aItem.id == thisItem.id &&
-          aItem.calendar?.id == thisItem.calendar?.id
-        );
-      if (!keep && calAlarmWindow && "removeWidgetFor" in calAlarmWindow) {
-        // window is open
-        calAlarmWindow.removeWidgetFor(thisItem, alarm);
-      }
-      return keep;
-    });
+    this._removeAlarms(
+      item =>
+        item.hashId == aItem.hashId ||
+        (aItem.parentItem === aItem && item.parentItem.hashId == aItem.hashId)
+    );
   },
 
   onRemoveAlarmsByCalendar(calendar) {
-    const calAlarmWindow = peekAlarmWindow();
-    this.mAlarms = this.mAlarms.filter(([thisItem, alarm]) => {
-      const ret = calendar.id != thisItem.calendar.id;
+    this._removeAlarms(item => item.calendar.id == calendar.id);
+  },
 
-      if (!ret && calAlarmWindow && "removeWidgetFor" in calAlarmWindow) {
-        // window is open
-        calAlarmWindow.removeWidgetFor(thisItem, alarm);
+  _removeAlarms(matches) {
+    const calAlarmWindow = peekAlarmWindow();
+    for (const [key, { item, alarm }] of this._pending) {
+      if (matches(item)) {
+        this._pending.delete(key);
+        calAlarmWindow?.removeWidgetFor?.(item, alarm);
+        this._scheduleUpdate();
       }
-      return ret;
-    });
+    }
   },
 
   onAlarmsLoaded() {
     // the alarm dialog won't close while alarms are loading, check again now
     const calAlarmWindow = peekAlarmWindow();
-    if (calAlarmWindow && this.mAlarms.length == 0) {
+    if (calAlarmWindow && !this._pending.size) {
       calAlarmWindow.closeIfEmpty();
+    }
+    if (this._announced.size) {
+      this._scheduleUpdate();
     }
   },
 };

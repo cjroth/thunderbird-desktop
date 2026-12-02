@@ -115,6 +115,59 @@ add_task(function testDetailsKeepEveryRecipientAndAttachment() {
   row.remove();
 });
 
+add_task(function testResultSpacingAndDetails() {
+  const list = doc.createElement("facet-results-message");
+  list.classList.add("results");
+  doc.body.appendChild(list);
+  registerCleanupFunction(() => list.remove());
+  const message = {
+    subject: "Field notes and decisions from the winter inspection",
+    from: { value: "engineering-and-inspection@example.invalid" },
+    attachmentNames: ["WinterInspection".repeat(8) + ".pdf"],
+    date: new Date(),
+    read: true,
+  };
+  list.setMessages([message, { ...message, subject: "Next steps", read: false }]);
+  const [first, next] = list.messagesNode.children;
+  const details = first.querySelector("details");
+  const rect = element => element.getBoundingClientRect();
+  const weight = row =>
+    Number(getComputedStyle(row.querySelector(".message-subject")).fontWeight);
+  Assert.greater(weight(next), weight(first), "The unread subject should be bolder");
+
+  for (const width of [320, 800]) {
+    list.style.inlineSize = width + "px";
+    details.open = false;
+    Assert.less(
+      rect(first).bottom,
+      rect(next).top,
+      "Adjacent search results should have breathing room"
+    );
+    const date = rect(first.querySelector("time"));
+    const subject = rect(first.querySelector(".message-subject"));
+    Assert.ok(
+      date.left >= subject.right ||
+        subject.left >= date.right ||
+        date.bottom <= subject.top ||
+        subject.bottom <= date.top,
+      "The subject and date should have separate space"
+    );
+    details.querySelector("summary").click();
+    Assert.ok(details.open, "The full attachment details should open");
+    Assert.lessOrEqual(
+      list.scrollWidth,
+      list.clientWidth,
+      "Long filenames and addresses should fit inside the result"
+    );
+    Assert.less(
+      rect(details.querySelector(".message-details-content")).bottom,
+      rect(next).top,
+      "Expanded details should push subsequent results down"
+    );
+  }
+  list.remove();
+});
+
 add_task(function testRankingPreservesTheVisiblePage() {
   const list = doc.createElement("facet-results-message");
   const more = doc.createElement("button");
@@ -171,4 +224,105 @@ add_task(function testIncompleteRecipientIdentities() {
     "Missing identity fields should be omitted"
   );
   row.remove();
+});
+
+add_task(function testIndexedMatchesAcrossVisibleFields() {
+  const subject = "  Résumé 東京旅行 plan <b>  ";
+  const author = '"Zoë Kim" <project@example.invalid>';
+  const body = "風".repeat(100) + "🦊 café plan " + "秋".repeat(150);
+  const encoder = new TextEncoder();
+  // SQLite's offsets() counts UTF-8 bytes, including the original whitespace.
+  function hit(column, term, source, matched) {
+    const start = source.indexOf(matched);
+    return [
+      column,
+      term,
+      encoder.encode(source.slice(0, start)).length,
+      encoder.encode(matched).length,
+    ].join(" ");
+  }
+  const offsets = [
+    hit(0, 3, body, "plan"),
+    hit(0, 4, body, "café"),
+    hit(1, 0, subject, "東京旅"),
+    hit(1, 1, subject, "京旅行"),
+    hit(1, 3, subject, "plan"),
+    hit(3, 5, author, "Zoë"),
+    hit(3, 6, author, "project"),
+  ].join(" ");
+  let opened;
+  const context = win.FacetContext;
+  win.FacetContext = {
+    collection: { stashedColumns: { 42: [offsets] } },
+    showConversationInTab(row) {
+      opened = row;
+    },
+  };
+  const row = renderMessage({
+    id: 42,
+    subject,
+    indexedBodyText: body,
+    from: { contact: { name: "Zoë Kim" }, value: "project@example.invalid" },
+    folderMessage: { mime2DecodedAuthor: author },
+  });
+  try {
+    const marks = field =>
+      Array.from(
+        row.querySelectorAll(field + " mark"),
+        mark => mark.textContent
+      );
+    Assert.deepEqual(marks(".message-subject"), ["東京旅行", "plan"]);
+    Assert.deepEqual(marks(".message-author"), ["Zoë"]);
+    Assert.deepEqual(marks(".message-body"), ["café", "plan"]);
+    Assert.equal(row.subject.textContent, subject.trim());
+    Assert.ok(
+      !row.subject.querySelector("b"),
+      "The subject stays literal text"
+    );
+    Assert.ok(
+      row.snippet.textContent.startsWith("…") &&
+        row.snippet.textContent.endsWith("…") &&
+        !row.snippet.textContent.includes("\uFFFD"),
+      "A long matched excerpt preserves Unicode at each cut"
+    );
+    Assert.equal(row.firstMatchText, "café", "Opening uses the first body hit");
+    doc.getSelection().selectAllChildren(row.snippet);
+    row.subject.querySelector("mark").click();
+    Assert.equal(opened, row, "The highlighted subject still opens the result");
+  } finally {
+    doc.getSelection().removeAllRanges();
+    row.remove();
+    win.FacetContext = context;
+  }
+});
+
+add_task(function testMatchesAreSpecificToTheIndexedField() {
+  const context = win.FacetContext;
+  win.FacetContext = {
+    collection: { stashedColumns: { 1: ["1 0 0 4"], 2: [""] } },
+  };
+  const subjectHit = renderMessage({
+    id: 1,
+    subject: "Plan review",
+    indexedBodyText: "Another plan",
+  });
+  const semanticOnly = renderMessage({
+    id: 2,
+    subject: "Plan review",
+    indexedBodyText: "a".repeat(239) + "🦊tail",
+  });
+  try {
+    Assert.equal(subjectHit.subject.querySelector("mark").textContent, "Plan");
+    Assert.ok(!subjectHit.snippet.querySelector("mark"));
+    Assert.equal(subjectHit.firstMatchText, undefined);
+    Assert.ok(
+      !semanticOnly.querySelector("mark"),
+      "No literal hit was reported"
+    );
+    Assert.ok(semanticOnly.snippet.textContent.endsWith("🦊…"));
+  } finally {
+    subjectHit.remove();
+    semanticOnly.remove();
+    win.FacetContext = context;
+  }
 });

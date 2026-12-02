@@ -24,7 +24,7 @@
   }
 
   .move-to & {
-    content: var(--icon-file);
+    content: var(--icon-folder-move-sm);
   }
 
   .unifinder & {

@@ -3,6 +3,17 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 <popupset id="calendar-popupset">
+  <panel id="calendar-reminders-panel" type="arrow" role="dialog"
+         aria-labelledby="calendar-reminders-heading">
+    <html:div class="calendar-reminders-content">
+      <html:h2 id="calendar-reminders-heading" tabindex="-1"
+               data-l10n-id="calendar-alarm-dialog-title"></html:h2>
+      <html:ul id="calendar-reminders-list"></html:ul>
+      <html:button type="button" id="calendar-reminders-manage"
+                   data-l10n-id="calendar-reminders-manage"></html:button>
+    </html:div>
+  </panel>
+
   <!-- Tooltips -->
   <tooltip id="eventTreeTooltip"
           onpopupshowing="return showToolTip(this, getUnifinderView().getItemAtCoordinates(event.clientX, event.clientY))"
