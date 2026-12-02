@@ -62,6 +62,7 @@ async function checkDisconnect(Handler, ...expectedStatuses) {
 }
 
 add_task(async function testCloseAtRecipient() {
+  /** Close before the sender knows whether the recipient is valid. */
   class DropAtRecipient extends SMTP_RFC2821_handler {
     RCPT() {
       this.closing = true;
@@ -72,6 +73,7 @@ add_task(async function testCloseAtRecipient() {
 });
 
 add_task(async function testCloseAfterRecipientRejected() {
+  /** Return a permanent rejection immediately before EOF. */
   class RejectRecipient extends SMTP_RFC2821_handler {
     RCPT() {
       this.closing = true;
@@ -82,6 +84,7 @@ add_task(async function testCloseAfterRecipientRejected() {
 });
 
 add_task(async function testCloseAtEndOfData() {
+  /** Read the message but close before acknowledging delivery. */
   class DropAtEndOfData extends SMTP_RFC2821_handler {
     onMultiline(line) {
       if (this.expectingData && line == ".") {
@@ -95,6 +98,7 @@ add_task(async function testCloseAtEndOfData() {
 });
 
 add_task(async function testCloseAfterAcceptance() {
+  /** Acknowledge delivery in the final bytes before EOF. */
   class CloseAfterAcceptance extends SMTP_RFC2821_handler {
     onMultiline(line) {
       if (this.expectingData && line == ".") {
@@ -108,6 +112,7 @@ add_task(async function testCloseAfterAcceptance() {
 
 add_task(async function testNewMessageRetriesAfterInterruptedRetry() {
   let attempts = 0;
+  /** Interrupt one retry, then accept the next message on its retry. */
   class InterruptFirstRetry extends SMTP_RFC2821_handler {
     MAIL(args) {
       attempts++;
