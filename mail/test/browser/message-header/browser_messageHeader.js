@@ -1373,6 +1373,7 @@ add_task(async function test_context_menu_list_id_unclosed() {
     AccessibilityUtils
   );
 
+  showAddressDetails();
   const listIdRow = aboutMessage.document.getElementById("expandedlist-idBox");
   const { height } = listIdRow.value.getBoundingClientRect();
   const lineHeight = parseFloat(
@@ -1475,9 +1476,20 @@ add_task(async function test_context_menu_list_id() {
   // Open the latest message.
   await select_click_row(0, AccessibilityUtils);
 
+  const listId = aboutMessage.document.getElementById("expandedlist-idBox");
+  Assert.ok(
+    BrowserTestUtils.isHidden(listId),
+    "List-ID starts in the collapsed details"
+  );
+  showAddressDetails();
+  Assert.ok(
+    BrowserTestUtils.isVisible(listId),
+    "Opening details reveals List-ID"
+  );
+
   // Right click to show the context menu.
   EventUtils.synthesizeMouseAtCenter(
-    aboutMessage.document.querySelector("#expandedlist-idBox"),
+    listId,
     { type: "contextmenu" },
     aboutMessage
   );
@@ -1567,6 +1579,22 @@ add_task(async function test_context_menu_list_id() {
   );
 
   await close_popup(window, listIdPopup);
+
+  const toggle = aboutMessage.document.getElementById(
+    "messageHeaderDetailsButton"
+  );
+  EventUtils.synthesizeMouseAtCenter(toggle, {}, aboutMessage);
+  Assert.ok(BrowserTestUtils.isHidden(listId), "Closing details hides List-ID");
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["mail.show_headers", Ci.nsMimeHeaderDisplayTypes.AllHeaders]],
+  });
+  await TestUtils.waitForCondition(
+    () =>
+      BrowserTestUtils.isHidden(toggle) && BrowserTestUtils.isVisible(listId),
+    "All Headers displays List-ID without requiring the details disclosure"
+  );
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_that_msg_without_date_clears_previous_headers() {

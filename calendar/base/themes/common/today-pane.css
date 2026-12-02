@@ -6,6 +6,8 @@
   --agenda-gutter: 16px;
   --agenda-row-padding: 6px;
   --agenda-control: 26px;
+  --agenda-toolbar-height: calc(var(--agenda-control) + 18px);
+  --agenda-date-height: calc(var(--desk-pane-header-height) - var(--agenda-toolbar-height));
   --agenda-time-width: 5em;
   container: today-pane / inline-size;
   color: var(--desk-ink);
@@ -28,7 +30,8 @@
   appearance: none;
   padding: 8px var(--agenda-gutter);
   gap: 4px;
-  min-block-size: 44px;
+  box-sizing: border-box;
+  min-block-size: var(--agenda-toolbar-height);
   background: var(--desk-surface);
   color: var(--desk-ink);
   border-block-end: 1px solid var(--desk-line);
@@ -40,7 +43,9 @@
   min-inline-size: 0;
   margin: 0;
   margin-inline-start: -5px;
-  padding: 4px;
+  min-block-size: var(--agenda-control);
+  box-sizing: border-box;
+  padding: 2px 4px;
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
@@ -121,7 +126,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 13px var(--agenda-gutter);
+  box-sizing: border-box;
+  min-block-size: var(--agenda-date-height);
+  padding: 2px var(--agenda-gutter);
   background: var(--desk-sidebar);
   border-block-end: 1px solid var(--desk-line);
 }
@@ -139,6 +146,7 @@
   min-inline-size: 1.65em;
   line-height: 1.65;
   font-size: 1.65rem;
+
   font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -221,7 +229,9 @@
       display: none;
     }
   }
+}
 
+@container today-pane (max-width: 15rem) {
   #mini-day-image {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -238,6 +248,46 @@
 #today-day-view {
   min-block-size: 0;
   min-inline-size: 0;
+}
+
+#today-day-view {
+  --agenda-all-day-height: calc(var(--agenda-control) - 4px);
+  --agenda-heading-height: calc(var(--agenda-date-height) - var(--agenda-all-day-height));
+}
+
+#today-day-view .day-column-heading {
+  min-block-size: var(--agenda-heading-height);
+  padding-block: 2px;
+
+  & > span:not([hidden]) {
+    flex-direction: row;
+    gap: 8px;
+  }
+}
+
+#today-day-view .day-column-number {
+  --badge-size: min(2rem, calc(var(--agenda-heading-height) - 6px));
+  min-inline-size: var(--badge-size);
+  block-size: var(--badge-size);
+  font-size: min(1.2rem, calc(var(--badge-size) * 0.75));
+}
+
+#today-day-view calendar-header-container {
+  box-sizing: border-box;
+  min-block-size: var(--agenda-all-day-height);
+}
+
+#today-day-view .allday-events-scroll {
+  min-block-size: 0;
+}
+
+#today-day-view .allday-event-listitem {
+  margin-block: 1px;
+}
+
+#today-day-view .allday-events-list .calendar-item-flex {
+  padding-block: 0;
+  line-height: 1.15;
 }
 
 #today-day-view .multiday-grid {

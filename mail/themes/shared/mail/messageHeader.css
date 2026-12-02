@@ -66,16 +66,19 @@
 }
 
 .message-header-container {
-  --reader-inset: clamp(14px, 2.6vi, 24px);
+  --reader-inset: 12px;
   --reader-avatar: 28px;
   --toolbarbutton-header-bordercolor: transparent;
-  padding: var(--reader-inset) var(--reader-gutter) clamp(10px, 2vi, 16px);
+  box-sizing: border-box;
+  min-block-size: var(--desk-pane-header-height);
+  align-content: center;
+  padding: var(--reader-inset) var(--reader-gutter);
   border-block-end: 1px solid var(--desk-line, var(--layout-border-0));
   grid-template-columns: minmax(0, 1fr) fit-content(50%);
   gap: 4px 12px;
 
   :root[uidensity="compact"] & {
-    --reader-inset: 10px;
+    --reader-inset: 6px;
     --reader-avatar: 24px;
   }
 
@@ -96,7 +99,7 @@
     grid-row: 1;
     align-items: baseline;
     gap: 12px;
-    margin-block-end: clamp(3px, 0.8vi, 8px);
+    margin-block-end: 2px;
   }
 
   & #expandedsubjectRow,
@@ -331,13 +334,13 @@
   }
 }
 
-@media (max-width: 500px) {
+@media (max-width: 560px) {
   .message-header-buttons-adaptive .message-header-view-button .toolbarbutton-text {
     display: none;
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 420px) {
   .message-header-container {
     column-gap: 4px;
 

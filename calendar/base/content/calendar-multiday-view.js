@@ -2756,10 +2756,6 @@
           // We can safely measure the widths of the short and long headings
           // because their headingContainer does not grow or shrink them.
           const longHeadingRect = dayCol.longHeading.getBoundingClientRect();
-          if (!this.headingContentHeight) {
-            // We assume this is constant and the same for each heading.
-            this.headingContentHeight = longHeadingRect.height;
-          }
 
           dayCol.longHeadingContentAreaWidth = longHeadingRect.width;
           this.shortHeadingContentWidth = Math.max(
@@ -2815,8 +2811,12 @@
           // non-rotated view.
           this.headingContentToBorderOffset = this.measureHeadingContentToBorderOffset();
         }
-        if (!this.headingHeight) {
-          this.headingHeight = this.headingContentHeight + this.headingContentToBorderOffset.block;
+        // The rendered grid track includes the heading's minimum size, which
+        // can change with density even if the date's contents do not.
+        const headingHeight = this.dayColumns[0]?.headingContainer.getBoundingClientRect().height;
+        if (headingHeight !== this.headingHeight) {
+          this.headingHeight = headingHeight;
+          adjustHeadingPositioning = true;
         }
         if (!this.minHeadingWidth) {
           // Make the minimum width large enough to fit the short heading.

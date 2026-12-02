@@ -291,6 +291,7 @@
 /* UI Density customization */
 
 :root {
+  --desk-pane-header-height: 100px;
   --hub-body-elements-column-gap: 39px;
   --hub-header-body-gap: 30px;
   --hub-notification-bar-margin-block-start: 15px;
@@ -320,6 +321,7 @@
 }
 
 :root[uidensity="compact"] {
+  --desk-pane-header-height: 84px;
   --tab-min-height: 30px;
   --autocomplete-box-padding: 0;
   --autocomplete-item-padding: 0;
@@ -360,6 +362,7 @@
 }
 
 :root[uidensity="touch"] {
+  --desk-pane-header-height: 112px;
   --tab-min-height: 39px;
   --autocomplete-item-padding: 8px 3px;
   --button-pressed-indicator-padding: 3px;

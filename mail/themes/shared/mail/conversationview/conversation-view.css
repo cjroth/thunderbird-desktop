@@ -16,13 +16,17 @@
   overflow: auto;
   scroll-padding-block: var(--conversation-inset);
   color: var(--desk-ink);
-  background: var(--desk-canvas);
+  background: var(--desk-surface);
   font-family: var(--desk-font);
 }
 
 header {
-  padding: clamp(18px, 4cqi, 36px) calc(var(--conversation-inset) + 10px)
-    clamp(14px, 2.5cqi, 22px);
+  box-sizing: border-box;
+  min-block-size: var(--desk-pane-header-height);
+  display: grid;
+  align-content: center;
+  padding: 10px calc(var(--conversation-inset) + 10px);
+  border-block-end: 1px solid var(--desk-line);
 }
 
 .title {
@@ -53,10 +57,7 @@ header {
 }
 
 #mainConversation {
-  margin: 0 var(--conversation-inset) var(--conversation-inset);
   overflow: clip;
-  border: 1px solid var(--desk-line);
-  border-radius: 12px;
   background: var(--desk-surface);
 }
 
@@ -76,7 +77,7 @@ button {
   margin: 0;
   border: 0;
   border-radius: 0;
-  padding: 8px clamp(10px, 2.5cqi, 22px);
+  padding: 8px calc(var(--conversation-inset) + 10px);
   background: transparent;
   color: inherit;
   font: inherit;

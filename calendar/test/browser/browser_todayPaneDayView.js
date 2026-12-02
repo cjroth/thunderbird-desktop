@@ -273,6 +273,26 @@ add_task(async function test_editMenuPreservesSelectedMail() {
     () => grid.querySelector("calendar-header-container calendar-editable-item"),
     { msg: "The all-day briefing should appear in Mail's sidebar" }
   );
+  function checkScheduleHeaderHeight() {
+    const allDayBand = grid.querySelector("calendar-header-container").getBoundingClientRect();
+    const heading = grid.querySelector(".day-column-heading").getBoundingClientRect();
+    const headerHeight = parseFloat(
+      getComputedStyle(pane).getPropertyValue("--desk-pane-header-height")
+    );
+    Assert.greater(allDayBand.height, 0, "The band should accept all-day events");
+    Assert.lessOrEqual(
+      Math.abs(allDayBand.top - heading.bottom),
+      1,
+      "The sticky all-day band should sit directly below the whole date heading"
+    );
+    Assert.lessOrEqual(
+      Math.abs(allDayBand.bottom - pane.getBoundingClientRect().top - headerHeight),
+      1,
+      "The visible schedule header, including its all-day band, should fit the shared height"
+    );
+  }
+
+  checkScheduleHeaderHeight();
   mail.threadTree.focus();
   const ruler = grid.querySelectorAll(".multiday-timebar-time")[12];
   ruler.scrollIntoView({ block: "center" });
@@ -301,4 +321,5 @@ add_task(async function test_editMenuPreservesSelectedMail() {
     msg: "The Edit menu should delete the sidebar event",
   });
   Assert.equal(folder.getTotalMessages(false), 1, "The selected email should stay in its folder");
+  checkScheduleHeaderHeight();
 });

@@ -632,7 +632,12 @@ tr[data-properties~="outgoing"].selected .correspondentcol-column {
   align-items: center;
   box-sizing: border-box;
   padding: 20px 16px 0;
-  gap: 13px 8px;
+  gap: 10px 8px;
+
+  &:has(#threadPaneFolderName:not([hidden])) {
+    min-block-size: var(--desk-pane-header-height);
+    grid-template-rows: auto max-content;
+  }
 
   &[hidden] {
     display: none;

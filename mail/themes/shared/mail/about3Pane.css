@@ -273,48 +273,6 @@ body.account-central .reader-open-first {
 
   container: mail-reader / size;
 
-  &:has(> :is(#messageBrowser, conversation-view):not([hidden]), > .reader-compose:not([inert])) {
-    --reader-frame-inset: clamp(6px, 1.25vw, 20px);
-    --reader-frame-radius: 12px;
-    padding: calc(var(--reader-frame-inset) + 1px);
-
-    /* The closed reply affordance shares the message sheet. */
-    &:has(> #messageBrowser:not([hidden])):not(:has(> .reader-compose:not([inert])))::before {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      inset: var(--reader-frame-inset);
-      border: 1px solid var(--desk-line);
-      border-radius: var(--reader-frame-radius);
-      background: var(--reader-sheet-background, var(--desk-surface));
-      box-shadow: 0 2px 8px color-mix(in srgb, var(--desk-ink) 5%, transparent);
-      pointer-events: none;
-    }
-
-    & > #messageBrowser {
-      border-radius: calc(var(--reader-frame-radius) - 1px);
-      overflow: clip;
-    }
-
-    &:has(> .reader-reply-entry:not([hidden])) > #messageBrowser {
-      border-end-start-radius: 0;
-      border-end-end-radius: 0;
-    }
-  }
-
-  &:has(> .reader-compose:not([inert])) {
-    padding: var(--reader-frame-inset);
-
-    /* Continue the message sheet behind just the rounded top of the draft. */
-    & > :is(#messageBrowser, conversation-view):not([hidden]) {
-      border-end-start-radius: 0;
-      border-end-end-radius: 0;
-      --sheet-color: var(--reader-sheet-background, var(--desk-surface));
-      border-block-end: clamp(8px, 1vw, 12px) solid var(--sheet-color);
-      box-shadow: 0 var(--reader-frame-radius) 0 var(--sheet-color);
-    }
-  }
-
   & > #messageBrowser {
     min-block-size: 0;
     min-inline-size: 0;
@@ -1091,6 +1049,7 @@ conversation-view {
 }
 
 .reader-reply-entry:not([hidden]) {
+  background: var(--reader-sheet-background, var(--desk-surface));
   padding: 10px var(--reader-gutter) clamp(12px, 2.8cqh, 24px);
 }
 
@@ -1172,10 +1131,8 @@ conversation-view {
   min-inline-size: 0;
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--desk-line);
-  border-radius: var(--reader-frame-radius);
+  border-block-start: 1px solid var(--desk-line);
   background: var(--desk-surface);
-  box-shadow: 0 4px 18px color-mix(in srgb, var(--desk-ink) 5%, transparent);
 
   &:is(.compose-expanded, .compose-solo) {
     flex: 1;
