@@ -126,9 +126,9 @@ export class SmtpClient {
     this._reuseConnection = true;
 
     // Event placeholders
-    this.onerror = () => {}; // Will be run when an error occurs. The `onclose` event will fire subsequently.
+    this.onerror = () => {}; // The server or transport reported a failure.
     this.ondrain = () => {}; // More data can be buffered in the socket.
-    this.onclose = () => {}; // The connection to the server has been closed
+    this.onclose = () => {}; // Unexpected EOF during an active request.
     this.onidle = () => {}; // The connection is established and idle, you can send mail now
     this.onready = () => {}; // Waiting for mail body, lists addresses that were not accepted as recipients
     this.ondone = () => {}; // The mail has been sent. Wait for `onidle` next. Indicates if the message was queued by the server.
@@ -164,7 +164,7 @@ export class SmtpClient {
         // Close the connection and skip calling _free() in _onClose to prevent
         // an immediate call to connect() if another message is awaiting being
         // sent.
-        this.socket.onclose = this._onClose(false); // Don't call _free()
+        this.socket.onclose = null;
         this.close(true);
       }
       const hostname = this._server.hostname.toLowerCase();
@@ -512,7 +512,11 @@ export class SmtpClient {
     this.logger.debug("Connected");
 
     this.socket.ondata = this._onData;
-    this.socket.onclose = this._onClose;
+    this.socket.onclose = event => {
+      if (event.target === this.socket) {
+        this._onClose();
+      }
+    };
     this.socket.ondrain = this._onDrain;
 
     this._currentAction = this._actionGreeting;
@@ -539,7 +543,14 @@ export class SmtpClient {
     // called in time. test_smtpPasswordFailure3 is such a case, the server
     // rejects AUTH PLAIN then closes the connection, the client then sends AUTH
     // LOGIN. This line guarantees onclose is called before sending AUTH LOGIN.
-    await new Promise(resolve => setTimeout(resolve));
+    // Process delivery replies in wire order. A server may close immediately
+    // after its final acknowledgement.
+    if (this._currentAction !== this._actionStream) {
+      await new Promise(resolve => setTimeout(resolve));
+      if (evt.target !== this.socket) {
+        return;
+      }
+    }
     if (receivedInPlaintext && this._secureTransport) {
       // Data received before the STARTTLS upgrade could have been injected.
       this.logger.warn("Discarding data received before the TLS handshake");
@@ -563,11 +574,14 @@ export class SmtpClient {
    */
   _onError = async event => {
     this.logger.error(`${event.name}: a ${event.message} error occurred`);
-    if (this._freed) {
-      // Ignore socket errors if already freed.
+    if (event.target !== this.socket || this._freed) {
+      // Ignore socket errors from an obsolete connection.
       return;
     }
 
+    // The error handler reports the specific failure and releases the client.
+    // A subsequent close must not complete the same request first.
+    this.socket.onclose = null;
     let nsError = Cr.NS_ERROR_FAILURE;
     let secInfo = null;
     if (TCPSocketErrorEvent.isInstance(event)) {
@@ -637,15 +651,15 @@ export class SmtpClient {
 
   /**
    * Callback from network signaling that the socket is now closed
-   *
-   * @param {boolean} [doFree = true] - Don't call _free when false.
    */
-  _onClose = (doFree = true) => {
+  _onClose = () => {
     this.logger.debug("Socket closed.");
     this._clearQuitCloseTimer();
-    if (doFree) {
-      this._free();
+    if (!this._freed && !this._authenticating && this._currentAction) {
+      // A clean EOF is still a delivery failure while awaiting a reply.
+      this.onclose();
     }
+    this._free();
     if (this._authenticating) {
       // In some cases, socket is closed for invalid username/password.
       this._onAuthFailed({ data: "Socket closed." });

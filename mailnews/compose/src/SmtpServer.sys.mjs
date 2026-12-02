@@ -756,7 +756,7 @@ export class SmtpServer {
             // Socket buffer is full, wait for the ondrain event.
             await new Promise(res => (socketOnDrain = res));
             socketOnDrain = null;
-            if (requestCancelled) {
+            if (stopNotified || requestCancelled) {
               break;
             }
           }
@@ -777,13 +777,17 @@ export class SmtpServer {
         fstream.close();
       }
 
-      if (requestCancelled) {
+      if (stopNotified || requestCancelled) {
         return;
       }
       client.end();
 
       // Set progress to indeterminate.
       progressListener?.onProgressChange(null, null, 0, -1, 0, -1);
+    };
+    client.onclose = () => {
+      socketOnDrain?.();
+      return notifyStop(Cr.NS_ERROR_NET_INTERRUPT);
     };
     client.ondrain = () => {
       // Socket buffer is empty, safe to continue sending.

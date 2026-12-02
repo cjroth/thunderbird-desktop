@@ -79,3 +79,55 @@ add_task(async function testCloseAfterUnansweredQuit() {
     40
   );
 });
+
+// The final acknowledgement determines whether a close means success or failure.
+async function sendWithClosingServer(handler, expectedStatus) {
+  const fixture = setupServerDaemon(d => new handler(d));
+  fixture.start();
+  registerCleanupFunction(() => fixture.stop());
+
+  const smtp = getBasicSmtpServer(fixture.port);
+  const identity = getSmtpIdentity("sender@example.invalid", smtp);
+  const listener = new PromiseTestUtils.PromiseMsgOutgoingListener();
+  const stopped =
+    expectedStatus == Cr.NS_OK
+      ? listener.promise
+      : Assert.rejects(listener.promise, new RegExp(expectedStatus));
+  smtp.sendMailMessage(
+    do_get_file("data/message1.eml"),
+    MailServices.headerParser.parseEncodedHeaderW("recipient@example.invalid"),
+    [],
+    identity,
+    identity.email,
+    null,
+    null,
+    false,
+    Cc["@mozilla.org/messengercompose/computils;1"]
+      .createInstance(Ci.nsIMsgCompUtils)
+      .msgGenerateMessageId(identity, null),
+    listener
+  );
+  await stopped;
+}
+
+add_task(async function testCloseDuringDelivery() {
+  class DropAtRecipient extends SMTP_RFC2821_handler {
+    RCPT() {
+      this.closing = true;
+      return ""; // Close without acknowledging the recipient.
+    }
+  }
+  await sendWithClosingServer(DropAtRecipient, Cr.NS_ERROR_NET_INTERRUPT);
+});
+
+add_task(async function testCloseAfterAcceptance() {
+  class CloseAfterData extends SMTP_RFC2821_handler {
+    onMultiline(line) {
+      if (this.expectingData && line == ".") {
+        this.closing = true;
+      }
+      return super.onMultiline(line);
+    }
+  }
+  await sendWithClosingServer(CloseAfterData, Cr.NS_OK);
+});
