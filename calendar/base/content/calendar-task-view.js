@@ -450,6 +450,8 @@ function sendMailToOrganizer() {
  * filter field.
  */
 function taskViewOnLoad() {
+  Services.scriptloader.loadSubScript("chrome://calendar/content/tasks-workspace.js", window);
+  window.taskWorkspace.init();
   const calendarDisplayBox = document.getElementById("calendarDisplayBox");
   const tree = document.getElementById("calendar-task-tree");
   if (calendarDisplayBox && tree) {
@@ -462,17 +464,7 @@ function taskViewOnLoad() {
     .addEventListener("command", taskViewFilterGroupOnCommand);
 
   document.l10n.ready.then(() => {
-    const textFilter = document.getElementById("task-text-filter-field");
-    if (textFilter) {
-      const base = textFilter.getAttribute("emptytextbase");
-      const keyAttr = AppConstants.platform == "macosx" ? "keylabelmac" : "keylabelnonmac";
-      const keyLabel = textFilter.getAttribute(keyAttr);
-
-      if (base && keyLabel) {
-        textFilter.placeholder = base.replace("#1", keyLabel);
-      }
-      textFilter.value = "";
-    }
+    document.getElementById("task-text-filter-field").value = "";
     taskViewUpdate();
   });
 

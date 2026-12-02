@@ -44,6 +44,7 @@ EXTRA_JS_MODULES += [
     "QuoteSanitizer.sys.mjs",
     "SearchSpec.sys.mjs",
     "SessionStoreManager.sys.mjs",
+    "SpaceSidebarWidth.sys.mjs",
     "ShortcutsManager.sys.mjs",
     "SmartMailboxUtils.sys.mjs",
     "SummaryFrameManager.sys.mjs",

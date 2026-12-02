@@ -17,6 +17,10 @@ registerCleanupFunction(() => {
   CalendarTestUtils.removeCalendar(calendar);
 });
 
+add_setup(async () => {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.tasks.layout", "table"]] });
+});
+
 add_task(async function testTaskAllDayRoundTrip() {
   function findTaskRow(title) {
     for (let i = 0; i < tree.view.rowCount; i++) {
@@ -36,18 +40,24 @@ add_task(async function testTaskAllDayRoundTrip() {
   tree.refresh();
   await refreshPromise;
 
-  const entryDate = cal.createDateTime("20260110T090000Z");
-  const dueDate = cal.createDateTime("20260111T170000Z");
+  const entryDate = cal.dtz.now();
+  entryDate.isDate = true;
+  const dueDate = entryDate.clone();
+  dueDate.day++;
 
-  const { dialogWindow, iframeWindow } = await CalendarTestUtils.editNewTask(window);
-  await setData(dialogWindow, iframeWindow, {
+  EventUtils.synthesizeMouseAtCenter(document.getElementById("sidePanelNewTask"), {}, window);
+  const popover = await CalendarTestUtils.waitForEventPopover(window, "edit");
+  const iframeWindow = popover.querySelector("#calendar-event-popover-editor").contentWindow;
+  await setData(window, iframeWindow, {
     title: "Task All Day",
     calendar: calendar.name,
     startdate: entryDate,
     enddate: dueDate,
-    allday: true,
   });
-  await saveAndCloseItemDialog(dialogWindow);
+  await setData(window, iframeWindow, { allday: true });
+  const closed = BrowserTestUtils.waitForEvent(popover, "close");
+  EventUtils.synthesizeMouseAtCenter(popover.querySelector("#event-popover-save"), {}, window);
+  await closed;
 
   const afterCreateRefresh = BrowserTestUtils.waitForEvent(tree, "refresh");
   tree.refresh();

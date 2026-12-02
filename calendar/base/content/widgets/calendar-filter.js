@@ -184,6 +184,7 @@ calFilter.prototype = {
     const filters = [
       "all",
       "notstarted",
+      "duebytoday",
       "overdue",
       "open",
       "completed",
@@ -220,6 +221,12 @@ calFilter.prototype = {
 
     switch (aFilter) {
       // Predefined Task filters
+      case "duebytoday":
+        props.status = props.FILTER_STATUS_ALL;
+        props.due = props.FILTER_DUE_PAST | props.FILTER_DUE_TODAY;
+        props.start = props.FILTER_DATE_ALL;
+        props.end = props.FILTER_DATE_TODAY;
+        break;
       case "notstarted":
         props.status = props.FILTER_STATUS_INCOMPLETE;
         props.due = props.FILTER_DUE_ALL;

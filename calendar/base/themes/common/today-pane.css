@@ -67,7 +67,7 @@
 }
 
 #today-closer,
-#todaypane-new-event-button,
+.today-pane-create,
 .miniday-nav-buttons,
 #miniday-dropdown-button {
   appearance: none;
@@ -96,7 +96,7 @@
   outline-offset: -2px;
 }
 
-#todaypane-new-event-button {
+.today-pane-create {
   list-style-image: var(--icon-add);
   color: var(--desk-accent);
   background: var(--desk-accent-soft);
@@ -105,7 +105,7 @@
   gap: 4px;
 }
 
-#todaypane-new-event-button > :is(.toolbarbutton-text, .toolbarbutton-icon),
+.today-pane-create > :is(.toolbarbutton-text, .toolbarbutton-icon),
 .miniday-controls .toolbarbutton-icon {
   margin: 0;
   padding: 0;
@@ -222,7 +222,7 @@
     padding-inline: 4px;
   }
 
-  #todaypane-new-event-button {
+  .today-pane-create {
     padding-inline: 0;
 
     & > .toolbarbutton-text {

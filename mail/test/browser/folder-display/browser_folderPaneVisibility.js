@@ -27,9 +27,6 @@ var { make_message_sets_in_folders } = ChromeUtils.importESModule(
 var { promise_new_window } = ChromeUtils.importESModule(
   "resource://testing-common/mail/WindowHelpers.sys.mjs"
 );
-var { XULStoreUtils } = ChromeUtils.importESModule(
-  "resource:///modules/XULStoreUtils.sys.mjs"
-);
 
 var folder;
 
@@ -333,7 +330,9 @@ add_task(async function test_folder_pane_restores_stored_size_on_startup() {
   await be_in_folder(folder);
 
   const restoredWidth = 349;
-  XULStoreUtils.setValue("messenger", "folderPaneBox", "width", restoredWidth);
+  await SpecialPowers.pushPrefEnv({
+    set: [["mail.spaces.sidebar.width", restoredWidth]],
+  });
 
   const win = await open3PaneWindow(folder);
   try {
@@ -349,7 +348,7 @@ add_task(async function test_folder_pane_restores_stored_size_on_startup() {
     Assert.lessOrEqual(
       Math.abs(folderPaneRect.width - restoredWidth),
       1,
-      "The folder pane should restore the width stored in xulstore"
+      "The folder pane should restore the saved sidebar width"
     );
 
     const splitter = about3Pane.document.getElementById("folderPaneSplitter");
@@ -395,9 +394,7 @@ add_task(async function test_folder_pane_restores_stored_size_on_startup() {
     await TestUtils.waitForCondition(
       () =>
         Math.abs(
-          Number(
-            XULStoreUtils.getValue("messenger", "folderPaneBox", "width")
-          ) - draggedWidth
+          Services.prefs.getIntPref("mail.spaces.sidebar.width") - draggedWidth
         ) <= 1,
       "the dragged folder pane width should be persisted"
     );
@@ -430,7 +427,7 @@ add_task(async function test_folder_pane_restores_stored_size_on_startup() {
       await closeRestoredPromise;
     }
   } finally {
-    XULStoreUtils.removeValue("messenger", "folderPaneBox", "width");
+    await SpecialPowers.popPrefEnv();
     const closePromise = BrowserTestUtils.domWindowClosed(win);
     win.close();
     await closePromise;

@@ -51,7 +51,9 @@
       }
 
       if (item.isTodo()) {
-        this.tree.mTreeView.addItems(this.tree.mFilter.getOccurrences(item));
+        const added = this.tree.mFilter.getOccurrences(item);
+        this.tree.recordTaskChanges(item.calendar, added, []);
+        this.tree.mTreeView.addItems(added);
       }
     }
 
@@ -61,10 +63,10 @@
       }
 
       if (newItem.isTodo() || oldItem.isTodo()) {
-        this.tree.mTreeView.modifyItems(
-          this.tree.mFilter.getOccurrences(newItem),
-          this.tree.mFilter.getOccurrences(oldItem)
-        );
+        const added = this.tree.mFilter.getOccurrences(newItem);
+        const removed = this.tree.mFilter.getOccurrences(oldItem);
+        this.tree.recordTaskChanges(newItem.calendar, added, removed);
+        this.tree.mTreeView.modifyItems(added, removed);
         // We also need to notify potential listeners.
         this.tree.dispatchEvent(new CustomEvent("select", { bubbles: true }));
       }
@@ -76,7 +78,9 @@
       }
 
       if (deletedItem.isTodo()) {
-        this.tree.mTreeView.removeItems(this.tree.mFilter.getOccurrences(deletedItem));
+        const removed = this.tree.mFilter.getOccurrences(deletedItem);
+        this.tree.recordTaskChanges(deletedItem.calendar, [], removed);
+        this.tree.mTreeView.removeItems(removed);
       }
     }
 
@@ -84,6 +88,11 @@
 
     onPropertyChanged(calendar, name, value) {
       switch (name) {
+        case "readOnly":
+        case "color":
+        case "name":
+          this.tree.dispatchEvent(new CustomEvent("task-items-changed"));
+          break;
         case "disabled":
           if (value) {
             this.tree.onCalendarRemoved(calendar);
@@ -509,6 +518,27 @@
       return this.mTreeView.getItemFromEvent(event);
     }
 
+    /**
+     * A provider read can finish after a change notification. Keep those
+     * newer occurrences in the snapshot that will be published by this read.
+     *
+     * @param {calICalendar} calendar
+     * @param {calITodo[]} added
+     * @param {calITodo[]} removed
+     */
+    recordTaskChanges(calendar, added, removed) {
+      const refresh = this.mPendingRefreshJobs[calendar.id];
+      if (!refresh) {
+        return;
+      }
+      for (const task of removed) {
+        refresh.changes.set(task.hashId, null);
+      }
+      for (const task of added) {
+        refresh.changes.set(task.hashId, task);
+      }
+    }
+
     refreshFromCalendar(calendar) {
       if (!this.#isInitialized) {
         return;
@@ -521,6 +551,7 @@
         items: null,
         operation: null,
         cancelled: false,
+        changes: new Map(),
 
         async cancel() {
           this.cancelled = true;
@@ -558,6 +589,14 @@
           delete this.tree.mPendingRefreshJobs[calendar.id];
 
           const oldItems = this.tree.mTaskArray.filter(item => item.calendar.id == calendar.id);
+          if (this.changes.size) {
+            this.items = this.items.filter(item => !this.changes.has(item.hashId));
+            for (const item of this.changes.values()) {
+              if (item) {
+                this.items.push(item);
+              }
+            }
+          }
           this.tree.mTreeView.modifyItems(this.items, oldItems);
           this.tree.dispatchEvent(new CustomEvent("refresh", { bubbles: false }));
         },
@@ -599,6 +638,8 @@
     }
 
     onCalendarRemoved(calendar) {
+      this.mPendingRefreshJobs[calendar.id]?.cancel();
+      delete this.mPendingRefreshJobs[calendar.id];
       const tasks = this.mTaskArray.filter(task => task.calendar.id == calendar.id);
       this.mTreeView.removeItems(tasks);
     }

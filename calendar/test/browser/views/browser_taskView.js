@@ -17,6 +17,10 @@ const TITLE = "Task";
 const DESCRIPTION = "1. Do A\n2. Do B";
 const PERCENTCOMPLETE = "50";
 
+add_setup(async () => {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.tasks.layout", "table"]] });
+});
+
 add_task(async function () {
   const calendar = CalendarTestUtils.createCalendar();
   registerCleanupFunction(() => {

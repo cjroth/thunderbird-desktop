@@ -56,7 +56,7 @@ function changeContextMenuForTask(aEvent) {
 
   handleTaskContextMenuStateChange(aEvent);
 
-  const treeNodeId = aEvent.target.triggerNode.closest(".calendar-task-tree").id;
+  const treeNodeId = taskTreeForNode(aEvent.target.triggerNode).id;
   const isTodaypane = treeNodeId == "unifinder-todo-tree";
   const isMainTaskTree = treeNodeId == "calendar-task-tree";
 
@@ -115,7 +115,7 @@ function handleTaskContextMenuStateChange(aEvent) {
     return;
   }
 
-  const tree = aEvent.target.triggerNode.closest(".calendar-task-tree");
+  const tree = taskTreeForNode(aEvent.target.triggerNode);
 
   if (tree) {
     tree.updateFocus();
@@ -275,12 +275,23 @@ function deleteToDoCommand(aDoNotConfirm) {
   calendarViewController.deleteOccurrences(tasks, false, aDoNotConfirm);
 }
 
+/** Return the calendar model that owns a task control or its context menu. */
+function taskTreeForNode(node) {
+  return node?.closest(".calendar-task-tree") || node?.closest(".task-presentation")?.nextElementSibling;
+}
+
 /**
  * Gets the currently visible task tree.
  *
  * @returns {Element} The XUL task tree element.
  */
 function getTaskTree() {
+  const popup = document.getElementById("taskitem-context-menu");
+  const focusedTree = taskTreeForNode(document.activeElement);
+  const menuTree = popup.state != "closed" && taskTreeForNode(popup.triggerNode);
+  if (menuTree || focusedTree) {
+    return menuTree || focusedTree;
+  }
   if (gCurrentMode == "task") {
     return document.getElementById("calendar-task-tree");
   }

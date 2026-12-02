@@ -292,6 +292,9 @@
 
 :root {
   --desk-pane-header-height: 100px;
+  --space-sidebar-min-width: 160px;
+  --space-sidebar-default-width: 220px;
+  --space-sidebar-max-width: 640px;
   --hub-body-elements-column-gap: 39px;
   --hub-header-body-gap: 30px;
   --hub-notification-bar-margin-block-start: 15px;

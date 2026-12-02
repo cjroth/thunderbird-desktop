@@ -6,6 +6,10 @@
 
 var { cal } = ChromeUtils.importESModule("resource:///modules/calendar/calUtils.sys.mjs");
 
+add_setup(async () => {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.tasks.layout", "table"]] });
+});
+
 add_task(async function testBasicFunctionality() {
   const calendarName = "Mochitest";
 

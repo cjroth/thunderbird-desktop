@@ -17,34 +17,22 @@
   }
 }
 
-/* The empty workspace has a single destination until an account exists. */
-#chatTabPanel:has(#noConvScreen:not([hidden]) #noAccountInnerBox:not([hidden])) {
-  & :is(#chat-view-toolbox, #listPaneBox, #listSplitter) {
-    display: none;
-  }
+#chatTabPanel:has(#noAccountInnerBox:not([hidden])) :is(#chat-view-toolbox, #contactlistbox) {
+  display: none;
+}
 
-  & .im-placeholder-button-box {
-    margin-block-start: 15px;
+/* Keep the customizable toolbar action available when the sidebar is collapsed. */
+#chatPanel:has(#listSplitter:not([state="collapsed"])) :is(#openIMAccountWizardButton, #chat-toolbar:not([customizing]) #button-join-chat) {
+  display: none;
+}
 
-    & spacer {
-      display: none;
-    }
-  }
+#openIMAccountWizardButton {
+  align-self: start;
+  margin: 14px 0 0;
+}
 
-  & #openIMAccountWizardButton {
-    appearance: none;
-    color: var(--desk-on-accent);
-    background: var(--desk-accent);
-    border: 1px solid transparent;
-    border-radius: 7px;
-    font-weight: 600;
-    margin-inline: 0;
-    min-block-size: 34px;
-
-    &:hover {
-      background: var(--color-primary-hover);
-    }
-  }
+#chatSidebarJoin {
+  --space-sidebar-icon: var(--icon-new-chat);
 }
 
 .im-placeholder-screen {
@@ -108,6 +96,11 @@
 }
 
 #listPaneBox {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  inline-size: var(--space-sidebar-default-width);
+  min-inline-size: var(--space-sidebar-min-width);
+  max-inline-size: var(--space-sidebar-max-width);
   background-color: var(--desk-sidebar);
   border-inline-end: 1px solid var(--sidebar-border);
 

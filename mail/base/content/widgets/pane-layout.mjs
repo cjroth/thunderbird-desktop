@@ -5,6 +5,9 @@
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
+const { SpaceSidebarWidth } = ChromeUtils.importESModule(
+  "resource:///modules/SpaceSidebarWidth.sys.mjs"
+);
 const { XULStoreUtils } = ChromeUtils.importESModule(
   "resource:///modules/XULStoreUtils.sys.mjs"
 );
@@ -32,7 +35,6 @@ class PaneLayout extends HTMLBodyElement {
    * @type {Map}
    */
   static #STORE_MAP = new Map([
-    ["folderPaneSplitter", "folderPaneBox"],
     ["messagePaneSplitter", "messagepaneboxwrapper"],
   ]);
 
@@ -138,7 +140,7 @@ class PaneLayout extends HTMLBodyElement {
 
   #initialize() {
     this.folderPaneSplitter = this.querySelector("#folderPaneSplitter");
-    this.folderPaneSplitter.addEventListener("splitter-resized", this);
+    SpaceSidebarWidth.bindSplitter(this.folderPaneSplitter);
 
     this.messagePaneSplitter = this.querySelector("#messagePaneSplitter");
     this.messagePaneSplitter.addEventListener("splitter-collapsed", this);
@@ -146,7 +148,6 @@ class PaneLayout extends HTMLBodyElement {
     this.messagePaneSplitter.addEventListener("splitter-resized", this);
 
     this.#setLayout(this.layoutPreference);
-    this.#setValues(this.folderPaneSplitter, ["width"]);
     this.#setValues(this.messagePaneSplitter, ["height", "width"]);
   }
 
@@ -187,10 +188,7 @@ class PaneLayout extends HTMLBodyElement {
         break;
       case 2:
         this.classList.add("layout-vertical");
-        this.#configureMessagePaneSplitter("horizontal", [
-          "threadPane",
-          "folderPane",
-        ]);
+        this.#configureMessagePaneSplitter("horizontal", ["threadPane"]);
         break;
       default:
         this.classList.add("layout-classic");

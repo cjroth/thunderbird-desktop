@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const [fixture] = arguments
+const [fixture, draftTask] = arguments
 return (async () => {
   const port = window.messenger.runtime.connect({ name: 'thunderbolt-mcp' })
   const rpc = (id, method, params) =>
@@ -31,6 +31,13 @@ return (async () => {
       clientInfo: { name: 'Thunderbird smoke', version: '1' },
     })
     port.postMessage({ jsonrpc: '2.0', method: 'notifications/initialized' })
+    if (draftTask) {
+      return await call(16, 'draft_task', {
+        calendarId: fixture.calendarId,
+        title: 'Review fixture task',
+        due: '2026-11-25T16:00:00Z',
+      })
+    }
     const tools = await rpc(2, 'tools/list', {})
     const selection = await call(17, 'selected_messages')
     if (selection.messages.length !== 1 || selection.messages[0].subject !== 'Thunderbolt MCP sample') {
@@ -76,11 +83,6 @@ return (async () => {
       title: 'Review fixture meeting',
       start: '2026-11-25T10:00:00-05:00',
       end: '2026-11-25T10:30:00-05:00',
-    })
-    await call(16, 'draft_task', {
-      calendarId: fixture.calendarId,
-      title: 'Review fixture task',
-      due: '2026-11-25T16:00:00Z',
     })
     return {
       advertisedTools: tools.tools.length,

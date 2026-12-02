@@ -30,8 +30,13 @@
     </menulist>
     <spacer flex="1"/>
     <toolbarbutton id="todaypane-new-event-button"
+                   class="today-pane-create"
                    data-l10n-id="calendar-newevent-button"
                    command="calendar_new_event_todaypane_command"/>
+    <toolbarbutton id="todaypane-new-task-button"
+                   class="today-pane-create" hidden="hidden"
+                   data-l10n-id="calendar-newtask-button"
+                   command="calendar_new_todo_todaypane_command"/>
     <toolbarbutton id="today-closer"
                    class="today-closebutton close-icon"
                    data-l10n-id="calendar-today-pane-close-button"
@@ -149,31 +154,45 @@
     </calendar-modevbox>
     <splitter id="today-pane-splitter" persist="hidden" orient="vertical"/>
     <calendar-modevbox id="todo-tab-panel"
-                       mode="mail,calendar,chat,calendarEvent,calendarTask"
+                       mode="mail,calendar,task,chat,calendarEvent,calendarTask"
                        collapsedinmodes="mail,task,chat,calendarEvent,calendarTask"
                        persist="height collapsedinmodes"
                        ondragover="calendarTaskButtonDNDObserver.onDragOver(event);"
                        ondrop="calendarTaskButtonDNDObserver.onDrop(event);">
-      <box id="show-completed-checkbox-box" align="center">
-        <checkbox id="show-completed-checkbox"
-                  data-l10n-id="calendar-unifinder-show-completed-todos"
-                  flex="1"
-                  crop="end"
-                  oncommand="TodayPane.updateCalendarToDoUnifinder()"
-                  persist="checked"
-                  autocheck="false"/>
-      </box>
+      <html:div class="today-task-controls">
+        <html:select id="today-task-scope" class="today-task-scope"
+                     data-l10n-id="tasks-today-scope"
+                     onchange="TodayPane.updateCalendarToDoUnifinder(this.value)"></html:select>
+        <html:details class="today-task-options">
+          <html:summary data-l10n-id="tasks-today-view-options"></html:summary>
+          <box id="show-completed-checkbox-box" align="center">
+            <html:select class="task-layout-select"
+                         data-l10n-id="tasks-layout-picker"></html:select>
+            <checkbox id="show-completed-checkbox"
+                      data-l10n-id="calendar-unifinder-show-completed-todos"
+                      flex="1"
+                      crop="end"
+                      oncommand="TodayPane.updateCalendarToDoUnifinder()"
+                      persist="checked"/>
+          </box>
+        </html:details>
+      </html:div>
       <vbox id="calendar-task-tree-detail" flex="1">
+        <html:section class="task-presentation task-presentation-sidebar"
+                      data-l10n-id="tasks-sidebar-list"></html:section>
         <tree is="calendar-task-tree-todaypane" id="unifinder-todo-tree"
               flex="1"
               visible-columns="completed priority title"
               persist="visible-columns ordinals widths sort-active sort-direction filterValue"
               context="taskitem-context-menu"/>
-        <html:input id="unifinder-task-edit-field"
-                    class="task-edit-field themeableSearchBox"
-                    onfocus="taskEdit.onFocus(event)"
-                    onblur="taskEdit.onBlur(event)"
-                    onkeypress="taskEdit.onKeyPress(event)"/>
+        <hbox class="task-capture-bar" align="center">
+          <html:input id="unifinder-task-edit-field"
+                      class="task-edit-field themeableSearchBox"
+                      data-l10n-id="tasks-quick-add"
+                      onfocus="taskEdit.onFocus(event)"
+                      onblur="taskEdit.onBlur(event)"
+                      onkeypress="taskEdit.onKeyPress(event)"/>
+        </hbox>
       </vbox>
     </calendar-modevbox>
   </vbox>

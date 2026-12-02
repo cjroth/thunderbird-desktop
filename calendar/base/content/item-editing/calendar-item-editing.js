@@ -324,9 +324,10 @@ function createEventWithDialog(
  * @param {?string} summary - The task's title.
  * @param {?calITodo} todo - A template task to show in the dialog.
  * @param {?calIDateTime} initialDate - The initial date for new task
- *   datepickers
+ *   datepickers.
+ * @param {Element|Event} [trigger] - Control that requested the task.
  */
-function createTodoWithDialog(calendar, dueDate, summary, todo, initialDate) {
+function createTodoWithDialog(calendar, dueDate, summary, todo, initialDate, trigger) {
   const onNewItem = function (item, opcalendar, originalItem, listener, extresponse = null) {
     if (item.id) {
       // If the item already has an id, then this is the result of
@@ -359,7 +360,7 @@ function createTodoWithDialog(calendar, dueDate, summary, todo, initialDate) {
     }
   }
 
-  openEventDialog(todo, calendar, "new", onNewItem, initialDate);
+  return openEventDialog(todo, todo.calendar, "new", onNewItem, initialDate, null, trigger);
 }
 
 /**
@@ -499,10 +500,10 @@ async function showCalendarEventCreateEditDialog(item, event) {
  * @param {?object} extresponse
  */
 
-/** Whether this chrome window can host a calendar event popover. */
-function useCalendarEventPopover(item) {
+/** Whether this window can host the requested calendar item operation. */
+function useCalendarEventPopover(item, mode = "modify") {
   return (
-    item.isEvent() &&
+    (item.isEvent() || (mode == "new" && item.isTodo())) &&
     Services.prefs.getBoolPref("calendar.event.popover.enabled", true) &&
     !!document.querySelector(".calendar-dialog-root")
   );
@@ -616,7 +617,7 @@ function openEventDialog(
     args.isInvitation = isInvitation;
   }
 
-  if (useCalendarEventPopover(calendarItem) && !args.inTab) {
+  if (useCalendarEventPopover(calendarItem, mode) && !args.inTab) {
     args.popoverView = url == "chrome://calendar/content/calendar-summary-dialog.xhtml";
     args.popoverChooseOccurrence = chooseOccurrence;
     return import("moz-src:///comm/mail/components/calendar/content/calendar-event-popover-host.mjs").then(

@@ -22,6 +22,10 @@ registerCleanupFunction(() => CalendarTestUtils.removeCalendar(calendar));
  * Test ensures its possible to delete a task in the task view. Creates two task
  * and deletes one.
  */
+add_setup(async () => {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.tasks.layout", "table"]] });
+});
+
 add_task(async function testTaskDeletion() {
   const task1 = new CalTodo();
   task1.id = "1";

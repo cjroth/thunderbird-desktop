@@ -55,19 +55,15 @@ html|moz-input-search {
 }
 
 #pref-category-box {
+  box-sizing: border-box;
   background-color: var(--sidebar-background);
-  border-inline-end: 1px solid var(--sidebar-border);
-  inline-size: clamp(12em, 18vw, 18em);
-}
-
-html|h1.settings-navigation-title {
-  margin-block: 1.1em 0.45em;
-  margin-inline: 0.8em;
-  font-family: var(--desk-font);
-  letter-spacing: -0.035em;
-  font-size: clamp(1.45rem, 2vw, 1.85rem);
-  font-weight: 670;
-  line-height: 1.16;
+  flex: 0 0 clamp(
+    var(--space-sidebar-min-width),
+    var(--settingsSidebarSplitter-width, var(--space-sidebar-default-width)),
+    var(--space-sidebar-max-width)
+  );
+  min-inline-size: 0;
+  padding-block-start: var(--space-sidebar-top);
 }
 
 /* Temporary styles for the supernova icons */
@@ -332,6 +328,8 @@ tabpanel > hbox > description {
 /* Category List */
 
 #pref-category-box > #categories {
+  inline-size: auto;
+  margin-inline: var(--space-sidebar-gutter);
   overflow: visible;
   min-block-size: auto;
   margin-block-start: 0;

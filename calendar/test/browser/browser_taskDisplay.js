@@ -128,6 +128,11 @@ add_task(async () => {
   Assert.equal(occurrences.length, 3);
 
   await openTasksTab();
+  const moreFilters = document.querySelector(".task-more-filters");
+  if (moreFilters.ariaExpanded != "true") {
+    EventUtils.synthesizeMouseAtCenter(moreFilters, {}, window);
+    registerCleanupFunction(() => moreFilters.click());
+  }
 
   await setFilterGroup("all");
   await checkVisibleTasks(

@@ -13,18 +13,11 @@
 :root {
   --default-account-icon-fill: light-dark(var(--color-orange-30), var(--color-orange-40));
   --default-account-icon-stroke: light-dark(var(--color-orange-60), var(--color-orange-50));
-  --account-tree-icon-new: var(--icon-add);
-  --account-tree-icon-size: 16px;
 
   @media (prefers-contrast) {
     --in-content-accent-color: var(--selected-item-color);
     --default-account-icon-fill: currentColor;
     --default-account-icon-stroke: currentColor;
-  }
-
-  &[uidensity="touch"] {
-    --account-tree-icon-new: var(--icon-add-md);
-    --account-tree-icon-size: 20px;
   }
 }
 
@@ -35,30 +28,20 @@ html {
 body {
   block-size: 100%;
   display: grid;
-  grid-template-columns: min-content auto;
+  grid-template-columns: clamp(
+    var(--space-sidebar-min-width),
+    var(--accountSidebarSplitter-width, var(--space-sidebar-default-width)),
+    var(--space-sidebar-max-width)
+  ) min-content minmax(0, 1fr);
 }
 
 #accountTreeBox {
   display: flex;
   flex-direction: column;
-  max-inline-size: 25em;
-  min-inline-size: clamp(14em, 20vw, 18em);
+  min-inline-size: 0;
   block-size: 100vh;
   box-sizing: border-box;
   background-color: var(--sidebar-background);
-  border-inline-end: 1px solid var(--sidebar-border);
-}
-
-#accountTreeHeaderBar {
-  justify-content: start;
-  padding-inline: 12px;
-  font-size: 1rem;
-}
-
-#accountTreeCreateAccount {
-  background-image: var(--account-tree-icon-new);
-  min-block-size: 24px;
-  --icon-size: var(--account-tree-icon-size);
 }
 
 /* stylelint-disable-next-line media-query-no-invalid */

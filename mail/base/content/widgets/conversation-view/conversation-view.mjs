@@ -126,7 +126,9 @@ class ConversationView extends HTMLElement {
     this.messages = [...unique.values()].sort((a, b) => a.date - b.date);
     this.#folderHeaders = new Set(headers);
     this.#followNewest = !selectedHeader;
-    this.#title.textContent = this.messages[0].mime2DecodedSubject;
+    const subject = this.messages[0].mime2DecodedSubject;
+    this.#title.textContent = subject;
+    this.#title.title = subject;
 
     const rows = document.createDocumentFragment();
     for (const message of this.messages) {

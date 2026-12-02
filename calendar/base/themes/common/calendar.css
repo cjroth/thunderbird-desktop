@@ -23,11 +23,10 @@
   color: var(--sidebar-color);
   overflow: hidden;
   flex-shrink: 0;
-  min-inline-size: 175px;
-}
-
-#calSidebar:not([width]) {
-  inline-size: clamp(220px, 19vw, 280px);
+  box-sizing: border-box;
+  min-inline-size: var(--space-sidebar-min-width);
+  max-inline-size: var(--space-sidebar-max-width);
+  inline-size: var(--space-sidebar-default-width);
 }
 
 #calSidebar #minimonth-pane,
@@ -40,8 +39,8 @@
 #calSidebar #calMinimonthBox {
   display: block;
   min-inline-size: 0;
-  inline-size: calc(100% - 12px);
-  margin-inline: 6px;
+  inline-size: calc(100% - 2 * var(--space-sidebar-gutter));
+  margin-inline: var(--space-sidebar-gutter);
 }
 
 #calSidebar #calMinimonth {
@@ -85,19 +84,6 @@
   inline-size: 4.5ch;
 }
 
-#calSidebar #primaryButtonSidePanel {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  padding: 20px 14px 14px;
-}
-
-#primaryButtonSidePanel h1 {
-  font: 650 1.35rem/1.15 var(--desk-font);
-  letter-spacing: -0.035em;
-  margin: 0;
-}
-
 #primaryButtonSidePanel:has(#sidePanelNewEvent[hidden]) #plannerCalendarHeading,
 #primaryButtonSidePanel:has(#sidePanelNewTask[hidden]) #plannerTasksHeading {
   display: none;
@@ -127,46 +113,16 @@
 }
 
 /* Calendar workspace sidebar */
-#calSidebar #primaryButtonSidePanel:has(#sidePanelNewEvent:not([hidden])) {
-  padding: 20px 15px 13px;
-  gap: 13px;
-}
-
-#calSidebar #sidePanelNewEvent {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background-image: none;
-  padding-inline: 10px;
-  min-block-size: 36px;
-}
-
-#calSidebar #sidePanelNewEvent[hidden] {
-  display: none;
-}
-
-#sidePanelNewEvent::before {
-  content: "";
-  inline-size: 15px;
-  block-size: 15px;
-  background: currentColor;
-  mask: var(--icon-add) center / contain no-repeat;
-}
-
-#calSidebar #calMinimonthBox {
-  inline-size: calc(100% - 22px);
-  margin-inline: 11px;
-}
-
 #calMinimonth .minimonth-compact-toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1px;
   margin-block: 3px 8px;
 }
 
 #calMinimonth .minimonth-month-disclosure {
+  max-inline-size: 100%;
   color: inherit;
   background: transparent;
   border: 1px solid transparent;

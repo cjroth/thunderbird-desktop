@@ -17,9 +17,6 @@ const { MailUtils } = ChromeUtils.importESModule(
 const { MailServices } = ChromeUtils.importESModule(
   "resource:///modules/MailServices.sys.mjs"
 );
-const { ShortcutUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/ShortcutUtils.sys.mjs"
-);
 const { ComposeUtils } = ChromeUtils.importESModule(
   "resource:///modules/ComposeUtils.sys.mjs"
 );
@@ -517,10 +514,7 @@ class MessagePane extends HTMLElement {
             }
           }
           if (wasVisible) {
-            const entry = this.querySelector(
-              ".reader-reply-entry:not([hidden]) button"
-            );
-            (entry || window.threadTree)?.focus();
+            window.threadTree?.focus();
           }
         }
       });
@@ -552,58 +546,8 @@ class MessagePane extends HTMLElement {
     this.webBrowser = this.querySelector("#webBrowser");
     this.messageBrowser = this.querySelector("#messageBrowser");
     this.multiMessageBrowser = this.querySelector("#multiMessageBrowser");
-    const entry = this.querySelector(".reader-reply-entry");
-    const key = window.top.document.getElementById("key_reply");
-    if (key) {
-      entry.querySelector("kbd").textContent =
-        ShortcutUtils.prettifyShortcut(key);
-    }
-    entry.querySelector("button").addEventListener("click", event => {
-      this.activeMessageBrowser?.contentWindow.commandController.doCommand(
-        "cmd_reply",
-        event
-      );
-    });
-    const updateReplyEntry = () => {
-      const reader = this.activeMessageBrowser?.contentWindow;
-      const message = reader?.gMessage;
-      const excluded =
-        Ci.nsMsgFolderFlags.Drafts |
-        Ci.nsMsgFolderFlags.Templates |
-        Ci.nsMsgFolderFlags.Queue;
-      entry.hidden =
-        !message ||
-        message.folder?.isSpecialFolder(excluded, true) ||
-        ["rss", "nntp"].includes(message.folder?.server.type) ||
-        !reader.commandController.isCommandEnabled("cmd_reply");
-      if (entry.hidden) {
-        return;
-      }
-      const address = MailServices.headerParser.parseEncodedHeader(
-        message.getStringProperty("replyTo") || message.author
-      )[0];
-      const ownMessage = MailServices.accounts.allIdentities.some(
-        identity =>
-          identity.email?.toLowerCase() === address?.email?.toLowerCase()
-      );
-      const label = entry.querySelector(".reader-reply-label");
-      if (address?.name && !ownMessage) {
-        document.l10n.setAttributes(label, "reader-reply-to-sender", {
-          sender: address.name,
-        });
-      } else {
-        document.l10n.setAttributes(label, "reader-write-reply");
-      }
-    };
-    this.messageBrowser.addEventListener("MsgLoaded", updateReplyEntry);
     this.addEventListener("conversation-message-changed", event => {
-      const header = event.detail;
-      entry.hidden = true;
-      this.showSelectedMessageComposer(header);
-      this.conversationView.messageBrowser?.addEventListener(
-        "MsgLoaded",
-        updateReplyEntry
-      );
+      this.showSelectedMessageComposer(event.detail);
     });
   }
 
@@ -750,7 +694,6 @@ class MessagePane extends HTMLElement {
    * Ensure the message browser is not displaying a message.
    */
   #clearMessage() {
-    this.querySelector(".reader-reply-entry").hidden = true;
     this.showSelectedMessageComposer(null);
     if (this.conversationView && !this.conversationView.hidden) {
       this.conversationView.clear();
@@ -791,7 +734,6 @@ class MessagePane extends HTMLElement {
     this.clearWebPage();
     this.#clearMessages();
 
-    this.querySelector(".reader-reply-entry").hidden = true;
     this.messageBrowser.contentWindow.displayMessage(messageURI, gViewWrapper);
     this.messageBrowser.hidden = false;
     this.showSelectedMessageComposer(this.messageBrowser.contentWindow.gMessage);
@@ -823,7 +765,7 @@ class MessagePane extends HTMLElement {
         }
       );
       this.conversationView = document.createElement("conversation-view");
-      this.querySelector(".reader-reply-entry").before(this.conversationView);
+      this.messageBrowser.after(this.conversationView);
     }
     this.conversationView.show(headers, selected);
   }

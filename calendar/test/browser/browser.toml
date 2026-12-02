@@ -73,6 +73,8 @@ tags = ["notifications"]
 
 ["browser_quietReminders.js"]
 
+["browser_spaceSidebarWidth.js"]
+
 ["browser_tabs.js"]
 
 ["browser_taskAllDay.js"]

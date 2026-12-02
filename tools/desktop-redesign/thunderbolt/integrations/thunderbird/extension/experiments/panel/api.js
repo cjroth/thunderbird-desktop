@@ -62,6 +62,11 @@ const readAppearance = (win) => {
       mode: readColor('light-dark(white, black)') === 'rgb(0, 0, 0)' ? 'dark' : 'light',
       locale: Services.locale.appLocaleAsBCP47,
       colors,
+      sidebarMetrics: Object.fromEntries(
+        ['top', 'gutter', 'bottom', 'action-height', 'action-radius', 'action-inset', 'action-gap', 'action-icon-size']
+          .map((name) => [name, style.getPropertyValue('--space-sidebar-' + name).trim()])
+          .filter(([, value]) => value),
+      ),
       fontFamily: style.fontFamily,
       fontSize: style.fontSize,
       buttonRadius: style.getPropertyValue('--button-border-radius').trim(),
@@ -101,6 +106,17 @@ this.thunderboltPanel = class extends ExtensionCommon.ExtensionAPI {
           space.open('tab')
         },
         getAppearance: () => readAppearance(hostWindow(context)),
+        getSidebarSize: () => {
+          const sidebar = hostWindow(context).SpaceSidebarWidth
+          return sidebar ? { width: sidebar.width, min: sidebar.minWidth, max: sidebar.maxWidth } : null
+        },
+        setSidebarWidth: (width) => hostWindow(context).SpaceSidebarWidth.setWidth(width),
+        onSidebarWidthChanged: new ExtensionCommon.EventManager({
+          context,
+          name: 'thunderboltPanel.onSidebarWidthChanged',
+          register: (fire) =>
+            hostWindow(context).SpaceSidebarWidth?.observe((width) => fire.async(width)) ?? (() => {}),
+        }).api(),
         onAppearanceChanged: new ExtensionCommon.EventManager({
           context,
           name: 'thunderboltPanel.onAppearanceChanged',

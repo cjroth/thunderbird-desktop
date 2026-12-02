@@ -107,10 +107,10 @@ var taskEdit = {
   onKeyPress(aEvent) {
     if (aEvent.key == "Enter") {
       const edit = aEvent.target;
-      if (edit.value && edit.value.length > 0) {
+      if (!edit.readOnly && !edit.showsInstructions && !aEvent.isComposing && edit.value.trim()) {
         const item = new CalTodo();
         setDefaultItemValues(item);
-        item.title = edit.value;
+        item.title = edit.value.trim();
 
         edit.value = "";
         doTransaction("add", item, item.calendar, null, null);

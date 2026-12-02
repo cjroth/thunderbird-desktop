@@ -1362,7 +1362,7 @@ add_task(async function test_context_menu_list_id_unclosed() {
     clobberHeaders: {
       "List-ID": "Cats " + "<".repeat(10000) + " <gocats.example.test>",
       "List-Owner": "<mailto:".repeat(4000),
-      Subject: "Long subject ".repeat(500),
+      Subject: "Long subject ".repeat(500) + "end of subject",
     },
   });
   await add_message_to_folder([folder], msg);
@@ -1416,16 +1416,24 @@ add_task(async function test_context_menu_list_id_unclosed() {
     "the value should be named by the heading"
   );
 
-  const subjectBox = aboutMessage.document.getElementById("expandedsubjectBox");
+  const { value: subject } =
+    aboutMessage.document.getElementById("expandedsubjectBox");
+  const subjectStyle = aboutMessage.getComputedStyle(subject);
   Assert.greater(
-    subjectBox.scrollHeight,
-    subjectBox.clientHeight,
-    "the rest of a long subject should be reachable by scrolling"
+    subject.scrollWidth,
+    subject.clientWidth,
+    "the full subject is wider than the available space"
   );
-  Assert.greater(
-    subjectBox.value.getBoundingClientRect().height,
-    3 * lineHeight,
-    "the subject value itself should not be clamped"
+  Assert.equal(subjectStyle.textOverflow, "ellipsis", "show an ellipsis");
+  Assert.lessOrEqual(
+    subject.getBoundingClientRect().height,
+    Math.ceil(parseFloat(subjectStyle.lineHeight)),
+    "the subject occupies a single line"
+  );
+  Assert.equal(
+    subject.title,
+    msgHdr.mime2DecodedSubject,
+    "hovering reveals the complete subject"
   );
 
   listIdRow.scrollIntoView({ block: "center", behavior: "instant" });

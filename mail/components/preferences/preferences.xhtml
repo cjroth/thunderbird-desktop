@@ -32,6 +32,8 @@
   <link rel="stylesheet" href="chrome://messenger/skin/icons.css" />
   <link rel="stylesheet" href="chrome://messenger/skin/spacings.css" />
   <link rel="stylesheet" href="chrome://messenger/skin/widgets.css" />
+  <link rel="stylesheet" href="chrome://messenger/skin/containers.css" />
+  <script type="module" src="chrome://messenger/content/pane-splitter.mjs"></script>
   <link
     rel="stylesheet"
     href="chrome://messenger/skin/preferences/applications.css"
@@ -101,9 +103,6 @@
     <hbox id="prefBox" class="main-content" flex="1">
 
       <vbox id="pref-category-box">
-        <html:h1 class="settings-navigation-title"
-                 data-l10n-id="preferences-doc-title2"></html:h1>
-
         <!-- category list -->
         <richlistbox id="categories"
                      data-l10n-id="category-list"
@@ -244,6 +243,8 @@
 
       </vbox>
 
+      <html:hr is="pane-splitter" id="settingsSidebarSplitter"
+               resize-direction="horizontal" resize-id="pref-category-box"/>
       <vbox id="preferencesContainer" flex="1" align="start">
         <vbox class="paneDeckContainer">
           <hbox class="sticky-container">

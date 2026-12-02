@@ -40,7 +40,11 @@ add_task(async function testReaderDraftsAcrossReplyModesAndFolders() {
       frame.closest(".reader-compose").remove();
     }
   });
-  pane.commandController.doCommand("cmd_reply");
+  Assert.ok(
+    !pane.messagePane.querySelector(".reader-reply-launch"),
+    "The message body ends without a duplicate Reply button"
+  );
+  EventUtils.synthesizeKey("r", { accelKey: true }, window);
   await TestUtils.waitForCondition(() => visibleEditor()?.composeEditorReady);
   const reply = visibleEditor();
   reply.GetCurrentEditor().insertText("Only for the sender");

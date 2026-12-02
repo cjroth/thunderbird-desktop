@@ -112,7 +112,7 @@
   }
 
   & .get-messages .button-icon {
-    content: var(--icon-cloud-download);
+    content: var(--icon-get-mail);
   }
 
   & .reply .button-icon {

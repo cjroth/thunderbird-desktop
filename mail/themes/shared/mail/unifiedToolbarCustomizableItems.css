@@ -40,7 +40,7 @@
   }
 
   .get-messages & {
-    content: var(--icon-cloud-download);
+    content: var(--icon-get-mail);
   }
 
   .reply & {

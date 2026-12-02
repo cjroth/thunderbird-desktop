@@ -30,7 +30,9 @@ header {
 }
 
 .title {
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin: 0;
   font: 650 clamp(1.28rem, calc(0.93rem + 1.75cqi), 2.12rem)/1.18 var(--desk-font);
   letter-spacing: -0.032em;

@@ -1,0 +1,387 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+.task-workspace-header {
+  grid-template-columns: minmax(0, 1fr) min(12rem, 45%);
+  background: var(--desk-surface);
+  color: var(--desk-ink);
+  border-block-end: 1px solid var(--desk-line);
+}
+
+.task-workspace-count {
+  color: var(--desk-muted);
+}
+
+.task-workspace-header #task-text-filter-field {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 32px;
+  margin: 0;
+  padding-inline-start: 28px;
+  background-color: var(--desk-canvas);
+  background-position-x: 8px;
+  color: var(--desk-ink);
+  border: 1px solid var(--desk-line);
+  border-radius: var(--button-border-radius);
+  box-shadow: none;
+  font: 400 max(13px, 1rem)/1.3 var(--desk-font);
+}
+.task-workspace-header #task-text-filter-field:dir(rtl) {
+  background-position-x: right 8px;
+}
+.task-workspace-header #task-text-filter-field:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 1px;
+}
+
+.task-workspace-body,
+#todo-tab-panel #calendar-task-tree-detail {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+#todo-tab-panel #calendar-task-tree-detail {
+  margin: 0;
+  border: 0;
+}
+/* XUL detaches the filtered view and its calendar observers when the tree has
+ * no layout frame. Keep that frame mounted while the HTML presentation is active. */
+.task-visual-layout > tree.calendar-task-tree {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.task-visual-layout > :is(#calendar-task-details-container, #calendar-task-view-splitter) {
+  display: none;
+}
+.task-presentation {
+  display: block;
+  flex: 1 1 0;
+  overflow: auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+  background: var(--desk-surface);
+  color: var(--desk-ink);
+  font-family: var(--desk-font);
+  scrollbar-width: thin;
+}
+.task-presentation[hidden] {
+  display: none;
+}
+.task-entry .task-check,
+.task-entry .task-open {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  box-shadow: none;
+  background: transparent;
+  margin: 0;
+}
+.task-entry .task-check {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: none;
+  padding: 0;
+  min-inline-size: 0;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  min-block-size: 0;
+  border: 1.4px solid color-mix(in srgb, var(--desk-muted) 72%, var(--desk-line));
+  border-radius: 50%;
+}
+.task-entry .task-check:not(:disabled):hover {
+  color: var(--desk-accent);
+  border-color: currentColor;
+  background: var(--desk-accent-soft);
+}
+.task-entry .task-check[aria-checked="true"] {
+  color: var(--desk-on-accent);
+  border-color: var(--desk-accent);
+  background: var(--desk-accent);
+}
+.task-check[aria-checked="true"]::before {
+  content: "";
+  inline-size: 0.27rem;
+  block-size: 0.51rem;
+  border: solid currentColor;
+  border-width: 0 1.65px 1.65px 0;
+  transform: translateY(-1px) rotate(42deg);
+}
+.task-entry .task-open {
+  padding: 0;
+  min-inline-size: 0;
+  border: 0;
+  text-align: start;
+}
+.task-name {
+  overflow-wrap: anywhere;
+}
+.task-done .task-name {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+  color: var(--desk-muted);
+}
+.task-presentation :is(button, select, summary):focus-visible {
+  outline: 2px solid var(--desk-accent);
+  outline-offset: 2px;
+}
+.task-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding-block: clamp(2.5rem, 12vh, 7rem);
+  color: var(--desk-muted);
+  text-align: center;
+}
+.task-empty-symbol {
+  display: grid;
+  place-items: center;
+  inline-size: 2.8rem;
+  block-size: 2.8rem;
+  border: 1px solid var(--desk-line);
+  border-radius: 50%;
+}
+.task-empty-symbol::before {
+  content: "";
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  background: currentColor;
+  mask: var(--icon-check) center / contain no-repeat;
+}
+.task-empty p {
+  margin: 0;
+  font: 550 1rem/1.4 var(--desk-font);
+}
+.today-task-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  padding: 7px 12px;
+  background: var(--desk-surface);
+  border-block-end: 1px solid var(--desk-line);
+  font: 400 max(13px, 1rem)/1.4 var(--desk-font);
+}
+
+.today-task-scope,
+.today-task-options > summary {
+  min-block-size: 30px;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  border-radius: var(--button-border-radius);
+  color: var(--desk-ink);
+  background-color: transparent;
+  font: inherit;
+}
+
+.today-task-scope {
+  justify-self: start;
+  max-inline-size: 100%;
+  padding-inline-start: 4px;
+  font-weight: 550;
+}
+
+.today-task-options {
+  display: contents;
+}
+
+.today-task-options > summary {
+  display: grid;
+  place-content: center;
+  justify-self: end;
+  inline-size: 32px;
+  padding: 0;
+  color: var(--desk-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.today-task-options > summary::before {
+  content: "";
+  inline-size: 16px;
+  block-size: 16px;
+  background: currentColor;
+  mask: var(--icon-more) center / contain no-repeat;
+  -moz-context-properties: fill, stroke;
+  fill: currentColor;
+  stroke: currentColor;
+}
+
+.today-task-options > summary:hover,
+.today-task-options[open] > summary,
+.today-task-scope:hover {
+  background-color: var(--toolbar-button-hover-background-color);
+  color: var(--desk-ink);
+}
+
+.today-task-options > summary:focus-visible,
+.today-task-scope:focus-visible {
+  outline: var(--focus-outline);
+}
+
+#todo-tab-panel #show-completed-checkbox-box {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-inline-size: 0;
+  justify-content: space-between;
+  padding: 8px 4px 2px;
+  border: 0;
+  background: transparent;
+}
+
+.today-task-options::details-content {
+  grid-column: 1 / -1;
+}
+
+#show-completed-checkbox-box .task-layout-select {
+  max-inline-size: 100%;
+  min-block-size: 28px;
+  margin: 0;
+  font: inherit;
+}
+
+#show-completed-checkbox-box #show-completed-checkbox {
+  flex: 0 1 auto;
+  color: var(--desk-muted);
+  font-size: max(12px, 0.92rem);
+}
+
+.task-workspace-body + #task-addition-box.task-capture-bar,
+#todo-tab-panel .task-capture-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  block-size: auto;
+  min-block-size: 3.1rem;
+  padding: 0.45rem clamp(14px, 4%, 48px);
+  border: 0;
+  border-block-start: 1px solid var(--desk-line);
+  background: var(--desk-surface);
+}
+.task-capture-bar::before {
+  content: "";
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  flex: none;
+  background: var(--desk-accent);
+  mask: var(--icon-add) center / contain no-repeat;
+}
+.task-capture-bar .task-edit-field:is(#view-task-edit-field, #unifinder-task-edit-field) {
+  flex: 1;
+  inline-size: 0;
+  max-inline-size: none;
+  min-inline-size: 0;
+  font: inherit;
+  padding-block: 0.45rem;
+  border: 0;
+  margin: 0;
+  color: var(--desk-muted);
+  background: none;
+  box-shadow: none;
+}
+.task-capture-bar .task-edit-field:focus {
+  color: var(--desk-ink);
+}
+#calendar-task-box:not([collapsed]) {
+  min-inline-size: 0;
+}
+
+.task-date-disclosure {
+  display: none;
+}
+#calendarContent:has(#sidePanelNewTask:not([hidden])) .task-date-disclosure,
+#calSidebar .task-more-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+  text-align: start;
+  margin: 2px 12px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--desk-muted);
+  font: inherit;
+}
+#calendarContent:has(#sidePanelNewTask:not([hidden])) .task-date-disclosure {
+  color: var(--desk-ink);
+}
+#calSidebar:has(#sidePanelNewTask:not([hidden])):has(.task-more-filters[aria-expanded="false"]) #minimonth-pane,
+#calSidebar:has(#sidePanelNewTask:not([hidden])) #minimonth-splitter {
+  display: none;
+}
+.task-date-disclosure::before {
+  content: "";
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  background: currentColor;
+  mask: var(--icon-calendar) center / contain no-repeat;
+}
+.task-date-disclosure::after,
+.task-more-filters::after {
+  content: "";
+  margin-inline-start: auto;
+  inline-size: 0.38rem;
+  block-size: 0.38rem;
+  border: solid currentColor;
+  border-width: 0 1.4px 1.4px 0;
+  transform: rotate(45deg);
+}
+:is(.task-date-disclosure, .task-more-filters)[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+}
+#calendarContent:has(#sidePanelNewTask:not([hidden])) .task-date-disclosure[aria-expanded="false"] + vbox,
+#task-filtertree-pane:has(.task-more-filters[aria-expanded="false"]) :is(#opt_throughcurrent_filter, #opt_notstarted_filter, #opt_open_filter):not([selected]) {
+  display: none;
+}
+#calSidebar #task-tree-filtergroup > radio {
+  margin: 1px 2px;
+  min-block-size: 2.2rem;
+  padding-inline: 9px;
+  gap: 0.6rem;
+}
+#task-tree-filtergroup > radio::before {
+  content: "";
+  box-sizing: border-box;
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: currentColor;
+  mask: var(--filter-icon, var(--icon-tasks)) center / contain no-repeat;
+  -moz-context-properties: stroke, fill;
+  fill: currentColor;
+  stroke: currentColor;
+}
+#opt_today_filter {
+  --filter-icon: var(--icon-calendar-today);
+}
+#opt_next7days_filter {
+  --filter-icon: var(--icon-calendar);
+}
+#opt_overdue_filter {
+  --filter-icon: var(--icon-clock);
+}
+#opt_completed_filter {
+  --filter-icon: var(--icon-check);
+}
+#task-filter-pane #task-tree-filter-header,
+#calSidebar:has(#sidePanelNewTask:not([hidden])) #calendarListHeader {
+  padding: 4px var(--space-sidebar-gutter) 6px;
+}
+#calSidebar:has(#sidePanelNewTask:not([hidden])) #task-tree-filtergroup > radio,
+#calSidebar:has(#sidePanelNewTask:not([hidden])) #calendar-list > li {
+  min-block-size: 30px;
+  font-size: max(13px, 1rem);
+}
+.task-check[aria-checked="true"]::before,
+.task-empty-symbol::before,
+.task-capture-bar::before,
+.task-date-disclosure::before {
+  -moz-context-properties: stroke, fill;
+  fill: currentColor;
+  stroke: currentColor;
+}

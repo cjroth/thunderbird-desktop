@@ -29,10 +29,12 @@ export const EventPopoverEditor = {
     const header = create("header");
     const heading = create("h2");
     heading.id = "event-popover-heading";
-    doc.l10n.setAttributes(heading, args.mode == "new" ? "new-event-dialog" : "edit-event-dialog");
+    const isTask = args.calendarEvent.isTodo();
+    const itemType = isTask ? "task" : "event";
+    doc.l10n.setAttributes(heading, `${args.mode == "new" ? "new" : "edit"}-${itemType}-dialog`);
     const close = makeButton(
       "event-popover-close",
-      "event-popover-close",
+      isTask ? "task-popover-close" : "event-popover-close",
       ["button", "icon-button", "icon-only", "button-flat"],
       () => this.cancel(container)
     );

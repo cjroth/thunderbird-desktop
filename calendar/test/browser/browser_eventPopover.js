@@ -100,6 +100,40 @@ function enterTitle(dialog, title) {
   Assert.equal(input.value, title, "Typing should update the event title");
 }
 
+add_task(async function test_taskDatesAndDiscard() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["calendar.task.defaultstart", "none"], ["calendar.alarms.onfortodos", 0]],
+  });
+  const due = cal.createDateTime("20300612T163000Z");
+  window.createTodoWithDialog(calendar, due);
+  let popover = await CalendarTestUtils.waitForEventPopover(window, "edit");
+  const form = popover.querySelector("#calendar-event-popover-editor").contentDocument;
+  Assert.ok(!form.getElementById("todo-has-entrydate").checked, "A start date is optional");
+  Assert.ok(form.getElementById("todo-has-duedate").checked, "The requested due date is enabled");
+  Assert.ok(popover.querySelector("#event-popover-save").disabled, "A blank title cannot be saved");
+  enterTitle(popover, "Publish proofs");
+  await closePopover(popover, "#event-popover-save");
+  const tasks = () => calendar.getItemsAsArray(
+    Ci.calICalendar.ITEM_FILTER_TYPE_TODO | Ci.calICalendar.ITEM_FILTER_COMPLETED_ALL, 0, null, null
+  );
+  const saved = await TestUtils.waitForCondition(
+    async () => (await tasks()).find(task => task.title == "Publish proofs"),
+    "Save writes a task into the requested calendar"
+  );
+  Assert.equal(saved.entryDate, null, "Saving a due-only task preserves its missing start");
+  Assert.equal(saved.dueDate.compare(due), 0, "The due date is preserved");
+  await calendar.deleteItem(saved);
+
+  window.createTodoWithDialog(calendar);
+  popover = await CalendarTestUtils.waitForEventPopover(window, "edit");
+  enterTitle(popover, "Discard these proofs");
+  click(popover.querySelector("#event-popover-close"));
+  Assert.ok(popover.querySelector(".confirm-discard"), "A changed task asks before discarding");
+  await closePopover(popover, "#event-popover-discard");
+  Assert.ok(!(await tasks()).some(task => task.title == "Discard these proofs"));
+  Assert.equal(openedWindows.length, 0, "Task creation, save and discard stay in the same window");
+});
+
 add_task(async function test_reminderPersistsAfterReopening() {
   const event = new CalEvent();
   event.title = "Reminder check";

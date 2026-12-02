@@ -20,7 +20,7 @@ return (async () => {
     [
       'From fixture@example.invalid Tue Nov 24 12:00:00 2026',
       'From: Fixture <fixture@example.invalid>',
-      'To: user@example.invalid',
+      `To: ${identity.email}`,
       'Subject: Thunderbolt MCP sample',
       'Date: Tue, 24 Nov 2026 12:00:00 +0000',
       'Message-ID: <thunderbolt-test@example.invalid>',

@@ -44,6 +44,7 @@ var { MailServices } = ChromeUtils.importESModule(
 ChromeUtils.defineESModuleGetters(this, {
   FolderTreeProperties: "resource:///modules/FolderTreeProperties.sys.mjs",
   FolderUtils: "resource:///modules/FolderUtils.sys.mjs",
+  SpaceSidebarWidth: "resource:///modules/SpaceSidebarWidth.sys.mjs",
   UIDensity: "resource:///modules/UIDensity.sys.mjs",
   UIFontSize: "resource:///modules/UIFontSize.sys.mjs",
 });
@@ -185,6 +186,7 @@ var gDangerousLocalStorageDirs = [
 // called when the whole document loads
 // perform initialization here
 function onLoad() {
+  SpaceSidebarWidth.bindSplitter(document.getElementById("accountSidebarSplitter"));
   const selectedServer = document.documentElement.server;
   const selectPage = document.documentElement.selectPage || null;
 

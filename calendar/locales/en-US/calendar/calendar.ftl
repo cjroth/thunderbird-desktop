@@ -573,7 +573,7 @@ tooltip-calendar-disabled =
 tooltip-calendar-read-only =
     .title = The calendar { $name } is readonly
 
-task-edit-instructions = Click here to add a new task
+task-edit-instructions = Add a task…
 task-edit-instructions-readonly = Please select a writable calendar
 task-edit-instructions-capability = Please select a calendar that supports tasks
 
@@ -1253,14 +1253,14 @@ calendar-newtask-button =
     .tooltiptext = Create a new task
 
 calendar-unifinder-show-completed-todos =
-    .label = Show completed Tasks
+    .label = Show completed
 
 calendar-display-todos-checkbox =
     .label = Tasks in View
     .accesskey = k
 
 calendar-completed-tasks-checkbox =
-    .label = Show completed Tasks
+    .label = Show completed
     .accesskey = c
 
 calendar-only-workday-checkbox =
@@ -1415,6 +1415,12 @@ event-popover-start =
     .value = Starts
 event-popover-end =
     .value = Ends
+task-popover-due =
+    .value = Due
+task-popover-due-before-start = The due date must be on or after the start date. The previous date was restored.
+task-popover-close =
+    .aria-label = Close task editor
+    .title = Close
 event-popover-calendar =
     .value = Calendar
 event-popover-location =

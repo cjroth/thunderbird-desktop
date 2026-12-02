@@ -322,9 +322,11 @@ add_task(async function test_message_pane_restores_stored_size_on_startup() {
 
   const restoredWidth = 420;
   await SpecialPowers.pushPrefEnv({
-    set: [["mail.pane_config.dynamic", 2]],
+    set: [
+      ["mail.pane_config.dynamic", 2],
+      ["mail.spaces.sidebar.width", 280],
+    ],
   });
-  XULStoreUtils.setValue("messenger", "folderPaneBox", "width", 280);
   XULStoreUtils.setValue(
     "messenger",
     "messagepaneboxwrapper",
@@ -474,7 +476,6 @@ add_task(async function test_message_pane_restores_stored_size_on_startup() {
     }
   } finally {
     await SpecialPowers.popPrefEnv();
-    XULStoreUtils.removeValue("messenger", "folderPaneBox", "width");
     XULStoreUtils.removeValue("messenger", "messagepaneboxwrapper", "width");
     XULStoreUtils.removeValue(
       "messenger",
@@ -494,14 +495,11 @@ add_task(
     const restoredFolderWidth = 349;
     const restoredMessageWidth = 640;
     await SpecialPowers.pushPrefEnv({
-      set: [["mail.pane_config.dynamic", 2]],
+      set: [
+        ["mail.pane_config.dynamic", 2],
+        ["mail.spaces.sidebar.width", restoredFolderWidth],
+      ],
     });
-    XULStoreUtils.setValue(
-      "messenger",
-      "folderPaneBox",
-      "width",
-      restoredFolderWidth
-    );
     XULStoreUtils.setValue(
       "messenger",
       "messagepaneboxwrapper",
@@ -545,7 +543,6 @@ add_task(
       );
     } finally {
       await SpecialPowers.popPrefEnv();
-      XULStoreUtils.removeValue("messenger", "folderPaneBox", "width");
       XULStoreUtils.removeValue("messenger", "messagepaneboxwrapper", "width");
       XULStoreUtils.removeValue(
         "messenger",

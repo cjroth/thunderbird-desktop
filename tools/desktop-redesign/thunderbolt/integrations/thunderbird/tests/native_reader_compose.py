@@ -41,7 +41,7 @@ def check_compose(binary, gecko, profile, plain_text):
         until(lambda: chrome("return pane.gDBView?.rowCount === 1"), "fixture folder")
         chrome("pane.paneLayout.messagePaneVisible = true; pane.threadTree.selectedIndex = 0")
         until(lambda: chrome("return !!pane.messagePane.messageBrowser.contentWindow.gMessage"), "message")
-        until(lambda: chrome('return !!pane.document.querySelector(".reader-reply-launch")?.getBoundingClientRect().width'), "reader reply button")
+        until(lambda: chrome('return !!pane.messagePane.messageBrowser.contentDocument.getElementById("hdrReplyButton")?.getBoundingClientRect().width'), "message header Reply button")
         until(lambda: chrome("""
             const view = pane.messagePane.messageBrowser.contentWindow;
             return !!view.getMessagePaneBrowser().contentDocument?.querySelector(".moz-text-plain");
@@ -132,27 +132,20 @@ def check_compose(binary, gecko, profile, plain_text):
         until(lambda: chrome("return !!editor.gMsgCompose.compFields.draftId && !editor.gSaveOperationInProgress"), "saved forward")
         chrome('card.querySelector(".reader-compose-close").click()')
         until(lambda: chrome("return !card"), "closed forward")
-        chrome('pane.document.querySelector(".reader-reply-launch").click()')
+        chrome('pane.messagePane.messageBrowser.contentDocument.getElementById("hdrReplyButton").click()')
         wait_for_editor("inline reply")
         assert chrome('return editor.gMsgCompose.compFields.to.includes("fixture@example.invalid")')
         assert chrome('return editor.document.getElementById("msgSubject").value === "Re: Thunderbolt MCP sample"')
         assert chrome('return !Services.wm.getMostRecentWindow("msgcompose")')
         assert chrome("return editor.gMsgCompose.composeHTML") == (not plain_text)
         assert chrome("""
-            const message = pane.messagePane.messageBrowser;
-            const sheet = message.getBoundingClientRect();
+            const reader = pane.messagePane.getBoundingClientRect();
+            const sheet = pane.messagePane.messageBrowser.getBoundingClientRect();
             const draft = card.getBoundingClientRect();
-            const style = pane.getComputedStyle(card);
-            const sheetStyle = pane.getComputedStyle(message);
-            const radius = style.borderStartStartRadius;
-            return parseFloat(radius) > 0 && radius === style.borderStartEndRadius &&
-              sheetStyle.boxShadow.includes(sheetStyle.borderBlockEndColor) &&
-              sheetStyle.boxShadow.includes("0px " + radius + " 0px 0px") &&
-              parseFloat(style.borderEndStartRadius) > 0 && sheet.left === draft.left && sheet.right === draft.right &&
-              Math.abs(sheet.bottom - draft.top) < 1 &&
-              parseFloat(pane.getComputedStyle(message).borderBlockEndWidth) >= 8 &&
-              pane.getComputedStyle(pane.messagePane, "::before").content === "none";
-        """), "the sheet meets the full-width draft without painting behind its sides or bottom"
+            return sheet.left === reader.left && sheet.right === reader.right &&
+              draft.left === sheet.left && draft.right === sheet.right &&
+              Math.abs(sheet.bottom - draft.top) < 1 && Math.abs(draft.bottom - reader.bottom) < 1;
+        """), "the full-width inline reply sits flush against the message and the bottom of the pane"
         quote_state = """
             const button = editor.document.getElementById("readerComposeQuote");
             const body = editor.GetCurrentEditor().document.body;
@@ -232,7 +225,7 @@ def check_compose(binary, gecko, profile, plain_text):
             const folder = MailUtils.getExistingFolder(arguments[0]).QueryInterface(Ci.nsIMsgLocalMailFolder);
             const hdr = folder.addMessage([
               "From fixture@example.invalid Tue Nov 24 13:00:00 2026",
-              "From: Fixture <fixture@example.invalid>", "To: user@example.invalid",
+              "From: Fixture <fixture@example.invalid>", "To: fixture-user@example.invalid",
               "Subject: Re: Thunderbolt MCP sample", "Message-ID: <later@example.invalid>",
               "References: <thunderbolt-test@example.invalid>",
               "Date: Tue, 24 Nov 2026 13:00:00 +0000", "", "Later message", "",

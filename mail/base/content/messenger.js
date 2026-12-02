@@ -55,6 +55,7 @@ ChromeUtils.defineESModuleGetters(this, {
   PeriodicFilterManager: "resource:///modules/PeriodicFilterManager.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   SessionStoreManager: "resource:///modules/SessionStoreManager.sys.mjs",
+  SpaceSidebarWidth: "resource:///modules/SpaceSidebarWidth.sys.mjs",
   msgDBCacheManager: "resource:///modules/MsgDBCacheManager.sys.mjs",
 });
 

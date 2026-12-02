@@ -6,7 +6,7 @@ import { brandingColorTokens } from '@shared/branding'
 import { activateLocale } from '@/i18n'
 import { resolveLocale } from '@/i18n/resolve-locale'
 import { applyBranding } from './branding'
-import { useThunderbirdAppearance } from './thunderbird'
+import { type SidebarSize, useThunderbirdAppearance } from './thunderbird'
 
 type ThunderbirdAppearance = {
   mode: 'light' | 'dark'
@@ -17,9 +17,12 @@ type ThunderbirdAppearance = {
   buttonRadius: string
   panelRadius: string
   buttonHeight: string
+  sidebarMetrics: Record<string, string>
 }
 
 type ThunderbirdAppearanceApi = {
+  getSidebarSize: () => Promise<SidebarSize | null>
+  onSidebarWidthChanged: { addListener: (callback: (width: number) => void) => void }
   getAppearance: () => Promise<ThunderbirdAppearance>
   onAppearanceChanged: { addListener: (callback: (appearance: ThunderbirdAppearance) => void) => void }
 }
@@ -43,6 +46,10 @@ const applyAppearance = async (appearance: ThunderbirdAppearance): Promise<void>
   root.style.setProperty('--touch-height-sm', buttonHeight)
   root.style.setProperty('--touch-height-control', buttonHeight)
 
+  for (const [name, value] of Object.entries(appearance.sidebarMetrics)) {
+    root.style.setProperty('--space-sidebar-' + name, value)
+  }
+
   const colors = Object.fromEntries(
     brandingColorTokens
       .filter((token) => appearance.colors[token] && CSS.supports('color', appearance.colors[token]))
@@ -65,6 +72,17 @@ export const installThunderbirdAppearance = async (): Promise<void> => {
   thunderboltPanel.onAppearanceChanged.addListener((appearance) => {
     current = applyAppearance(appearance)
   })
-  const initial = await thunderboltPanel.getAppearance()
+  let latestWidth: number | undefined
+  thunderboltPanel.onSidebarWidthChanged.addListener((width) => {
+    latestWidth = width
+    const sidebar = useThunderbirdAppearance.getState().sidebar
+    if (sidebar) {
+      useThunderbirdAppearance.setState({ sidebar: { ...sidebar, width } })
+    }
+  })
+  const [initial, sidebar] = await Promise.all([thunderboltPanel.getAppearance(), thunderboltPanel.getSidebarSize()])
+  if (sidebar) {
+    useThunderbirdAppearance.setState({ sidebar: { ...sidebar, width: latestWidth ?? sidebar.width } })
+  }
   await (current ?? applyAppearance(initial))
 }

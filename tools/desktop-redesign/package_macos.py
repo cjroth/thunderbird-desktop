@@ -40,6 +40,7 @@ MAIL_SKIN_MANIFEST = "mail/themes/shared/jar.inc.mn"
 MESSENGER = "chrome/messenger/content/messenger/messenger.xhtml"
 BRANDING = "mail/branding/thunderbird/"
 INCLUDES = {
+    "mail/components/im/content/chat-messenger.inc.xhtml": MESSENGER,
     "calendar/base/calendar.js": "defaults/pref/calendar.js",
     "calendar/base/content/calendar-context-menus-and-tooltips.inc.xhtml": MESSENGER,
     "calendar/base/content/calendar-menu-events-tasks.inc.xhtml": MESSENGER,
@@ -226,7 +227,22 @@ def get_entries(pristine, *, source=SOURCE, base=BASE, packaged_base=None,
             unifdef = ["unifdef", "-t", "-x2", "-DXP_MACOSX", "-UXP_WIN"]
             before = subprocess.check_output(unifdef, input=before)
             after = subprocess.check_output(unifdef, input=after)
-        entries[name] = overlay(path, before, after, current)
+        try:
+            entries[name] = overlay(path, before, after, current)
+        except ValueError:
+            if not path.endswith(".xhtml") or not packaged_base:
+                raise
+            # A long-lived fork can move the same markup more than once. Apply
+            # those edits in order when the squashed diff loses its unique anchor.
+            revisions = git("log", "--format=%H", "--reverse", "--first-parent",
+                            packaged_base + "..HEAD", "--", path, source=source).splitlines()
+            for revision in revisions:
+                intermediate = subprocess.check_output(
+                    unifdef, input=git("show", revision.decode() + ":" + path, source=source)
+                )
+                current = overlay(path, before, intermediate, current)
+                before = intermediate
+            entries[name] = overlay(path, before, after, current)
     return entries
 
 
@@ -266,9 +282,10 @@ def package(daily, xpi, output):
                 pristine, source=SOURCE, base=BASE, packaged_base=DAILY, includes=includes,
                 new_resources={
                     **{MODULE_DIR + n: "modules/gloda/" + n for n in SEMANTIC_MODULES},
+                    "mail/modules/SpaceSidebarWidth.sys.mjs": "modules/SpaceSidebarWidth.sys.mjs",
                     **new_calendar_resources(),
                 },
-                manifests=(module_manifest, CALENDAR_BUILD, *CALENDAR_MANIFESTS, MAIL_SKIN_MANIFEST),
+                manifests=(module_manifest, "mail/modules/moz.build", CALENDAR_BUILD, *CALENDAR_MANIFESTS, MAIL_SKIN_MANIFEST),
             )
             with zipfile.ZipFile(stage / ARCHIVE, "w", compression=zipfile.ZIP_DEFLATED) as packed:
                 for item in pristine.infolist():

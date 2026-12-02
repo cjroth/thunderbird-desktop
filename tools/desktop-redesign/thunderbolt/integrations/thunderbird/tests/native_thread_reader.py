@@ -42,7 +42,7 @@ def run(binary, gecko, *, indexed):
                 `From: ${id === "standalone" ? "Independent Regional Communications and Operations Team" : id} <${id}@example.invalid>`,
                 "To: reader@example.invalid",
                 `Date: Tue, 24 Nov 2026 ${10 + index}:00:00 +0000`,
-                `Subject: ${parents.length ? "Re: " : ""}${id === "standalone" ? "Independent " + "subject ".repeat(40) : "Thread fixture"}`,
+                `Subject: ${parents.length ? "Re: " : ""}${id === "standalone" ? "Independent" : "Thread fixture"} ${"long subject ".repeat(40)}end`,
                 `Message-ID: <${id}@example.invalid>`,
                 ...(parents.length ? [
                   `References: ${parents.map(parent => "<" + parent + "@example.invalid>").join(" ")}`,
@@ -113,9 +113,9 @@ def run(binary, gecko, *, indexed):
         def expect_reply_to(active, *, via_button=False):
             if via_button:
                 until(lambda: chrome("""
-                    return !!pane.messagePane.querySelector(".reader-reply-launch")?.getBoundingClientRect().width;
-                """), "reader reply button")
-                chrome('pane.messagePane.querySelector(".reader-reply-launch").click()')
+                    return !!pane.messagePane.activeMessageBrowser?.contentDocument.getElementById("hdrReplyButton")?.getBoundingClientRect().width;
+                """), "message header Reply button")
+                chrome('pane.messagePane.activeMessageBrowser.contentDocument.getElementById("hdrReplyButton").click()')
             else:
                 chrome('pane.commandController.doCommand("cmd_reply")')
             until(lambda: chrome("return editor?.composeEditorReady"), f"inline reply to {active}")
@@ -260,6 +260,14 @@ def run(binary, gecko, *, indexed):
         expect_reply_to("standalone", via_button=True)
         click_row("original")
         expect_thread("latest")
+        assert chrome("""
+            const title = view.shadowRoot.querySelector(".title");
+            const style = pane.getComputedStyle(title);
+            return title.scrollWidth > title.clientWidth &&
+              style.textOverflow === "ellipsis" &&
+              title.getBoundingClientRect().height <= Math.ceil(parseFloat(style.lineHeight)) &&
+              title.title === view.messages[0].mime2DecodedSubject;
+        """), "A long conversation subject fits on one line and exposes the full subject on hover"
         expect_reply_to("latest")
 
         click_row("original", twisty=True)
@@ -277,7 +285,7 @@ def run(binary, gecko, *, indexed):
         assert chrome("""
             return articles.length === 3 &&
               articles.every(row => row.querySelector("button").ariaExpanded === "false") &&
-              pane.messagePane.querySelector(".reader-reply-entry").hidden &&
+              !pane.messagePane.activeMessageBrowser &&
               !pane.commandController.isCommandEnabled("cmd_reply");
         """)
         select_standalone()

@@ -106,8 +106,12 @@ async function loadCalendarComponent() {
   taskViewOnLoad();
   taskEdit.onLoad();
 
+  window.SpaceSidebarWidth.bindXULSplitter(
+    document.getElementById("calsidebar_splitter"),
+    document.getElementById("calSidebar")
+  );
+
   for (const [id, attribute] of [
-    ["calSidebar", "width"],
     ["bottom-events-box", "height"],
     ["todo-tab-panel", "height"],
     ["calendar-task-details-container", "height"],
@@ -203,6 +207,9 @@ function doMidnightUpdate() {
     todayMinimonth.showMonth(todayMinimonth.value);
     const minidayMinimonth = document.getElementById("miniday-dropdown-minimonth");
     minidayMinimonth.showMonth(minidayMinimonth.value);
+    if (TodayPane.isVisible && document.getElementById("todo-tab-panel").isVisible()) {
+      TodayPane.updateCalendarToDoUnifinder();
+    }
   }
 
   for (const view of getViewBox().children) {
@@ -226,6 +233,7 @@ function doMidnightUpdate() {
   // The unifinder filter may be set relative to the current day, so we need
   // to ensure that it is up-to-date.
   refreshUnifinderFilterInterval();
+  window.taskWorkspace.refresh();
 
   // Update today's date on todaypane button.
   updateTodayPaneButtonDate();

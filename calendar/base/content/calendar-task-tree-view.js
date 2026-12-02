@@ -156,6 +156,7 @@ class CalendarTaskTreeView {
     }
 
     this.tree.endUpdateBatch();
+    this.tree.dispatchEvent(new CustomEvent("task-items-changed"));
   }
 
   /**
@@ -168,6 +169,7 @@ class CalendarTaskTreeView {
       this.tree.mHash2Index = {};
       this.tree.rowCountChanged(0, -count);
       this.tree.view.selection.clearSelection();
+      this.tree.dispatchEvent(new CustomEvent("task-items-changed"));
     }
   }
 

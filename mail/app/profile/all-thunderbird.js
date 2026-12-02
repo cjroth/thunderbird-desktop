@@ -408,6 +408,7 @@ pref("mail.ui-rdf.version", 0);
 pref("mailnews.attachments.display.start_expanded", false);
 // hidden pref for changing how we present attachments in the message pane
 pref("mail.pane_config.dynamic", 2);
+pref("mail.spaces.sidebar.width", 220);
 pref("mailnews.start_page.enabled", false);
 pref("mail.fixed_width_messages", false);
 // Show readable names in message lists. The reader exposes the full address.

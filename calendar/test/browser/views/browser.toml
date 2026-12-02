@@ -42,6 +42,8 @@ subsuite = "thunderbird"
 
 ["browser_propertyChanges.js"]
 
+["browser_taskLayouts.js"]
+
 ["browser_taskView.js"]
 
 ["browser_viewSwitch.js"]

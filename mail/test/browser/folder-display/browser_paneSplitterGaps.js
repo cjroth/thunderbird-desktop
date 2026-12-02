@@ -148,9 +148,11 @@ function assertPaneGeometry(about3Pane, when) {
 add_task(async function test_classic_layout_has_no_pane_gaps() {
   const restoredHeight = 350;
   await SpecialPowers.pushPrefEnv({
-    set: [["mail.pane_config.dynamic", 0]],
+    set: [
+      ["mail.pane_config.dynamic", 0],
+      ["mail.spaces.sidebar.width", 250],
+    ],
   });
-  XULStoreUtils.setValue("messenger", "folderPaneBox", "width", 250);
   XULStoreUtils.setValue(
     "messenger",
     "messagepaneboxwrapper",
@@ -310,7 +312,6 @@ add_task(async function test_classic_layout_has_no_pane_gaps() {
     assertPaneGeometry(about3Pane, "after resizing following a drag");
   } finally {
     await SpecialPowers.popPrefEnv();
-    XULStoreUtils.removeValue("messenger", "folderPaneBox", "width");
     XULStoreUtils.removeValue("messenger", "messagepaneboxwrapper", "height");
     XULStoreUtils.removeValue(
       "messenger",

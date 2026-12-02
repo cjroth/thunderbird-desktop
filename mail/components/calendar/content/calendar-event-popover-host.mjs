@@ -45,12 +45,12 @@ function findAnchor(args, trigger) {
       }
     }
   }
-  // macOS leaves buttons unfocused after a mouse click. The layout exposes
-  // one New Event button at a time, depending on whether its sidebar is open.
+  // macOS leaves buttons unfocused after a mouse click.
   if (args.mode == "new") {
-    for (const button of document.querySelectorAll(
-      "#sidePanelNewEvent, #calendarHeaderNewEvent"
-    )) {
+    const selector = item.isTodo()
+      ? "#sidePanelNewTask, #calendar-add-task-button, #todaypane-new-task-button"
+      : "#sidePanelNewEvent, #calendarHeaderNewEvent";
+    for (const button of document.querySelectorAll(selector)) {
       if (button.getClientRects().length) {
         return button;
       }
@@ -124,7 +124,9 @@ export async function showEventPopover(args, trigger) {
   }
 
   const slot =
-    args.mode == "new" && trigger?.matches?.(".fgdragbox, .multiday-hour-box")
+    args.calendarEvent.isEvent() &&
+    args.mode == "new" &&
+    trigger?.matches?.(".fgdragbox, .multiday-hour-box")
       ? trigger.closest("calendar-event-column")
       : null;
   const anchor = slot

@@ -854,6 +854,3 @@ reader-compose-expand =
 reader-compose-restore =
     .aria-label = Show original message
     .title = Show original message
-reader-write-reply = Write a reply…
-# $sender is the name of the person who will receive the reply.
-reader-reply-to-sender = Reply to { $sender }…

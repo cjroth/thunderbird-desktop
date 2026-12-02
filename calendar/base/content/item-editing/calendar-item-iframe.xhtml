@@ -467,6 +467,9 @@
         </html:td>
       </html:tr>
 
+      <html:tr id="popover-date-notice" class="event-popover-only" hidden="hidden">
+        <html:td colspan="2"><html:span role="alert"></html:span></html:td>
+      </html:tr>
       <html:tr id="event-grid-todo-status-row" class="todo-only">
         <html:th>
           <label
@@ -796,7 +799,7 @@
       <html:tr class="event-popover-only event-option">
         <html:td colspan="2">
           <hbox class="event-popover-extra-actions">
-            <button command="cmd_attendees" label="&event.invite.attendees.label;" />
+            <button class="event-only" command="cmd_attendees" label="&event.invite.attendees.label;" />
             <button command="cmd_attach_url" label="&event.attachments.popup.attachPage.label;" />
           </hbox>
           <html:form id="event-link-form" class="event-link-form" hidden="hidden">
@@ -822,7 +825,7 @@
           </html:select>
         </html:td>
       </html:tr>
-      <html:tr class="event-popover-only event-option scheduling-option">
+      <html:tr class="event-popover-only event-option scheduling-option event-only">
         <html:th><html:label for="event-popover-showTimeAs">&event.menu.options.show.time.label;</html:label></html:th>
         <html:td>
           <html:select id="event-popover-showTimeAs" data-config="showTimeAs" disable-on-readonly="true">
@@ -832,7 +835,7 @@
           </html:select>
         </html:td>
       </html:tr>
-      <html:tr class="event-popover-only event-option scheduling-option">
+      <html:tr class="event-popover-only event-option scheduling-option event-only">
         <html:th><html:label for="event-popover-status">&newevent.status.label;</html:label></html:th>
         <html:td>
           <html:select id="event-popover-status" data-config="status" disable-on-readonly="true">
@@ -857,7 +860,7 @@
       <html:tr class="event-popover-only event-option scheduling-option">
         <html:td colspan="2">
           <hbox class="event-popover-extra-actions">
-            <checkbox id="event-popover-duration" data-l10n-id="event-popover-duration" />
+            <checkbox id="event-popover-duration" class="event-only" data-l10n-id="event-popover-duration" />
             <checkbox id="event-popover-timezone" label="&event.menu.options.timezone2.label;" />
           </hbox>
         </html:td>

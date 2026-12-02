@@ -27,6 +27,7 @@ var { calendarDeactivator } = ChromeUtils.importESModule(
 
 ChromeUtils.defineESModuleGetters(this, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+  SpaceSidebarWidth: "resource:///modules/SpaceSidebarWidth.sys.mjs",
   UIDensity: "resource:///modules/UIDensity.sys.mjs",
   UIFontSize: "resource:///modules/UIFontSize.sys.mjs",
 });
@@ -150,6 +151,7 @@ function register_module(categoryName, categoryObject) {
 }
 
 async function init() {
+  SpaceSidebarWidth.bindSplitter(document.getElementById("settingsSidebarSplitter"));
   register_module("paneGeneral", gGeneralPane);
   register_module("paneAppearance", appearancePane);
   register_module("paneNotifications", notificationsPane);

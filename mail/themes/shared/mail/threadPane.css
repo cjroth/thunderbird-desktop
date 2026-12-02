@@ -5,7 +5,6 @@
 @import url("chrome://messenger/skin/shared/threadCard.css");
 
 :root {
-  --thread-pane-header-padding: 3px;
   --thread-pane-container-gap: 3px;
   --tree-row-padding: 3px;
 
@@ -15,7 +14,6 @@
 
   &[uidensity="touch"] {
     --thread-pane-container-gap: 6px;
-    --thread-pane-header-padding: 6px;
   }
 
   @media not (prefers-contrast) {
@@ -571,48 +569,21 @@ tr[data-properties~="outgoing"].selected .correspondentcol-column {
 /* Header bar */
 
 .list-header-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 3px;
   color: var(--color-text-base);
-  padding-inline: var(--thread-pane-header-padding);
   background-color: var(--color-surface-base);
   border-block-end: 1px solid var(--color-surface-border);
 }
 
-.list-header-bar-container-start,
 .list-header-bar-container-end {
   display: flex;
   align-items: center;
-  gap: 3px;
   overflow: hidden;
-  padding: var(--thread-pane-header-padding) 3px;
-}
-
-.list-header-bar-container-start {
-  flex-shrink: 1;
+  gap: 2px;
+  padding: 2px;
 }
 
 .list-header-bar-container-end .button:focus-visible {
   outline-offset: 1px;
-}
-
-.list-header-title {
-  font-size: 1.2rem;
-  font-weight: 600;
-  margin-block: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  flex-shrink: 1;
-  text-overflow: ellipsis;
-}
-
-.thread-pane-count-info {
-  white-space: nowrap;
-  font-size: 1rem;
-  font-weight: normal;
-  padding-inline-start: 9px;
 }
 
 #threadPaneQuickFilterButton {
@@ -627,44 +598,9 @@ tr[data-properties~="outgoing"].selected .correspondentcol-column {
 }
 
 #threadPane .list-header-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  box-sizing: border-box;
-  padding: 20px 16px 0;
-  gap: 10px 8px;
-
-  &:has(#threadPaneFolderName:not([hidden])) {
-    min-block-size: var(--desk-pane-header-height);
-    grid-template-rows: auto max-content;
-  }
-
-  &[hidden] {
-    display: none;
-  }
-
-  & .list-header-bar-container-start {
-    min-inline-size: 0;
-    flex-wrap: wrap;
-    gap: 2px 9px;
-    padding: 0;
-  }
-
-  & .list-header-bar-container-end {
-    gap: 2px;
-    padding: 2px;
-  }
-
-  & .list-header-title {
-    min-inline-size: 0;
-    font: 650 1.9rem/1.2 var(--desk-font, system-ui);
-    letter-spacing: -0.045em;
-  }
-
-  & .thread-pane-count-info {
-    padding: 0;
-    font-size: 0.8rem;
-    font-variant-numeric: tabular-nums;
+  &:has(#threadPaneFolderName[hidden]) {
+    min-block-size: auto;
+    grid-template-rows: auto;
   }
 
   & #threadPaneFolderCountContainer {
@@ -690,71 +626,8 @@ tr[data-properties~="outgoing"].selected .correspondentcol-column {
   }
 }
 
-.mail-scopes {
-  --scope-padding-inline: 10px;
-  --scope-baseline-gap: 4px;
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 2px;
-  align-items: end;
-  min-inline-size: 0;
-  margin-inline-start: calc(-1 * var(--scope-padding-inline));
-  overflow-x: auto;
-  scrollbar-width: thin;
-
-  & button {
-    appearance: none;
-    position: relative;
-    display: block;
-    min-inline-size: 0;
-    min-block-size: 28px;
-    flex: 0 0 auto;
-    padding: 4px var(--scope-padding-inline);
-    margin: 0 0 var(--scope-baseline-gap);
-    border: 0;
-    border-radius: var(--button-border-radius);
-    background: transparent;
-    color: var(--desk-muted);
-    font: 550 0.92rem/1.4 var(--desk-font, system-ui);
-
-    &:hover {
-      background-color: var(--toolbar-button-hover-background-color);
-      color: var(--desk-ink);
-    }
-
-    &[aria-pressed="true"] {
-      color: var(--desk-accent);
-
-      &::after {
-        content: "";
-        position: absolute;
-        inset-inline: var(--scope-padding-inline);
-        inset-block-end: calc(-1 * var(--scope-baseline-gap));
-        border-block-end: 2px solid currentColor;
-      }
-    }
-
-    @media (forced-colors: active) {
-      &:hover {
-        outline: 1px solid ButtonText;
-        outline-offset: -1px;
-      }
-    }
-
-    &:focus-visible {
-      outline: var(--focus-outline);
-      outline-offset: -2px;
-    }
-  }
-}
-
 #threadPaneHeaderBar:has(#threadPaneFolderName[hidden]) .mail-scopes {
   display: none;
-}
-
-:root[uidensity="compact"] #threadPane .list-header-bar {
-  gap: 7px;
-  padding-block-start: 9px;
 }
 
 @media (prefers-contrast: no-preference) and (forced-colors: none) {

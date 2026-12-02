@@ -66,13 +66,13 @@ async function taskAddUndoRedoTask(undoId, redoId) {
   Assert.ok(await isDisabled(redo), `#${redoId} is disabled`);
 
   const newBtn = document.getElementById("sidePanelNewTask");
-  const windowPromise = CalendarTestUtils.waitForEventDialog("edit");
   EventUtils.synthesizeMouseAtCenter(newBtn, {});
-
-  const win = await windowPromise;
-  const iframeWin = win.document.getElementById("calendar-item-panel-iframe").contentWindow;
-  await CalendarTestUtils.items.setData(win, iframeWin, { title: "New Task" });
-  await CalendarTestUtils.items.saveAndCloseItemDialog(win);
+  const popover = await CalendarTestUtils.waitForEventPopover(window, "edit");
+  const iframeWin = popover.querySelector("#calendar-event-popover-editor").contentWindow;
+  await CalendarTestUtils.items.setData(window, iframeWin, { title: "New Task" });
+  const closed = BrowserTestUtils.waitForEvent(popover, "close");
+  EventUtils.synthesizeMouseAtCenter(popover.querySelector("#event-popover-save"), {}, window);
+  await closed;
 
   const tree = document.querySelector("#calendar-task-tree");
   const refreshPromise = BrowserTestUtils.waitForEvent(tree, "refresh");
@@ -215,6 +215,7 @@ async function testDeleteUndoRedoTask(undoId, redoId) {
  * Ensure the menu bar is visible and navigate to the task view.
  */
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.tasks.layout", "table"]] });
   registerCleanupFunction(() => {
     CalendarTestUtils.removeCalendar(calendar);
   });

@@ -1,0 +1,244 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+ * You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+.task-daybook {
+  --daybook-gutter: clamp(18px, 4%, 48px);
+  --daybook-gap: 0.85rem;
+  --daybook-calendar-column: max-content;
+  container: task-daybook / inline-size;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 1.6rem var(--daybook-gutter) 2.5rem;
+  color: var(--desk-ink);
+  font-family: system-ui, sans-serif;
+}
+
+.task-daybook:has(.daybook-calendar) {
+  --daybook-calendar-column: clamp(7rem, 18%, 12rem);
+}
+
+.daybook-section + .daybook-section {
+  margin-block-start: 1.75rem;
+}
+
+.daybook-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-block-end: 0.45rem;
+}
+
+.daybook-period {
+  min-inline-size: 0;
+  margin: 0;
+  font-weight: 600;
+  font-size: 1.2rem;
+  line-height: 1.3;
+  letter-spacing: -0.024em;
+  overflow-wrap: anywhere;
+}
+
+.daybook-section[data-period="today"] .daybook-heading {
+  margin-block-end: 0.6rem;
+}
+
+.daybook-section[data-period="today"] .daybook-period {
+  color: var(--desk-accent);
+  font-size: 1.85rem;
+  font-weight: 630;
+  letter-spacing: -0.045em;
+}
+
+.daybook-heading-date,
+.daybook-calendar,
+.daybook-due {
+  color: var(--desk-muted);
+  font-weight: 400;
+  font-size: 0.93rem;
+  line-height: 1.4;
+}
+
+.daybook-entries {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-daybook .task-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) var(--daybook-calendar-column);
+  align-items: center;
+  gap: var(--daybook-gap);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 2.85rem;
+  margin-inline: -0.5rem;
+  padding: 0.42rem 0.5rem;
+  border-radius: 5px;
+}
+
+.task-daybook .daybook-dated .task-entry {
+  grid-template-columns: auto minmax(0, 1fr) 5.4rem var(--daybook-calendar-column);
+}
+
+.task-daybook .task-entry:is(:hover, :focus-within) {
+  background-color: color-mix(in srgb, var(--desk-muted) 7%, transparent);
+}
+
+.task-daybook .task-open {
+  grid-area: 1 / 2;
+  justify-self: stretch;
+  min-inline-size: 0;
+  line-height: 1.4;
+  text-align: start;
+}
+
+.task-daybook .task-name {
+  color: var(--desk-ink);
+  font: 400 1.14rem/1.42 system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.task-daybook .task-check {
+  grid-area: 1 / 1;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.daybook-calendar {
+  grid-area: 1 / -2 / 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-inline-size: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.daybook-calendar::before {
+  content: "";
+  flex: none;
+  inline-size: 0.38rem;
+  block-size: 0.38rem;
+  border-radius: 50%;
+  background: var(--daybook-calendar-color, var(--desk-muted));
+}
+
+.daybook-due {
+  grid-area: 1 / 3;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.daybook-section[data-period="overdue"] .daybook-due {
+  color: var(--desk-warning-ink);
+}
+
+.daybook-section:is([data-period="done"], [data-period="cancelled"]) .task-name {
+  color: var(--desk-muted);
+}
+
+@container task-daybook (max-width: 34rem) {
+  .task-daybook:not(.daybook-sidebar) .task-entry {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+
+  .task-daybook:not(.daybook-sidebar) .daybook-calendar {
+    grid-area: 2 / 2;
+  }
+}
+
+@container task-daybook (max-width: 24rem) {
+  .task-daybook:not(.daybook-sidebar) .task-entry {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .task-daybook:not(.daybook-sidebar) .task-open {
+    grid-column: 2 / -1;
+  }
+
+  .task-daybook:not(.daybook-sidebar) .daybook-due {
+    grid-area: 2 / 2;
+    text-align: start;
+  }
+
+  .task-daybook:not(.daybook-sidebar) .daybook-dated .daybook-calendar {
+    grid-area: 2 / 3;
+  }
+}
+
+.daybook-sidebar {
+  --daybook-gap: 0.6rem;
+  padding: 1rem var(--agenda-gutter, 1rem) 1.3rem;
+}
+
+.daybook-sidebar .daybook-section + .daybook-section {
+  margin-block-start: 1.25rem;
+}
+
+.daybook-sidebar .daybook-heading {
+  gap: 0.3rem 0.55rem;
+  margin-block-end: 0.25rem;
+}
+
+.daybook-sidebar .daybook-period {
+  font-size: 1rem;
+}
+
+.daybook-sidebar .daybook-section[data-period="today"] .daybook-period {
+  font-size: 1.35rem;
+}
+
+.daybook-sidebar .daybook-heading-date,
+.daybook-sidebar .daybook-due {
+  font-size: 0.87rem;
+}
+
+.daybook-sidebar .daybook-heading-date {
+  margin-inline-start: auto;
+}
+
+.daybook-sidebar .task-entry {
+  grid-template-columns: auto minmax(0, 1fr);
+  min-block-size: 2.35rem;
+  gap: 0 var(--daybook-gap);
+  padding-block: 0.34rem;
+}
+
+.daybook-sidebar .daybook-dated .task-entry {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.daybook-sidebar .task-check {
+  grid-area: 1 / 1;
+  inline-size: 1.12rem;
+  block-size: 1.12rem;
+}
+
+.daybook-sidebar .task-open {
+  grid-area: 1 / 2;
+}
+
+.daybook-sidebar .daybook-due {
+  grid-area: 1 / 3;
+  text-align: end;
+}
+
+.daybook-sidebar .task-name {
+  font-size: 1rem;
+}
+
+@container task-daybook (max-width: 17rem) {
+  .daybook-sidebar .daybook-dated .task-entry {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .daybook-sidebar .daybook-due {
+    grid-area: 2 / 2;
+    text-align: start;
+  }
+}

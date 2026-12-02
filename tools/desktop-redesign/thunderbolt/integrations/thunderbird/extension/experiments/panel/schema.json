@@ -9,6 +9,7 @@
           "mode": { "type": "string", "enum": ["light", "dark"] },
           "locale": { "type": "string" },
           "colors": { "type": "object", "additionalProperties": { "type": "string" } },
+          "sidebarMetrics": { "type": "object", "additionalProperties": { "type": "string" } },
           "fontFamily": { "type": "string" },
           "fontSize": { "type": "string" },
           "buttonRadius": { "type": "string" },
@@ -19,9 +20,21 @@
     ],
     "functions": [
       { "name": "openNewTab", "type": "function", "async": true, "parameters": [] },
+      { "name": "getSidebarSize", "type": "function", "async": true, "parameters": [] },
+      {
+        "name": "setSidebarWidth",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "width", "type": "integer" }]
+      },
       { "name": "getAppearance", "type": "function", "async": true, "parameters": [] }
     ],
     "events": [
+      {
+        "name": "onSidebarWidthChanged",
+        "type": "function",
+        "parameters": [{ "name": "width", "type": "integer" }]
+      },
       {
         "name": "onAppearanceChanged",
         "type": "function",

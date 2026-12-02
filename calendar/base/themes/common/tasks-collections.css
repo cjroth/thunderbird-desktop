@@ -1,0 +1,202 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+.task-collections {
+  --collection-control: 1.4rem;
+  --collection-indent: 0.95rem;
+  --collection-row-inset: 0.55rem;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: 2rem clamp(18px, 4%, 48px);
+  container: task-collections / inline-size;
+  color: var(--desk-ink);
+  font-family: system-ui, sans-serif;
+}
+
+.task-collection + .task-collection {
+  margin-block-start: 1.25rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--desk-line) 70%, transparent);
+}
+
+.task-collection-header,
+.task-collection .task-entry {
+  display: grid;
+  grid-template-columns: var(--collection-control) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--collection-indent);
+  min-inline-size: 0;
+  padding-inline: var(--collection-row-inset);
+}
+
+.task-collection-header {
+  margin-block-end: 0.55rem;
+  padding-block: 0.35rem;
+}
+
+.task-collection-mark {
+  justify-self: center;
+  inline-size: 0.74rem;
+  block-size: 0.74rem;
+  border: 1px solid color-mix(in srgb, var(--collection-color) 80%, var(--desk-ink));
+  border-radius: 50%;
+  background-color: var(--collection-color);
+  box-sizing: border-box;
+}
+
+.task-collection-name {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.48rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.task-collection-count,
+.task-collection-due {
+  color: var(--desk-muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-collection-list {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-collection .task-entry {
+  box-sizing: border-box;
+  min-block-size: 2.85rem;
+  border-radius: 0.4rem;
+
+  &:hover {
+    background: color-mix(in srgb, var(--desk-ink) 4%, var(--desk-surface));
+  }
+}
+
+.task-collection .task-entry .task-check {
+  justify-self: center;
+  inline-size: var(--collection-control);
+  block-size: var(--collection-control);
+}
+
+.task-collection .task-entry .task-open {
+  justify-self: stretch;
+  min-inline-size: 0;
+  padding-block: 0.55rem;
+  font: 450 1.17rem/1.4 system-ui, sans-serif;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.task-collection-due {
+  text-align: end;
+
+  &[data-period="overdue"] {
+    color: var(--desk-warning-ink);
+  }
+}
+
+.task-collections-sidebar {
+  --collection-control: 1.18rem;
+  --collection-indent: 0.64rem;
+  --collection-row-inset: 0.32rem;
+  padding: 0.65rem clamp(8px, 4%, 18px) 1.25rem;
+}
+
+.task-collections-sidebar .task-collection + .task-collection {
+  margin-block-start: 0.8rem;
+  padding-block-start: 0.85rem;
+}
+
+.task-collections-sidebar .task-collection-header {
+  grid-template-columns: var(--collection-control) minmax(0, 1fr) auto auto;
+  min-block-size: 2rem;
+  margin-block: 0 0.2rem;
+  list-style: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+
+  &::after {
+    content: "";
+    grid-column: 4;
+    inline-size: 0.95rem;
+    block-size: 0.95rem;
+    -moz-context-properties: stroke;
+    stroke: var(--desk-muted);
+    background: var(--icon-nav-right-sm) center / contain no-repeat;
+  }
+
+  &:dir(rtl)::after {
+    transform: rotate(180deg);
+  }
+
+  &:hover {
+    background: var(--desk-canvas);
+  }
+}
+
+.task-collections-sidebar .task-collection[open] > .task-collection-header {
+  &::after {
+    background-image: var(--icon-nav-down-sm);
+    transform: none;
+  }
+
+  & .task-collection-count {
+    display: none;
+  }
+}
+
+.task-collections-sidebar .task-collection-name {
+  font-size: 1.13rem;
+  letter-spacing: -0.015em;
+}
+
+.task-collections-sidebar .task-collection-count,
+.task-collections-sidebar .task-collection-due {
+  font-size: 0.94rem;
+}
+
+.task-collections-sidebar .task-collection .task-entry {
+  min-block-size: 2.35rem;
+}
+
+.task-collections-sidebar .task-collection .task-open {
+  font-size: 1.07rem;
+}
+
+@container task-collections (max-width: 26rem) {
+  .task-collection .task-entry {
+    grid-template-columns: var(--collection-control) minmax(0, 1fr);
+    column-gap: var(--collection-indent);
+    row-gap: 0;
+    align-items: start;
+    padding-block: 0.35rem;
+
+    & .task-check {
+      margin-block-start: 0.14rem;
+    }
+
+    & .task-open {
+      padding-block: 0;
+    }
+  }
+
+  .task-collection-due {
+    grid-column: 2;
+    text-align: start;
+  }
+}
+
+@media (forced-colors: active) {
+  .task-collection-mark {
+    border-color: CanvasText;
+  }
+}

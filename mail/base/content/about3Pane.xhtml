@@ -65,25 +65,29 @@
 <body id="paneLayout" is="pane-layout" class="layout-classic">
   <div id="folderPane" class="collapsed-by-splitter" tabindex="-1">
     <img is="drop-indicator" id="dropIndicator" horizontal="horizontal" />
-    <div id="folderPaneHeaderBar" class="sidebar-panel-header" hidden="hidden">
-      <button id="folderPaneWriteMessage"
-              class="button button-primary icon-button"
-              data-l10n-id="folder-pane-compose-command"
-              type="button"
-              disabled="disabled">
-        <span data-l10n-id="folder-pane-compose-action"></span>
-        <kbd data-l10n-id="folder-pane-compose-shortcut" aria-hidden="true"></kbd>
-      </button>
-      <h2 class="folder-pane-title" data-l10n-id="folder-pane-header-label"></h2>
-      <button id="folderPaneGetMessages"
-              class="button button-flat icon-button icon-only"
-              data-l10n-id="folder-pane-get-messages-button"
-              type="button"
-              disabled="disabled"></button>
-      <button id="folderPaneMoreButton"
-              class="button button-flat icon-button icon-only"
-              data-l10n-id="folder-pane-more-menu-button"
-              type="button"></button>
+    <div id="folderPaneHeaderBar" hidden="hidden">
+      <div class="space-sidebar-actions">
+        <button id="folderPaneWriteMessage"
+                class="button button-primary space-sidebar-primary"
+                data-l10n-id="folder-pane-compose-command"
+                type="button"
+                disabled="disabled">
+          <span data-l10n-id="folder-pane-compose-action"></span>
+          <kbd data-l10n-id="folder-pane-compose-shortcut" aria-hidden="true"></kbd>
+        </button>
+      </div>
+      <div class="folder-pane-tools">
+        <h2 class="space-sidebar-section-title" data-l10n-id="folder-pane-header-label"></h2>
+        <button id="folderPaneGetMessages"
+                class="button button-flat icon-button icon-only"
+                data-l10n-id="folder-pane-get-messages-button"
+                type="button"
+                disabled="disabled"></button>
+        <button id="folderPaneMoreButton"
+                class="button button-flat icon-button icon-only"
+                data-l10n-id="folder-pane-more-menu-button"
+                type="button"></button>
+      </div>
     </div>
     <ul id="folderTree"
         is="tree-listbox"
@@ -123,19 +127,19 @@
   <hr is="pane-splitter" id="folderPaneSplitter"
       resize-direction="horizontal"
       resize-id="folderPane"
-      collapse-width="100" />
+      collapse-width="160" />
   <div id="threadPane">
-    <div id="threadPaneHeaderBar" class="list-header-bar">
-      <div class="list-header-bar-container-start"
+    <div id="threadPaneHeaderBar" class="list-header-bar pane-scope-header">
+      <div class="list-header-bar-container-start pane-scope-heading"
            role="region"
            aria-live="off">
         <h2 id="threadPaneFolderName" class="list-header-title"></h2>
         <div id="threadPaneFolderCountContainer">
           <span id="threadPaneFolderCount"
-                class="thread-pane-count-info"
+                class="thread-pane-count-info pane-scope-count"
                 hidden="hidden"></span>
           <span id="threadPaneSelectedCount"
-                class="thread-pane-count-info"
+                class="thread-pane-count-info pane-scope-count"
                 hidden="hidden"></span>
         </div>
       </div>
@@ -152,7 +156,7 @@
                 type="button">
         </button>
       </div>
-      <div class="mail-scopes" role="group" data-l10n-id="thread-pane-message-status">
+      <div class="mail-scopes pane-scope-tabs" role="group" data-l10n-id="thread-pane-message-status">
         <button type="button" data-mail-scope="all" aria-pressed="true"
                 data-l10n-id="thread-pane-scope-all"></button>
         <button type="button" data-mail-scope="unread" aria-pressed="false"

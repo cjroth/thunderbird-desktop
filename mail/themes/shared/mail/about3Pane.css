@@ -11,7 +11,6 @@
   --folder-pane-icon-size: 16px;
   --folder-pane-icon-new: var(--icon-add);
   --folder-pane-icon-more: var(--icon-more);
-  --folder-pane-icon-download: var(--icon-cloud-download);
   --folder-pane-icon-kebab: var(--icon-kebab);
   --account-indicator-inline-end: -1px;
 
@@ -44,7 +43,6 @@
     --folder-pane-icon-size: 20px;
     --folder-pane-icon-new: var(--icon-add-md);
     --folder-pane-icon-more: var(--icon-more-md);
-    --folder-pane-icon-download: var(--icon-cloud-download-md);
     --account-indicator-inline-end: -3px;
   }
 
@@ -72,12 +70,13 @@ body {
   text-shadow: none;
 
   display: grid;
-  --folderPaneSplitter-width: clamp(10.5em, 16vw, 16em);
+  --folderPaneSplitter-width: var(--space-sidebar-default-width);
+  --folder-pane-width: min(var(--folderPaneSplitter-width), var(--space-sidebar-max-width));
   --messagePaneSplitter-width: clamp(18em, 51vw, 68em);
   --messagePaneSplitter-height: 36em;
   --mail-empty-heading: 550 clamp(1.35rem, 2vw, 1.8rem)/1.2 var(--desk-font);
-  --folder-pane-min-width: 100px;
-  --mail-pane-min-width: 300px;
+  --folder-pane-min-width: var(--space-sidebar-min-width);
+  --mail-pane-min-width: clamp(0px, (100vw - var(--folder-pane-width) - 2px) / 2, 300px);
   --thread-pane-min-height: 110px;
 
   /* Classic layout: folder tree on the left, thread tree and message browser on the right. */
@@ -86,14 +85,14 @@ body {
       "folders folderPaneSplitter threads" minmax(auto, 1fr)
       "folders folderPaneSplitter messagePaneSplitter" min-content
       "folders folderPaneSplitter message" minmax(auto, var(--messagePaneSplitter-height))
-      / minmax(auto, var(--folderPaneSplitter-width)) min-content minmax(auto, 1fr);
+      / var(--folder-pane-width) min-content minmax(auto, 1fr);
   }
 
   /* Vertical layout: three columns. */
   &.layout-vertical {
     grid-template:
       "folders folderPaneSplitter threads messagePaneSplitter message" auto
-      / minmax(auto, var(--folderPaneSplitter-width)) min-content minmax(auto, 1fr) min-content minmax(auto, var(--messagePaneSplitter-width));
+      / var(--folder-pane-width) min-content minmax(auto, 1fr) min-content minmax(auto, var(--messagePaneSplitter-width));
   }
 
   /* Wide layout: folder tree and thread tree on the top, and message browser on the bottom. */
@@ -102,7 +101,7 @@ body {
       "folders folderPaneSplitter threads" minmax(auto, 1fr)
       "messagePaneSplitter messagePaneSplitter messagePaneSplitter" min-content
       "message message message" minmax(auto, var(--messagePaneSplitter-height))
-      / minmax(auto, var(--folderPaneSplitter-width)) min-content minmax(auto, 1fr);
+      / var(--folder-pane-width) min-content minmax(auto, 1fr);
   }
 
   /* After a divider is set, its neighbours have explicit preferred sizes.
@@ -111,7 +110,7 @@ body {
   &:not(.account-central):has(> #messagePaneSplitter.splitter-flexible) {
     &.layout-vertical {
       grid-template-columns:
-        minmax(min(var(--folder-pane-min-width), var(--folderPaneSplitter-width)), max-content) min-content
+        var(--folder-pane-width) min-content
         minmax(var(--mail-pane-min-width), max-content) min-content minmax(auto, 1fr);
 
       & :is(#folderPane, #threadPane) {
@@ -131,7 +130,7 @@ body {
   &:not(.account-central):not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #placeholderNoMessages:not([hidden])) {
     grid-template:
       "folders folderPaneSplitter threads" minmax(0, 1fr)
-      / minmax(auto, var(--folderPaneSplitter-width)) min-content minmax(0, 1fr);
+      / var(--folder-pane-width) min-content minmax(0, 1fr);
 
     & #messagePaneSplitter {
       display: none;
@@ -153,7 +152,7 @@ body {
   &.account-central {
     grid-template:
       "folders folderPaneSplitter account-central" auto
-      / minmax(auto, var(--folderPaneSplitter-width)) min-content minmax(auto, 1fr);
+      / var(--folder-pane-width) min-content minmax(auto, 1fr);
   }
 
   &.account-central :is(#threadPane, #messagePaneSplitter) {
@@ -320,32 +319,37 @@ body:not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #plac
 /* Folder tree pane. */
 
 #folderPaneHeaderBar {
-  --sidebar-header-spacing: 22px 14px 5px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 3px;
-  background-color: var(--sidebar-background);
+  flex: none;
 
-  &[hidden] {
+  &[hidden],
+  & .space-sidebar-actions:has(#folderPaneWriteMessage[hidden]) {
     display: none;
   }
 }
 
-.folder-pane-title {
-  margin: 0;
-  padding-inline-start: 4px;
-  font: 600 0.83rem/1.4 var(--desk-font, system-ui);
-  color: var(--desk-muted, currentColor);
+.folder-pane-tools {
+  --button-margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 var(--space-sidebar-gutter) 4px;
+
+  & h2 {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 #folderPaneGetMessages,
-#folderPaneMoreButton,
-#folderPaneWriteMessage {
+#folderPaneMoreButton {
   --icon-size: var(--folder-pane-icon-size);
 }
 
 #folderPaneGetMessages {
-  background-image: var(--folder-pane-icon-download);
+  background-image: var(--icon-get-mail);
 }
 
 #folderPaneGetMessagesContext .menu-icon {
@@ -355,7 +359,7 @@ body:not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #plac
 }
 
 #itemGetAllNewMessages {
-  --menuitem-icon: var(--folder-pane-icon-download);
+  --menuitem-icon: var(--icon-get-mail);
 }
 
 #folderPaneMoreButton {
@@ -363,33 +367,7 @@ body:not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #plac
 }
 
 #folderPaneWriteMessage {
-  grid-column: 1 / -1;
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  min-inline-size: 0;
-  min-block-size: 41px;
-  margin: 0 0 19px;
-  border-radius: 10px;
-  background-image: none;
-  padding-inline: 13px;
-  text-align: start;
-  font-weight: 600;
-
-  &[hidden] {
-    display: none;
-  }
-
-  &::before {
-    flex: none;
-    content: "";
-    inline-size: 16px;
-    block-size: 16px;
-    -moz-context-properties: fill, stroke;
-    fill: transparent;
-    stroke: currentColor;
-    background: var(--icon-new-mail) center / contain no-repeat;
-  }
+  --space-sidebar-icon: var(--icon-new-mail);
 
   & > span {
     overflow: hidden;
@@ -397,6 +375,7 @@ body:not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #plac
   }
 
   & kbd {
+    flex: none;
     margin-inline-start: auto;
     padding: 1px 4px;
     border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
@@ -727,12 +706,6 @@ body:not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #plac
     --folder-color-template: var(--desk-muted);
     --folder-color-trash: var(--desk-muted);
 
-    & #folderPaneWriteMessage:enabled:not(:hover, :active) {
-      color: var(--desk-on-accent);
-      background-color: var(--desk-accent);
-      border-color: transparent;
-    }
-
     & #folderTree li.selected > .container > .name {
       color: var(--desk-accent);
       font-weight: 650;
@@ -741,22 +714,10 @@ body:not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #plac
 }
 
 @container folders (width < 150px) {
-  #folderPaneHeaderBar {
-    --sidebar-header-spacing: 8px 3px 3px;
-  }
-
-  #folderPaneWriteMessage {
-    padding-inline: 10px;
-  }
-
   #folderTree .container {
     margin-inline: 2px;
   }
 
-  .folder-pane-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 }
 
 @container folders (width < 185px) {
@@ -767,8 +728,8 @@ body:not(:has(.reader-compose:not([inert]))):has(#threadTree > slot.show > #plac
 
 @media (max-width: 900px) {
   .layout-vertical {
-    /* Reserve the folder minimum and both one-pixel dividers first. */
-    --mail-pane-min-width: clamp(0px, (100vw - var(--folder-pane-min-width) - 2px) / 2, 220px);
+    /* Reserve the selected sidebar width and both one-pixel dividers first. */
+    --mail-pane-min-width: clamp(0px, (100vw - var(--folder-pane-width) - 2px) / 2, 220px);
   }
 }
 
@@ -1048,43 +1009,6 @@ conversation-view {
   --reader-gutter: clamp(24px, calc(4cqi + 8px), 40px);
 }
 
-.reader-reply-entry:not([hidden]) {
-  background: var(--reader-sheet-background, var(--desk-surface));
-  padding: 10px var(--reader-gutter) clamp(12px, 2.8cqh, 24px);
-}
-
-/* Continue the original-color message sheet behind the reply affordance. */
-/* stylelint-disable-next-line media-query-no-invalid */
-@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (not -moz-pref("mail.dark-reader.enabled")) {
-  #messagePane {
-    --reader-sheet-background: var(--color-white);
-  }
-
-  .reader-reply-entry {
-    color-scheme: light;
-  }
-}
-
-.reader-reply-launch {
-  appearance: none;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  inline-size: 100%;
-  min-inline-size: 0;
-  min-block-size: 44px;
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--desk-line);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--desk-canvas) 45%, var(--desk-surface));
-  color: var(--desk-muted);
-  font: 500 1rem/1.4 var(--desk-font);
-  text-align: start;
-}
-
-.reader-reply-launch::before,
 .reader-compose > header > strong::before,
 .reader-compose > header > button::before {
   content: "";
@@ -1095,27 +1019,6 @@ conversation-view {
   mask: var(--icon-reply) center / contain no-repeat;
 }
 
-.reader-reply-label {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.reader-reply-launch kbd {
-  font: 500 0.82rem/1.4 var(--desk-font);
-  border: 1px solid var(--desk-line);
-  border-radius: 4px;
-  padding-inline: 5px;
-}
-
-.reader-reply-launch:is(:hover, :focus-visible) {
-  color: var(--desk-ink);
-  border-color: color-mix(in srgb, var(--desk-accent) 55%, var(--desk-line));
-  background: var(--desk-surface);
-}
-
-#messagePane:has(.reader-compose:not([inert])) > .reader-reply-entry,
 #messagePane:has(.reader-compose:is(.compose-solo, .compose-expanded):not([inert])) >
   :is(#messageBrowser, #multiMessageBrowser, #webBrowser, conversation-view) {
   display: none;
@@ -1234,7 +1137,6 @@ conversation-view {
 }
 
 @media (forced-colors: active) {
-  .reader-reply-launch::before,
   .reader-compose > header > strong::before,
   .reader-compose > header > button::before {
     forced-color-adjust: none;

@@ -1,0 +1,378 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+.tasks-board {
+  container: tasks-board / inline-size;
+  box-sizing: border-box;
+  min-block-size: 100%;
+  background: color-mix(in srgb, var(--desk-canvas) 74%, var(--desk-surface));
+  color: var(--desk-ink);
+  font-family: system-ui, var(--desk-font);
+  --board-line: color-mix(in srgb, var(--desk-line) 75%, transparent);
+  --board-column-gap: clamp(14px, 2cqi, 32px);
+  --board-title-size: max(15px, 1.12rem);
+  --board-detail-size: max(12px, 0.86rem);
+}
+
+.tasks-board-lanes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--board-column-gap);
+  padding: clamp(22px, 3cqi, 40px) clamp(18px, 4cqi, 48px) 36px;
+}
+
+.tasks-board-lane {
+  min-inline-size: 0;
+  min-block-size: 110px;
+  --board-status-color: var(--desk-muted);
+}
+
+.tasks-board-lane[data-status="active"] {
+  --board-status-color: var(--desk-accent);
+}
+
+.tasks-board-lane[data-status="done"] {
+  --board-status-color: var(--color-text-success);
+}
+
+.tasks-board-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-block-size: 25px;
+  margin-block-end: 12px;
+}
+
+.tasks-board-heading-title {
+  margin: 0;
+  min-inline-size: 0;
+  color: var(--desk-ink);
+  font: 620 max(16px, 1.18rem)/1.35 system-ui, var(--desk-font);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.tasks-board-count {
+  flex: none;
+  min-inline-size: 1.25em;
+  padding-inline: 4px;
+  border-radius: 5px;
+  color: var(--desk-muted);
+  background: color-mix(in srgb, var(--desk-muted) 9%, transparent);
+  font: 500 var(--board-detail-size)/1.45 system-ui, var(--desk-font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.tasks-board-status-glyph {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 1.65px solid currentColor;
+  border-radius: 50%;
+  color: var(--board-status-color);
+}
+
+.tasks-board-lane[data-status="active"] .tasks-board-status-glyph::before {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: linear-gradient(to right, currentColor 50%, transparent 50%);
+}
+
+.tasks-board-lane[data-status="done"] .tasks-board-status-glyph {
+  background: var(--board-status-color);
+}
+
+.tasks-board-lane[data-status="done"] .tasks-board-status-glyph::before {
+  content: "";
+  inline-size: 5px;
+  block-size: 3px;
+  border-inline-start: 1.65px solid var(--desk-surface);
+  border-block-end: 1.65px solid var(--desk-surface);
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.tasks-board-lane[data-status="cancelled"] .tasks-board-status-glyph::before {
+  content: "";
+  inline-size: 6px;
+  border-block-start: 1.65px solid currentColor;
+}
+
+.tasks-board-cards {
+  display: grid;
+  gap: 9px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.tasks-board-card {
+  min-inline-size: 0;
+  border: 1px solid var(--board-line);
+  border-radius: 9px;
+  background: var(--desk-surface);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--desk-ink) 4%, transparent);
+}
+
+.tasks-board-card:is(:hover, :focus-within) {
+  border-color: color-mix(in srgb, var(--desk-accent) 40%, var(--desk-line));
+}
+
+.tasks-board .task-entry {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  column-gap: 9px;
+  align-items: start;
+  padding: 14px;
+  min-inline-size: 0;
+}
+
+.tasks-board .task-entry .task-check {
+  grid-column: 1;
+  grid-row: 1;
+  inline-size: 17px;
+  block-size: 17px;
+  margin: 3px 0 0;
+}
+
+.tasks-board .task-open {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: stretch;
+  min-inline-size: 0;
+  white-space: normal;
+  color: var(--desk-ink);
+  font: 475 var(--board-title-size)/1.45 system-ui, var(--desk-font);
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.tasks-board .task-entry:has(.tasks-board-meta) .task-open {
+  grid-column-end: -1;
+}
+
+.tasks-board-lane:is([data-status="done"], [data-status="cancelled"]) .task-name {
+  color: var(--desk-muted);
+  text-decoration: none;
+}
+
+.tasks-board-meta {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  gap: 2px 7px;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
+  min-inline-size: 0;
+  margin-block-start: 6px;
+  color: var(--desk-muted);
+  font: 400 var(--board-detail-size)/1.4 system-ui, var(--desk-font);
+}
+
+.tasks-board-calendar,
+.tasks-board-date {
+  overflow-wrap: anywhere;
+}
+
+.tasks-board-meta:has(.tasks-board-date) .tasks-board-calendar::before {
+  content: "·";
+  margin-inline-end: 7px;
+  color: var(--desk-muted);
+}
+
+.tasks-board-date[data-period="today"] {
+  color: var(--desk-accent);
+}
+
+.tasks-board-date[data-period="overdue"] {
+  color: var(--desk-warning-ink);
+}
+
+.tasks-board-status-menu,
+.tasks-board-progress {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+  color: var(--desk-muted);
+  font: 500 var(--board-detail-size)/1.3 system-ui, var(--desk-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-entry:has(.tasks-board-meta) > :is(.tasks-board-status-menu, .tasks-board-progress) {
+  grid-row: 2;
+  margin-block-start: 5px;
+}
+
+.tasks-board-status-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-inline-size: 22px;
+  min-block-size: 22px;
+  border-radius: 5px;
+}
+
+.tasks-board-status-menu::after {
+  content: "";
+  inline-size: 15px;
+  block-size: 15px;
+  background: currentColor;
+  mask: var(--icon-more) center / contain no-repeat;
+}
+
+.tasks-board-status-menu:has(.tasks-board-progress)::after {
+  inline-size: 10px;
+  block-size: 10px;
+  mask: var(--icon-nav-down) center / contain no-repeat;
+}
+
+.tasks-board-status-menu:is(:hover, :focus-within) {
+  background: var(--desk-accent-soft);
+  color: var(--desk-accent);
+}
+
+.tasks-board-status-menu:has(:focus-visible) {
+  outline: 2px solid var(--desk-accent);
+  outline-offset: 1px;
+}
+
+.tasks-board-status-select {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .tasks-board-card:not(:hover, :focus-within) .tasks-board-status-menu:not(:has(.tasks-board-progress))::after {
+    opacity: 0;
+  }
+}
+
+.tasks-board-lane-empty {
+  padding-block: 18px;
+  margin: 0;
+  border-block-start: 1px solid var(--board-line);
+  color: var(--desk-muted);
+  font-size: var(--board-detail-size);
+}
+
+.tasks-board-drop-target {
+  border-radius: 8px;
+  outline: 2px solid var(--desk-accent);
+  outline-offset: 5px;
+  background: var(--desk-accent-soft);
+}
+
+@container tasks-board (width < 820px) {
+  .tasks-board-lanes:has([data-status="cancelled"]) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container tasks-board (width < 635px) {
+  .tasks-board-lanes,
+  .tasks-board-lanes:has([data-status="cancelled"]) {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tasks-board-lane {
+    min-block-size: 0;
+  }
+}
+
+.tasks-board-sidebar {
+  background: var(--desk-surface);
+  --board-title-size: max(14px, 1.03rem);
+}
+
+.tasks-board-sidebar .tasks-board-lanes {
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: 18px 14px 24px;
+}
+
+.tasks-board-sidebar .tasks-board-lane {
+  min-block-size: auto;
+}
+
+.tasks-board-sidebar .tasks-board-heading {
+  gap: 7px;
+  margin-block-end: 2px;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--board-line);
+}
+
+.tasks-board-sidebar .tasks-board-heading-title {
+  font-size: max(14px, 1.03rem);
+  font-weight: 610;
+}
+
+.tasks-board-sidebar .tasks-board-count {
+  margin-inline-start: auto;
+  padding: 0;
+  background: transparent;
+}
+
+.tasks-board-sidebar .tasks-board-cards {
+  gap: 0;
+}
+
+.tasks-board-sidebar .tasks-board-card {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tasks-board-sidebar .tasks-board-card:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--desk-muted) 7%, transparent);
+}
+
+.tasks-board-sidebar .task-entry {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 0 8px;
+  padding: 9px 2px;
+}
+
+.tasks-board-sidebar .task-entry .task-check {
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+.tasks-board-sidebar .tasks-board-meta,
+.tasks-board-sidebar .task-entry:has(.tasks-board-meta) > :is(.tasks-board-status-menu, .tasks-board-progress) {
+  margin-block-start: 2px;
+}
+
+@media (forced-colors: active) {
+  .tasks-board-status-glyph,
+  .tasks-board-status-menu::after {
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+  .tasks-board-lane[data-status="done"] .tasks-board-status-glyph {
+    background: CanvasText;
+  }
+  .tasks-board-drop-target {
+    outline-color: Highlight;
+  }
+}

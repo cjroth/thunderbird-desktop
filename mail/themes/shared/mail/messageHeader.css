@@ -559,11 +559,14 @@ mail-tagfield[collapsed] {
   font-weight: 700;
   margin-inline-start: calc(var(--message-header-field-offset) * -1);
   padding-inline: var(--message-header-field-offset);
-  /* IMPORTANT! Keep these to avoid issues with very long subjects. Bug 77806 */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow-y: auto;
+  min-inline-size: 0;
+
+  & > .header-row-value {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }
 
 #expandedButtonsBox {
@@ -1068,7 +1071,6 @@ button.email-action-flagged {
   & #expandedsubjectBox {
     font: 600 clamp(1.22rem, calc(1.04rem + 0.85vi), 1.65rem)/1.25 var(--desk-font, system-ui);
     letter-spacing: -0.022em;
-    overflow-wrap: anywhere;
   }
 
   & #expandedsubjectLabel {

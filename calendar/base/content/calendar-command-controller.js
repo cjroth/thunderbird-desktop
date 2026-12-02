@@ -367,7 +367,8 @@ var calendarController = {
           null,
           null,
           null,
-          cal.dtz.getDefaultStartDate(TodayPane.start)
+          cal.dtz.getDefaultStartDate(TodayPane.start),
+          document.getElementById("todaypane-new-task-button")
         );
         break;
       case "calendar_delete_todo_command":

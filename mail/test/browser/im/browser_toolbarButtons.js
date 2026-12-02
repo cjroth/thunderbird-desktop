@@ -47,6 +47,9 @@ add_task(function test_toolbar_and_placeholder() {
     "the 'No connected account' placeholder is visible"
   );
   const chatHandler = window.chatHandler;
+  const sidebarJoin = document.getElementById("chatSidebarJoin");
+  Assert.ok(sidebarJoin.checkVisibility(), "join action is in the chat sidebar");
+  Assert.ok(sidebarJoin.disabled, "joining requires a connected account");
   Assert.equal(
     chatHandler._placeHolderButtonId,
     "openIMAccountManagerButton",
@@ -104,9 +107,11 @@ add_task(function test_toolbar_and_placeholder() {
     "the 'No connected account' placeholder is hidden"
   );
   Assert.ok(!chatHandler._placeHolderButtonId, "no placeholder button");
+  Assert.ok(!sidebarJoin.disabled, "a connected IRC account can join from the sidebar");
 
   // Now check that the UI reacts to account disconnections too.
   ircAccount.reportDisconnected();
+  Assert.ok(sidebarJoin.disabled, "disconnecting disables joining from the sidebar");
 
   // check that add contact and join chat are disabled again.
   Assert.ok(

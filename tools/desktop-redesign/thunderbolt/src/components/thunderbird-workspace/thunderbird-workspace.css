@@ -28,28 +28,28 @@
   align-items: stretch;
   flex: 0 0 clamp(13rem, 19vw, 17rem);
   min-block-size: 0;
-  padding: 1.6rem 1rem 1rem;
+  position: relative;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--space-sidebar-top, 16px) var(--space-sidebar-gutter, 12px) 1rem;
   background: var(--color-sidebar);
   color: var(--color-sidebar-foreground);
   border-inline-end: 1px solid var(--tb-rule);
 }
 
-.tb-nav-wordmark {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0 0.15rem 1.5rem;
-  font-weight: 660;
-  font-size: 1.43rem;
-  letter-spacing: -0.055em;
+.tb-sidebar-splitter {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -4px;
+  inline-size: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 1;
 }
 
-.tb-bolt {
-  display: inline-block;
-  inline-size: 1.1em;
-  block-size: 1.3em;
-  background: var(--tb-muted);
-  mask: url('../../assets/logo.svg') center / 160% no-repeat;
+.tb-sidebar-splitter:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -3px;
 }
 
 .tb-workspace button {
@@ -89,6 +89,21 @@
   font-size: 0.88rem;
 }
 
+.tb-workspace .tb-navigation .tb-new-chat {
+  justify-content: flex-start;
+  min-block-size: var(--space-sidebar-action-height, 36px);
+  padding: 4px var(--space-sidebar-action-inset, 12px);
+  gap: var(--space-sidebar-action-gap, 8px);
+  border-radius: var(--space-sidebar-action-radius, 8px);
+  font: 600 1em/1.35 var(--font-sans);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.tb-workspace .tb-navigation .tb-new-chat svg {
+  inline-size: var(--space-sidebar-action-icon-size, 16px);
+  block-size: var(--space-sidebar-action-icon-size, 16px);
+}
+
 .tb-new-chat:hover {
   background: color-mix(in srgb, var(--tb-blue) 91%, var(--tb-ink));
 }
@@ -96,7 +111,7 @@
 .tb-history {
   flex: 1;
   min-block-size: 0;
-  margin-block-start: 1.65rem;
+  margin-block-start: var(--space-sidebar-bottom, 10px);
 }
 .tb-history-scroll {
   block-size: 100%;
@@ -388,10 +403,6 @@
   }
 }
 @media (forced-colors: active) {
-  .tb-bolt {
-    background: CanvasText;
-    forced-color-adjust: none;
-  }
   .tb-new-chat,
   .tb-prompts button {
     border: 1px solid ButtonBorder;

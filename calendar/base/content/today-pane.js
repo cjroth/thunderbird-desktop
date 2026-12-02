@@ -34,6 +34,16 @@ var TodayPane = {
 
     this.agenda = document.getElementById("agenda");
     this.dayView = document.getElementById("today-day-view");
+    const taskScope = document.getElementById("today-task-scope");
+    const scopeMenu = document.getElementById("task-context-menu-filter-todaypane-popup");
+    for (const item of scopeMenu.children) {
+      const option = document.createElementNS("http://www.w3.org/1999/xhtml", "option");
+      option.value = item.getAttribute("value");
+      // XUL menu items and HTML options both display their localized label attribute.
+      option.setAttribute("data-l10n-attrs", "label");
+      document.l10n.setAttributes(option, item.getAttribute("data-l10n-id"));
+      taskScope.append(option);
+    }
     getViewBox().addEventListener("dayselect", () => {
       if (this.isVisible && document.getElementById("todo-tab-panel").isVisible()) {
         this.updateCalendarToDoUnifinder();
@@ -62,6 +72,8 @@ var TodayPane = {
   observe() {
     if (this.start !== null) {
       this.setDay(this.start.getInTimezone(cal.dtz.defaultTimezone));
+    } else if (this.isVisible && document.getElementById("todo-tab-panel").isVisible()) {
+      this.updateCalendarToDoUnifinder();
     }
   },
 
@@ -98,6 +110,7 @@ var TodayPane = {
     document.getElementById("todaypane-new-event-button").hidden = !(
       agendaIsVisible || dayIsVisible
     );
+    document.getElementById("todaypane-new-task-button").hidden = viewPicker.value != "tasks";
     document.getElementById("today-pane-splitter").hidden = !(agendaIsVisible && todoIsVisible);
     // Disable or enable the today pane menuitems that have an attribute
     // name="minidisplay" depending on the visibility of elements.
@@ -155,8 +168,9 @@ var TodayPane = {
     tree.ensureInitialized();
 
     // Set up hiding completed tasks for the unifinder-todo tree
-    filter = filter || tree.getAttribute("filterValue") || "throughcurrent";
+    filter = filter || tree.getAttribute("filterValue") || "duebytoday";
     tree.setAttribute("filterValue", filter);
+    document.getElementById("today-task-scope").value = filter;
 
     document
       .querySelectorAll("#task-context-menu-filter-todaypane-popup > menuitem")
@@ -164,7 +178,10 @@ var TodayPane = {
         item.toggleAttribute("checked", item.getAttribute("value") == filter);
       });
 
-    const showCompleted = document.getElementById("show-completed-checkbox").checked;
+    const completedControl = document.getElementById("show-completed-checkbox");
+    // These scopes already specify completion through their own filter.
+    completedControl.hidden = ["completed", "open", "notstarted", "overdue"].includes(filter);
+    const showCompleted = filter == "completed" || completedControl.checked;
     if (!showCompleted) {
       const filterProps = tree.mFilter.getDefinedFilterProperties(filter);
       if (filterProps) {

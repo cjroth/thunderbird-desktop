@@ -327,22 +327,7 @@
   background-image: var(--icon-sync);
 }
 
-#sidePanelNewEvent,
-#sidePanelNewTask {
-  background-image: var(--icon-add);
-}
-
-:root[uidensity="touch"] #sidePanelNewEvent,
-:root[uidensity="touch"] #sidePanelNewTask {
-  --icon-size: 20px;
-  background-image: var(--icon-add-md);
-}
-
 /* Calendar Side Panel */
-
-#primaryButtonSidePanel {
-  justify-content: center;
-}
 
 #calMinimonthBox {
   margin: var(--calendar-side-panel-minimonth-margin);

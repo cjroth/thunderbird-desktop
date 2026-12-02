@@ -716,6 +716,9 @@
      */
     set headerValue(val) {
       this.value.textContent = val;
+      if (this.dataset.headerName == "subject") {
+        this.value.title = val;
+      }
       // NOTE: In principle, we could use aria-labelledby and point to the
       // heading and value elements. However, for some reason the expected
       // accessible name is not read out when focused whilst using Orca screen

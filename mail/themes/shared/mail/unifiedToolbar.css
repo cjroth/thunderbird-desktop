@@ -342,5 +342,5 @@ unified-toolbar-tab {
 }
 
 #toolbarContextGetAllNewMessages {
-  --menuitem-icon: var(--icon-cloud-download);
+  --menuitem-icon: var(--icon-get-mail);
 }

@@ -24,7 +24,7 @@
   }
 }
 
-:root#calendar-event-dialog-inner.event-popover-form {
+:root:is(#calendar-event-dialog-inner, #calendar-task-dialog-inner).event-popover-form {
   --event-gutter: 20px;
   --event-field-bg: color-mix(in srgb, var(--desk-ink, CanvasText) 4%, var(--desk-surface, Canvas));
   --event-control-height: 30px;
@@ -158,7 +158,7 @@
     display: none;
   }
 
-  & :is(#event-starttime, #event-endtime) {
+  & .popover-date-field {
     display: flex;
     align-items: center;
     inline-size: 100%;
@@ -166,13 +166,13 @@
     min-inline-size: 0;
   }
 
-  & :is(#event-starttime, #event-endtime) :is(datepicker, timepicker) {
+  & .popover-date-field :is(datepicker, timepicker) {
     flex: 1 1 0;
     min-inline-size: 0;
     max-inline-size: 100%;
   }
 
-  & :is(#event-starttime, #event-endtime) menulist {
+  & .popover-date-field menulist {
     --field-background-color: transparent;
     --field-border-color: transparent;
     min-inline-size: 0;
@@ -204,8 +204,39 @@
     }
   }
 
+  &#calendar-task-dialog-inner {
+    & .popover-date-field {
+      inline-size: auto;
+      flex: 1;
+    }
+
+    & :is(#todo-has-entrydate, #todo-has-duedate) {
+      margin: 0;
+      margin-inline: 0 6px;
+    }
+
+    & .popover-date-field[disabled] {
+      opacity: 0.58;
+    }
+
+    &:not(:has(.popover-date-field:not([disabled]))) #event-grid-allday-row,
+    &:not(.event-options-expanded) :is(#event-grid-todo-status-row, #event-grid-location-row) {
+      display: none;
+    }
+
+    & #event-grid-todo-status-picker-box {
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+  }
+
   & #event-grid-allday-row td {
     padding-block: 2px 8px;
+  }
+
+  & #popover-date-notice {
+    color: var(--color-text-caution, CanvasText);
+    font-size: 0.92rem;
   }
 
   & #event-grid .separator,
@@ -306,7 +337,7 @@
 }
 
 @media (max-width: 360px) {
-  :root#calendar-event-dialog-inner.event-popover-form {
+  :root:is(#calendar-event-dialog-inner, #calendar-task-dialog-inner).event-popover-form {
     --event-gutter: 12px;
 
     & #event-grid th {
@@ -316,7 +347,7 @@
 }
 
 @media (forced-colors: active) {
-  :root#calendar-event-dialog-inner.event-popover-form #item-title:focus-visible {
+  :root:is(#calendar-event-dialog-inner, #calendar-task-dialog-inner).event-popover-form #item-title:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 1px;
   }

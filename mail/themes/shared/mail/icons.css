@@ -93,7 +93,7 @@
   --icon-folder: url("chrome://messenger/skin/icons/new/compact/folder.svg");
   --icon-font: url("chrome://messenger/skin/icons/new/compact/font.svg");
   --icon-forward: url("chrome://messenger/skin/icons/new/compact/forward.svg");
-  --icon-get-mail: url("chrome://messenger/skin/icons/new/compact/get-mail.svg");
+  --icon-get-mail: var(--icon-sync);
   --icon-globe-secure: url("chrome://messenger/skin/icons/new/compact/globe-secure.svg");
   --icon-globe: url("chrome://messenger/skin/icons/new/compact/globe.svg");
   --icon-guest-attending: url("chrome://messenger/skin/icons/new/guest-attending.svg");

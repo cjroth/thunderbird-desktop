@@ -1,0 +1,199 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+ * You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+.tasks-inspector-panel {
+  --panel-padding: 0;
+  --panel-background: var(--desk-surface);
+  --panel-color: var(--desk-ink);
+  --panel-border-color: var(--desk-line);
+}
+
+.tasks-inspector-content {
+  --inspector-gutter: 1.25rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(25rem, calc(100vw - 2rem));
+  max-block-size: min(34rem, calc(100vh - 3rem));
+  min-block-size: 0;
+  color: var(--desk-ink);
+  font-family: var(--desk-font);
+}
+
+.tasks-inspector-content [hidden] {
+  display: none;
+}
+
+.tasks-inspector-header,
+.tasks-inspector-title-line,
+.tasks-inspector-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-inline: var(--inspector-gutter);
+}
+
+.tasks-inspector-header {
+  justify-content: space-between;
+  padding-block: 0.75rem 0.2rem;
+}
+
+.tasks-inspector-calendar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  color: var(--desk-muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.tasks-inspector-calendar::before {
+  content: "";
+  flex-shrink: 0;
+  inline-size: 0.48rem;
+  block-size: 0.48rem;
+  border-radius: 50%;
+  background-color: var(--task-calendar-color, var(--desk-accent));
+}
+
+.tasks-inspector-title-line {
+  align-items: start;
+  padding-block: 0.25rem 0.9rem;
+}
+
+.tasks-inspector-title,
+.tasks-inspector-input {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  font: 650 1.42rem/1.22 var(--desk-font);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.tasks-inspector-title {
+  max-block-size: 5em;
+  overflow: auto;
+  outline: 0;
+}
+
+.tasks-inspector-input {
+  inline-size: 100%;
+  padding: 0.2rem 0.35rem;
+  color: var(--desk-ink);
+  background-color: var(--desk-canvas);
+  border: 1px solid var(--desk-line);
+  border-radius: 5px;
+}
+
+.tasks-inspector-body {
+  min-block-size: 0;
+  overflow: auto;
+  padding-inline: var(--inspector-gutter);
+  scrollbar-width: thin;
+}
+
+.tasks-inspector-dates {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.45rem 0.8rem;
+  margin: 0;
+  margin-block-end: 1rem;
+  line-height: 1.4;
+}
+
+.tasks-inspector-dates dt {
+  color: var(--desk-muted);
+}
+
+.tasks-inspector-dates dd {
+  margin: 0;
+}
+
+.tasks-inspector-notes {
+  margin: 0;
+  margin-block-end: 1rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.tasks-inspector-status {
+  margin: 0;
+  padding: 0.6rem var(--inspector-gutter);
+  color: var(--desk-warning-ink);
+  overflow-wrap: anywhere;
+}
+
+.tasks-inspector-actions {
+  justify-content: space-between;
+  padding-block: 0.65rem;
+  border-block-start: 1px solid var(--desk-line);
+}
+
+.tasks-inspector-content button {
+  appearance: none;
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  min-block-size: 1.85rem;
+  min-inline-size: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--desk-muted);
+  background: transparent;
+  font: 550 0.95rem/1.3 var(--desk-font);
+}
+
+.tasks-inspector-content button:enabled:hover {
+  color: var(--desk-ink);
+  background-color: var(--desk-canvas);
+}
+
+.tasks-inspector-content :is(button, input):focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: -2px;
+}
+
+.tasks-inspector-content :is(.tasks-inspector-close, .tasks-inspector-rename):not([hidden]) {
+  display: grid;
+  place-content: center;
+  padding: 0;
+  inline-size: 1.85rem;
+}
+
+.tasks-inspector-content :is(.tasks-inspector-close, .tasks-inspector-rename)::before {
+  content: "";
+  display: block;
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: currentColor;
+  mask: var(--icon-close) center / contain no-repeat;
+  -moz-context-properties: stroke, fill;
+  stroke: black;
+  fill: black;
+}
+
+.tasks-inspector-content .tasks-inspector-rename::before {
+  mask-image: var(--icon-pencil);
+}
+
+.tasks-inspector-content .tasks-inspector-open {
+  margin-inline-start: -0.55rem;
+}
+
+.tasks-inspector-content .tasks-inspector-save {
+  color: var(--desk-on-accent);
+  background-color: var(--desk-accent);
+}
+
+.tasks-inspector-content .tasks-inspector-save:enabled:hover {
+  color: var(--desk-on-accent);
+  background: color-mix(in srgb, var(--desk-accent) 88%, var(--desk-ink));
+}
+
+.tasks-inspector-content button:disabled {
+  opacity: 0.5;
+}

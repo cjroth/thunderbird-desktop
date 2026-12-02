@@ -13,6 +13,8 @@ import { getAllChatThreads } from '@/dal'
 import { ThunderbirdSettingsDialog } from '@/components/chat/thunderbird-settings-dialog'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { useCreateNewChat } from '@/hooks/use-create-new-chat'
+import { useThunderbirdAppearance } from '@/lib/thunderbird'
+import { ThunderbirdSidebarSplitter } from './thunderbird-sidebar-splitter'
 import Sidebar from '@/layout/sidebar'
 import { chatTitleLabel } from '@/lib/title-generator'
 import './thunderbird-workspace.css'
@@ -38,6 +40,7 @@ const ProviderSettings = () => (
 
 export const ThunderbirdWorkspace = ({ children }: { children: ReactNode }) => {
   const { i18n, t } = useLingui()
+  const sidebar = useThunderbirdAppearance((state) => state.sidebar)
   const compact = useSyncExternalStore(subscribeToWidth, isCompact, () => false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const newChat = useCreateNewChat()
@@ -64,16 +67,18 @@ export const ThunderbirdWorkspace = ({ children }: { children: ReactNode }) => {
   return (
     <div className="tb-workspace">
       {!compact && (
-        <aside className="tb-navigation" aria-label={t`Chat navigation`}>
-          <div className="tb-nav-wordmark">
-            <span className="tb-bolt" aria-hidden="true" />
-            Thunderbolt
-          </div>
+        <aside
+          id="tb-navigation"
+          className="tb-navigation"
+          aria-label={t`Chat navigation`}
+          style={sidebar ? { width: sidebar.width, flexBasis: 'var(--tb-drag-width, auto)' } : undefined}
+        >
           {newButton}
           <nav className="tb-history" data-testid="thunderbird-history" aria-label={t`Chat history`}>
             <Sidebar />
           </nav>
           <ProviderSettings />
+          {sidebar && <ThunderbirdSidebarSplitter sidebar={sidebar} />}
         </aside>
       )}
       <div className="tb-workspace-main">

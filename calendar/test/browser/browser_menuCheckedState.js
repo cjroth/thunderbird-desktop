@@ -62,6 +62,7 @@ function checkedItems(popup) {
 let calendar;
 
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.tasks.layout", "table"]] });
   calendar = CalendarTestUtils.createCalendar();
   registerCleanupFunction(() => {
     CalendarTestUtils.removeCalendar(calendar);

@@ -31,6 +31,14 @@ body {
   grid-template-columns: 18em 1fr;
 }
 
+#full:has(> #addonsSidebarSplitter) {
+  grid-template-columns: clamp(
+    var(--space-sidebar-min-width),
+    var(--addonsSidebarSplitter-width, var(--space-sidebar-default-width)),
+    var(--space-sidebar-max-width)
+  ) min-content minmax(0, 1fr);
+}
+
 #sidebar {
   background-color: var(--sidebar-background);
 

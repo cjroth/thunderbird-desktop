@@ -2574,23 +2574,10 @@ var detailsPane = {
   ],
 
   init() {
-    const booksSplitter = document.getElementById("booksSplitter");
-    const booksSplitterWidth = XULStoreUtils.getValue(
-      "addressBook",
-      "booksSplitter",
-      "width"
+    const { SpaceSidebarWidth } = ChromeUtils.importESModule(
+      "resource:///modules/SpaceSidebarWidth.sys.mjs"
     );
-    if (booksSplitterWidth) {
-      booksSplitter.width = booksSplitterWidth;
-    }
-    booksSplitter.addEventListener("splitter-resized", () =>
-      XULStoreUtils.setValue(
-        "addressBook",
-        "booksSplitter",
-        "width",
-        booksSplitter.width
-      )
-    );
+    SpaceSidebarWidth.bindSplitter(document.getElementById("booksSplitter"));
 
     const isTableLayout = document.body.classList.contains("layout-table");
     updateSharedSplitter(isTableLayout);

@@ -62,6 +62,11 @@ add_task(async function testTaskTreeFollowsCalendarAfterCustomization() {
   await calendar.addItem(task);
 
   await openTasksTab();
+  const moreFilters = document.querySelector(".task-more-filters");
+  if (moreFilters.ariaExpanded != "true") {
+    EventUtils.synthesizeMouseAtCenter(moreFilters, {}, window);
+    registerCleanupFunction(() => moreFilters.click());
+  }
 
   const tree = document.getElementById("calendar-task-tree");
   let refreshed = BrowserTestUtils.waitForEvent(tree, "refresh");

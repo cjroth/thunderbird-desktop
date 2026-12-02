@@ -352,7 +352,7 @@ function onLoad() {
   }
 
   if (args.inPopover) {
-    initializePopoverForm();
+    initializePopoverForm(item);
   } else {
     document.l10n.setAttributes(
       document.getElementById("item-title"),
@@ -483,21 +483,38 @@ function onEventDialogUnload() {
 /**
  * Present the same controls in reading and tab order for the compact editor.
  * Reusing the controls also preserves changes to hidden settings on save.
+ *
+ * @param {calIItemBase} item - The calendar item being edited.
  */
-function initializePopoverForm() {
+function initializePopoverForm(item) {
   const options = document.getElementById("event-popover-options");
   const disclosure = document.getElementById("event-grid-options-row");
   // Keep date widgets connected: their picker bindings own live frames.
   const endRow = document.getElementById("event-grid-enddate-row");
   endRow.after(
+    document.getElementById("popover-date-notice"),
     document.getElementById("event-grid-allday-row"),
     document.getElementById("event-grid-location-row"),
     document.getElementById("item-calendar").closest("tr")
   );
   disclosure.after(document.getElementById("event-grid-category-row"));
+  if (item.isTodo()) {
+    disclosure.after(
+      document.getElementById("event-grid-todo-status-row"),
+      document.getElementById("event-grid-location-row")
+    );
+  }
+  const dateFields = item.isTodo()
+    ? ["todo-entrydate", "todo-duedate"]
+    : ["event-starttime", "event-endtime"];
+  for (const id of dateFields) {
+    document.getElementById(id).classList.add("popover-date-field");
+  }
   for (const [label, id] of [
     ['label[control="event-starttime"]', "event-popover-start"],
     ['label[control="event-endtime"]', "event-popover-end"],
+    ['label[control="todo-has-entrydate"]', "event-popover-start"],
+    ['label[control="todo-has-duedate"]', "task-popover-due"],
     ["#item-calendar-label", "event-popover-calendar"],
     ["#item-location-label", "event-popover-location"],
   ]) {
@@ -1257,7 +1274,6 @@ function dateTimeControls2State(aStartDatepicker) {
 
   // calculate the new duration of start/end-time.
   // don't allow for negative durations.
-  let warning = false;
   let stringWarning = "";
   if (!aStartDatepicker && gStartTime && gEndTime) {
     if (gEndTime.compare(gStartTime) >= 0) {
@@ -1265,8 +1281,11 @@ function dateTimeControls2State(aStartDatepicker) {
     } else {
       gStartTime = saveStartTime;
       gEndTime = saveEndTime;
-      warning = true;
-      stringWarning = this.l10n.formatValueSync("warning-end-before-start");
+      stringWarning = this.l10n.formatValueSync(
+        window.arguments[0].inPopover && window.calendarItem.isTodo()
+          ? "task-popover-due-before-start"
+          : "warning-end-before-start"
+      );
     }
   }
 
@@ -1303,7 +1322,6 @@ function dateTimeControls2State(aStartDatepicker) {
         );
       }
 
-      warning = true;
       stringWarning = this.l10n.formatValueSync("warning-until-date-before-start");
     }
   }
@@ -1312,13 +1330,22 @@ function dateTimeControls2State(aStartDatepicker) {
   updateTimezone();
   updateAccept();
 
-  if (warning) {
+  showDateWarning(stringWarning);
+}
+
+/** Report native date corrections in the current editor. */
+function showDateWarning(message) {
+  if (window.arguments[0].inPopover) {
+    const notice = document.getElementById("popover-date-notice");
+    notice.hidden = !message;
+    notice.querySelector('[role="alert"]').textContent = message;
+  } else if (message) {
     // Disable the "Save" and "Save and Close" commands as long as the
     // warning dialog is showed.
     enableAcceptCommand(false);
     gWarning = true;
     const callback = function () {
-      Services.prompt.alert(null, document.title, stringWarning);
+      Services.prompt.alert(null, document.title, message);
       gWarning = false;
       updateAccept();
     };
@@ -4149,6 +4176,7 @@ function capValues(aCap, aDefault) {
 function checkUntilDate() {
   const repeatUntilDate = document.getElementById("repeat-until-datepicker").value;
   if (repeatUntilDate == "forever") {
+    showDateWarning("");
     updateRepeat();
     // "forever" is never earlier than another date.
     return;
@@ -4164,22 +4192,9 @@ function checkUntilDate() {
     document.getElementById("repeat-until-datepicker").value = gUntilDate
       ? cal.dtz.dateTimeToJsDate(gUntilDate.getInTimezone(cal.dtz.floating))
       : "forever";
-    gWarning = true;
-    const callback = function () {
-      // Disable the "Save" and "Save and Close" commands as long as the
-      // warning dialog is showed.
-      enableAcceptCommand(false);
-
-      Services.prompt.alert(
-        null,
-        document.title,
-        this.l10n.formatValueSync("warning-until-date-before-start")
-      );
-      enableAcceptCommand(true);
-      gWarning = false;
-    };
-    setTimeout(callback, 1);
+    showDateWarning(this.l10n.formatValueSync("warning-until-date-before-start"));
   } else {
+    showDateWarning("");
     // Valid date: set the time equal to start date time.
     gUntilDate = untilDate;
     updateUntildateRecRule();

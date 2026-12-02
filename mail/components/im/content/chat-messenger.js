@@ -1245,6 +1245,11 @@ var chatHandler = {
       joinChatButton.disabled = !canJoinChat;
     }
 
+    document.getElementById("chatSidebarAddAccount").hidden = hasAccount;
+    const sidebarJoin = document.getElementById("chatSidebarJoin");
+    sidebarJoin.hidden = !hasAccount;
+    sidebarJoin.disabled = !canJoinChat;
+
     const joinChatCmd = document.getElementById("cmd_joinChat");
     joinChatCmd?.toggleAttribute("disabled", !canJoinChat);
 
@@ -1328,7 +1333,12 @@ var chatHandler = {
   },
   _updateFocus() {
     const focusId = this._placeHolderButtonId || "contactlistbox";
-    document.getElementById(focusId).focus();
+    const button = document.getElementById(focusId);
+    if (focusId == "openIMAccountWizardButton" && !button.checkVisibility()) {
+      document.getElementById("chatSidebarAddAccount").focus();
+    } else {
+      button.focus();
+    }
   },
   _getActiveConvView() {
     const list = document.getElementById("contactlistbox");
@@ -1906,7 +1916,10 @@ var chatHandler = {
       this._initOTR();
     }
 
-    this._restoreWidth(document.getElementById("listPaneBox"));
+    window.SpaceSidebarWidth.bindXULSplitter(
+      document.getElementById("listSplitter"),
+      document.getElementById("listPaneBox")
+    );
     this._restoreWidth(document.getElementById("contextPane"));
   },
 

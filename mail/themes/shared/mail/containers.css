@@ -2,6 +2,71 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, you can obtain one at http://mozilla.org/MPL/2.0/. */
 
+:root {
+  --space-sidebar-top: 16px;
+  --space-sidebar-gutter: 12px;
+  --space-sidebar-bottom: 10px;
+  --space-sidebar-action-height: 36px;
+  --space-sidebar-action-radius: 8px;
+  --space-sidebar-action-inset: 12px;
+  --space-sidebar-action-gap: 8px;
+  --space-sidebar-action-icon-size: 16px;
+}
+
+:root[uidensity="touch"] {
+  --space-sidebar-action-height: 40px;
+}
+
+.space-sidebar-actions {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  flex: none;
+  padding: var(--space-sidebar-top) var(--space-sidebar-gutter) var(--space-sidebar-bottom);
+}
+
+.button.space-sidebar-primary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--space-sidebar-action-height);
+  padding: 4px var(--space-sidebar-action-inset);
+  gap: var(--space-sidebar-action-gap);
+  margin: 0;
+  border-radius: var(--space-sidebar-action-radius);
+  font: 600 1rem/1.35 var(--desk-font, system-ui);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  &::before {
+    content: "";
+    flex: none;
+    inline-size: var(--space-sidebar-action-icon-size);
+    block-size: var(--space-sidebar-action-icon-size);
+    background: currentColor;
+    mask: var(--space-sidebar-icon, var(--icon-add)) center / contain no-repeat;
+    -moz-context-properties: fill, stroke;
+    fill: color-mix(in srgb, currentColor 20%, transparent);
+    stroke: currentColor;
+
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+    }
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.space-sidebar-section-title {
+  font: 600 max(12px, 0.92rem)/1.4 var(--desk-font, system-ui);
+  color: var(--desk-muted, currentColor);
+}
+
 .sidebar-panel-header {
   --button-margin: 0;
   display: flex;
@@ -45,6 +110,110 @@
     &::after {
       position: absolute;
       background-color: var(--sidebar-background);
+    }
+  }
+}
+
+.pane-scope-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto max-content;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: var(--desk-pane-header-height);
+  padding: 20px 16px 0;
+  gap: 10px 8px;
+
+  &[hidden] {
+    display: none;
+  }
+
+  :root[uidensity="compact"] & {
+    gap: 7px;
+    padding-block-start: 9px;
+  }
+}
+
+.pane-scope-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-inline-size: 0;
+  gap: 2px 9px;
+  overflow: hidden;
+
+  & > :is(h1, h2) {
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 650 1.9rem/1.2 var(--desk-font, system-ui);
+    letter-spacing: -0.045em;
+  }
+
+  & .pane-scope-count {
+    font-size: 0.8rem;
+    font-weight: normal;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.pane-scope-tabs {
+  --scope-padding-inline: 10px;
+  --scope-baseline-gap: 4px;
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  align-items: end;
+  min-inline-size: 0;
+  margin-inline-start: calc(-1 * var(--scope-padding-inline));
+  overflow-x: auto;
+  scrollbar-width: thin;
+
+  & button {
+    appearance: none;
+    position: relative;
+    display: block;
+    min-inline-size: 0;
+    min-block-size: 28px;
+    flex: 0 0 auto;
+    padding: 4px var(--scope-padding-inline);
+    margin: 0 0 var(--scope-baseline-gap);
+    border: 0;
+    border-radius: var(--button-border-radius);
+    background: transparent;
+    color: var(--desk-muted);
+    font: 550 0.92rem/1.4 var(--desk-font, system-ui);
+
+    &:hover {
+      background-color: var(--toolbar-button-hover-background-color);
+      color: var(--desk-ink);
+    }
+
+    &[aria-pressed="true"] {
+      color: var(--desk-accent);
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset-inline: var(--scope-padding-inline);
+        inset-block-end: calc(-1 * var(--scope-baseline-gap));
+        border-block-end: 2px solid currentColor;
+      }
+    }
+
+    @media (forced-colors: active) {
+      &:hover {
+        outline: 1px solid ButtonText;
+        outline-offset: -1px;
+      }
+    }
+
+    &:focus-visible {
+      outline: var(--focus-outline);
+      outline-offset: -2px;
     }
   }
 }

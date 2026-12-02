@@ -53,19 +53,29 @@ return (async () => {
   const appearance = await content('return window.messenger.thunderboltPanel.getAppearance()')
   if (appearance.colors.foreground !== color) throw new Error('Appearance came from the wrong window')
   const result = await actor.executeScript(script, [fixture], { async: false, timeout: 20000, newSandbox: true })
-  other.close()
   const compose = await until(() => {
     const subjects = [...Services.wm.getEnumerator('msgcompose')].map(
       (win) => win.document.getElementById('msgSubject')?.value,
     )
     return subjects.includes('Review fixture email') && subjects.includes('Re: Thunderbolt MCP sample') && subjects
   })
-  const calendarDrafts = await until(() => {
-    const titles = [...Services.wm.getEnumerator(null)]
-      .map((win) => win.arguments?.[0]?.calendarEvent?.title)
-      .filter(Boolean)
-    return titles.includes('Review fixture meeting') && titles.includes('Review fixture task') && titles
-  })
+  // Review and close each draft before requesting the next. A Thunderbird
+  // window hosts one active calendar editor, just as it does for the user.
+  const review = async (title) => {
+    const editor = await until(() => {
+      const popover = win.document.getElementById('calendar-event-popover')
+      const frame = popover?.querySelector('#calendar-event-popover-editor')
+      const input = frame?.contentDocument?.getElementById('item-title')
+      if (input?.value === title) return popover
+      return [...Services.wm.getEnumerator(null)].find((window) => window.arguments?.[0]?.calendarEvent?.title === title)
+    })
+    editor.close()
+    return title
+  }
+  const calendarDrafts = [await review('Review fixture meeting')]
+  await actor.executeScript(script, [fixture, true], { async: false, timeout: 20000, newSandbox: true })
+  calendarDrafts.push(await review('Review fixture task'))
+  other.close()
   return {
     ...result,
     compose,

@@ -12,6 +12,7 @@ const { formatUTMParams, getAddonMessageInfo } = ChromeUtils.importESModule(
 );
 
 ChromeUtils.defineESModuleGetters(this, {
+  SpaceSidebarWidth: "resource:///modules/SpaceSidebarWidth.sys.mjs",
   AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
   openLinkExternally: "resource:///modules/LinkHelper.sys.mjs",
   parseManifest: "resource:///modules/ExtensionUtilities.sys.mjs",
@@ -60,6 +61,19 @@ function getBrowserElement() {
   contentStylesheet.rel = "stylesheet";
   contentStylesheet.href = "chrome://messenger/skin/aboutExtra.css";
   document.head.appendChild(contentStylesheet);
+
+  const splitterModule = document.createElement("script");
+  splitterModule.type = "module";
+  splitterModule.src = "chrome://messenger/content/pane-splitter.mjs";
+  document.head.appendChild(splitterModule);
+  await customElements.whenDefined("pane-splitter");
+  const sidebarSplitter = document.createElement("hr", { is: "pane-splitter" });
+  sidebarSplitter.setAttribute("is", "pane-splitter");
+  sidebarSplitter.id = "addonsSidebarSplitter";
+  sidebarSplitter.setAttribute("resize-direction", "horizontal");
+  sidebarSplitter.setAttribute("resize-id", "sidebar");
+  document.getElementById("sidebar").after(sidebarSplitter);
+  SpaceSidebarWidth.bindSplitter(sidebarSplitter);
 
   await customElements.whenDefined("addon-card");
   const AddonCard = customElements.get("addon-card");

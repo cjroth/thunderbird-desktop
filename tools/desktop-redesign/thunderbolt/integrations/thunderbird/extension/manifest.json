@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Thunderbolt",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "A Thunderbolt workspace for your Thunderbird mail, calendars and address books.",
   "browser_specific_settings": {
     "gecko": { "id": "thunderbolt-panel@thunderbird.net", "strict_min_version": "163.0a1" }
