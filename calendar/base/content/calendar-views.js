@@ -68,6 +68,45 @@
 
   customElements.define("calendar-day-view", CalendarDayView);
 
+  /** The Today Pane uses the same event grid, pinned to the current local date. */
+  class CalendarTodayView extends CalendarDayView {
+    constructor() {
+      super();
+      this.addEventListener("click", event => {
+        // The event column and all-day list manage their own selection and focus.
+        // Keep clicks on the date heading or time ruler in this pane as well.
+        if (
+          event.button == 0 &&
+          !event.target.closest("calendar-event-column, calendar-header-container")
+        ) {
+          this.setSelectedItems([]);
+          this.focus({ preventScroll: true });
+        }
+      });
+    }
+
+    get type() {
+      return "day";
+    }
+
+    get supportsRotation() {
+      return false;
+    }
+
+    get supportsZoom() {
+      return false;
+    }
+
+    goToDay() {
+      super.goToDay(this.today());
+    }
+
+    // Navigation gestures in this pane never change the displayed date.
+    moveView() {}
+  }
+
+  customElements.define("calendar-today-view", CalendarTodayView);
+
   /**
    * The calendar view for viewing a single week.
    *

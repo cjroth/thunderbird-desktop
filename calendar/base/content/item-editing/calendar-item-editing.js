@@ -21,7 +21,7 @@ ChromeUtils.defineESModuleGetters(this, {
   CalTodo: "resource:///modules/CalTodo.sys.mjs",
 });
 
-/* exported modifyEventWithDialog, undo, redo, setContextPartstat */
+/* exported getCalendarForNewItem, modifyEventWithDialog, undo, redo, setContextPartstat */
 
 const CREATE_EDIT_DIALOG_PREF = "calendar.event.createEditDialog.enabled";
 
@@ -259,6 +259,7 @@ function setDefaultItemValues(
  * @param {?calIEvent} event - A template event to show in the dialog
  * @param {?boolean} forceAllDay - Make sure the event shown in the dialog is an all-day event.
  * @param {?calIAttendee} attendees - Attendees to add to the event.
+ * @param {Element|Event} [trigger] - The calendar slot or control that requested the event.
  */
 function createEventWithDialog(
   calendar,
@@ -267,7 +268,8 @@ function createEventWithDialog(
   summary,
   event,
   forceAllDay,
-  attendees
+  attendees,
+  trigger
 ) {
   const onNewEvent = function (item, opcalendar, originalItem, listener, extresponse = null) {
     if (item.id) {
@@ -311,7 +313,7 @@ function createEventWithDialog(
       event.title = summary;
     }
   }
-  openEventDialog(event, event.calendar, "new", onNewEvent);
+  openEventDialog(event, event.calendar, "new", onNewEvent, null, null, trigger);
 }
 
 /**
@@ -365,7 +367,7 @@ function createTodoWithDialog(calendar, dueDate, summary, todo, initialDate) {
  * openEventDialog so invitation responses can be edited.
  *
  * @param {calIItemBase} item - The calendar item to view.
- * @param {Event} event - The triggering event.
+ * @param {Event|Element} event - The triggering event or anchor element.
  */
 function openEventDialogForViewing(item, event) {
   function onDialogComplete(newItem, calendar, originalItem, listener, extresponse) {
@@ -396,8 +398,15 @@ function openEventDialogForViewing(item, event) {
  *   subject to the proposal.
  * @param {string} aCounterProposal.differences[].proposed - The proposed value.
  * @param {string} aCounterProposal.differences[].original - The original value.
+ * @param {Event|Element} [trigger] - The control that opened the editor.
  */
-function modifyEventWithDialog(aItem, aPromptOccurrence, initialDate = null, aCounterProposal) {
+function modifyEventWithDialog(
+  aItem,
+  aPromptOccurrence,
+  initialDate = null,
+  aCounterProposal,
+  trigger
+) {
   const dlg = cal.item.findWindow(aItem);
   if (dlg) {
     dlg.focus();
@@ -410,12 +419,26 @@ function modifyEventWithDialog(aItem, aPromptOccurrence, initialDate = null, aCo
 
   let item = aItem;
   let response;
-  if (aPromptOccurrence !== false) {
+  const chooseInPopover =
+    aPromptOccurrence !== false &&
+    aItem != aItem.parentItem &&
+    useCalendarEventPopover(aItem) &&
+    !Services.prefs.getBoolPref("calendar.item.editInTab");
+  if (aPromptOccurrence !== false && !chooseInPopover) {
     [item, , response] = promptOccurrenceModification(aItem, true, "edit");
   }
 
   if (item && (response || response === undefined)) {
-    openEventDialog(item, item.calendar, "modify", onModifyItem, initialDate, aCounterProposal);
+    openEventDialog(
+      item,
+      item.calendar,
+      "modify",
+      onModifyItem,
+      initialDate,
+      aCounterProposal,
+      trigger,
+      chooseInPopover
+    );
   }
 }
 
@@ -476,6 +499,34 @@ async function showCalendarEventCreateEditDialog(item, event) {
  * @param {?object} extresponse
  */
 
+/** Whether this chrome window can host a calendar event popover. */
+function useCalendarEventPopover(item) {
+  return (
+    item.isEvent() &&
+    Services.prefs.getBoolPref("calendar.event.popover.enabled", true) &&
+    !!document.querySelector(".calendar-dialog-root")
+  );
+}
+
+/**
+ * Resolve a destination using the window's selection or the editor's normal
+ * fallback order. Looking up a destination must not change the selection.
+ *
+ * @param {function(calICalendar): boolean} supportsItem - Calendar capability check.
+ * @param {?calICalendar} [preferred] - Calendar requested by the caller.
+ * @returns {?calICalendar} A calendar that accepts new items of this type.
+ */
+function getCalendarForNewItem(supportsItem, preferred = getSelectedCalendar()) {
+  const acceptsItem = candidate =>
+    cal.acl.isCalendarWritable(candidate) &&
+    supportsItem(candidate) &&
+    cal.acl.userCanAddItemsToCalendar(candidate);
+  if (preferred && acceptsItem(preferred)) {
+    return preferred;
+  }
+  return cal.manager.getCalendars().find(acceptsItem) ?? null;
+}
+
 /**
  * Opens the event dialog with the given item (task OR event).
  *
@@ -489,7 +540,8 @@ async function showCalendarEventCreateEditDialog(item, event) {
  *   datepickers.
  * @param {?object} counterProposal - An object representing the
  *   counterproposal - see description for modifyEventWithDialog().
- * @param {Event} event - The triggering event.
+ * @param {Event|Element} event - The triggering event or anchor element.
+ * @param {boolean} [chooseOccurrence] - Offer occurrence and series edit scopes.
  */
 function openEventDialog(
   calendarItem,
@@ -498,7 +550,8 @@ function openEventDialog(
   callback,
   initialDate = null,
   counterProposal,
-  event
+  event,
+  chooseOccurrence = false
 ) {
   const dlg = cal.item.findWindow(calendarItem);
   if (dlg) {
@@ -509,61 +562,17 @@ function openEventDialog(
   // Set up some defaults
   mode = mode || "new";
   calendar = calendar || getSelectedCalendar();
-  let calendars = cal.manager.getCalendars();
-  calendars = calendars.filter(cal.acl.isCalendarWritable);
-
-  let isItemSupported;
-  if (calendarItem.isTodo()) {
-    isItemSupported = function (aCalendar) {
-      return aCalendar.getProperty("capabilities.tasks.supported") !== false;
-    };
-  } else if (calendarItem.isEvent()) {
-    isItemSupported = function (aCalendar) {
-      return aCalendar.getProperty("capabilities.events.supported") !== false;
-    };
-  }
-
-  // Filter out calendars that don't support the given calendar item
-  calendars = calendars.filter(isItemSupported);
-
-  // Filter out calendar/items that we cannot write to/modify
   if (mode == "new") {
-    calendars = calendars.filter(cal.acl.userCanAddItemsToCalendar);
-  } else if (mode == "modify") {
-    calendars = calendars.filter(aCalendar => {
-      /* If the calendar is the item calendar, we check that the item
-       * can be modified. If the calendar is NOT the item calendar, we
-       * check that the user can remove items from that calendar and
-       * add items to the current one.
-       */
-      const isSameCalendar = calendarItem.calendar == aCalendar;
-      const canModify = cal.acl.userCanModifyItem(calendarItem);
-      const canMoveItems =
-        cal.acl.userCanDeleteItemsFromCalendar(calendarItem.calendar) &&
-        cal.acl.userCanAddItemsToCalendar(aCalendar);
-
-      return isSameCalendar ? canModify : canMoveItems;
-    });
-  }
-
-  if (
-    mode == "new" &&
-    (!cal.acl.isCalendarWritable(calendar) ||
-      !cal.acl.userCanAddItemsToCalendar(calendar) ||
-      !isItemSupported(calendar))
-  ) {
-    if (calendars.length < 1) {
-      // There are no writable calendars or no calendar supports the given
-      // item. Don't show the dialog.
+    const destination = getCalendarForNewItem(
+      calendarItem.isTodo() ? cal.item.isTaskCalendar : cal.item.isEventCalendar,
+      calendar
+    );
+    if (!destination) {
       return;
     }
-    // Pick the first calendar that supports the item and is writable.
-    calendar = calendars[0];
-    if (calendarItem) {
-      // XXX The dialog currently uses the items calendar as a first
-      // choice. Since we are shortly before a release to keep
-      // regression risk low, explicitly set the item's calendar here.
-      calendarItem.calendar = calendars[0];
+    if (destination != calendar) {
+      calendarItem.calendar = destination;
+      calendar = destination;
     }
   }
 
@@ -605,6 +614,14 @@ function openEventDialog(
     url = "chrome://calendar/content/calendar-summary-dialog.xhtml";
     args.inTab = false;
     args.isInvitation = isInvitation;
+  }
+
+  if (useCalendarEventPopover(calendarItem) && !args.inTab) {
+    args.popoverView = url == "chrome://calendar/content/calendar-summary-dialog.xhtml";
+    args.popoverChooseOccurrence = chooseOccurrence;
+    return import("moz-src:///comm/mail/components/calendar/content/calendar-event-popover-host.mjs").then(
+      ({ showEventPopover }) => showEventPopover(args, event)
+    );
   }
 
   if (args.inTab) {

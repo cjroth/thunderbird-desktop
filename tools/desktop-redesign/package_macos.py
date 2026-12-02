@@ -6,10 +6,12 @@
 
 from collections import defaultdict
 import argparse
+import ast
 import configparser
 import difflib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -27,13 +29,20 @@ SEMANTIC_MODULES = (
     "GlodaSemanticReranker.sys.mjs",
     "GlodaSemanticReranker.worker.mjs",
 )
+CALENDAR_MANIFESTS = (
+    "calendar/base/jar.mn",
+    "calendar/base/themes/common/jar.inc.mn",
+)
+CALENDAR_BUILD = "mail/components/calendar/moz.build"
 
 
 MESSENGER = "chrome/messenger/content/messenger/messenger.xhtml"
 BRANDING = "mail/branding/thunderbird/"
 INCLUDES = {
+    "calendar/base/calendar.js": "defaults/pref/calendar.js",
     "calendar/base/content/calendar-tab-panels.inc.xhtml": MESSENGER,
     "calendar/base/content/calendar-today-pane.inc.xhtml": MESSENGER,
+    "mail/components/calendar/content/calendar.inc.xhtml": MESSENGER,
     "mail/base/content/spacesToolbar.inc.xhtml": MESSENGER,
     "mail/components/customizableui/content/panelUI.inc.xhtml": MESSENGER,
     "mail/components/unifiedtoolbar/content/unifiedToolbarTemplates.inc.xhtml": MESSENGER,
@@ -49,9 +58,43 @@ def git(*args, source=SOURCE):
     return subprocess.check_output(["git", *args], cwd=source)
 
 
+def new_calendar_resources():
+    """Read added calendar chrome entries from the manifests used by the native build."""
+    resources = {}
+    for manifest in CALENDAR_MANIFESTS:
+        path = SOURCE / manifest
+        before = set(git("show", DAILY + ":" + manifest).decode().splitlines())
+        after = set(path.read_text().splitlines())
+        if before - after:
+            raise ValueError(f"The overlay cannot remove or replace manifest entries in {manifest}")
+        for line in after - before:
+            match = re.fullmatch(r"\s+((?:content|skin)/\S+)\s+\(([^)]+)\)\s*", line)
+            if not match:
+                raise ValueError(f"Unsupported calendar manifest entry: {line}")
+            target, origin = match.groups()
+            # The shared skin manifest is included by the per-platform jar.mn.
+            folder = path.parent if path.name == "jar.mn" else path.parent.parent / "osx"
+            source_path = (folder / origin).resolve().relative_to(SOURCE)
+            resources[source_path.as_posix()] = "chrome/calendar/" + target
+
+    def source_modules(contents):
+        for node in ast.parse(contents).body:
+            if (isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name)
+                    and node.target.id == "MOZ_SRC_FILES"):
+                return set(ast.literal_eval(node.value))
+        raise ValueError(f"No MOZ_SRC_FILES list in {CALENDAR_BUILD}")
+
+    modules = source_modules((SOURCE / CALENDAR_BUILD).read_text())
+    for module in modules - source_modules(git("show", DAILY + ":" + CALENDAR_BUILD)):
+        path = (Path(CALENDAR_BUILD).parent / module).as_posix()
+        resources[path] = "moz-src/comm/" + path
+    return resources
+
+
 def overlay(source_path, before, after, packaged, *, context=6):
     """Apply edit hunks to preprocessed resources, rejecting ambiguous contexts."""
-    if source_path.endswith("all-thunderbird.js"):
+    is_pref_file = source_path.endswith("all-thunderbird.js") or source_path == "calendar/base/calendar.js"
+    if is_pref_file:
         # Keep conditional boundaries between edits. The preprocessor emits
         # source markers there, so the shipped pref lines may be nonadjacent.
         prefixes = (b"pref(", b"#")
@@ -65,7 +108,7 @@ def overlay(source_path, before, after, packaged, *, context=6):
     for group in matcher.get_grouped_opcodes(context):
         old = b"".join(before[group[0][1]:group[-1][2]])
         new = b"".join(after[group[0][3]:group[-1][4]])
-        if not old and source_path.endswith("all-thunderbird.js") and group[0][1]:
+        if not old and is_pref_file and group[0][1]:
             old = before[group[0][1] - 1]
             new = old + new
         if old and packaged.count(old) != 1 and source_path.endswith(".xhtml"):
@@ -104,12 +147,14 @@ def get_entries(pristine, *, source=SOURCE, base=BASE, packaged_base=None,
     for item in pristine.namelist():
         names[Path(item).name].append(item)
     changed = git("diff", "--name-only", "-z", base, "--", ".", ":(exclude)tools/desktop-redesign/**", source=source).decode().split("\0")
-    entries = {}
+    entries = {name: (source / path).read_bytes()
+               for path, name in (new_resources or {}).items()}
     for path in filter(None, changed):
         if "/test/" in path or "/tests/" in path or path in manifests:
             continue
+        if path.startswith(("calendar/base/themes/linux/", "calendar/base/themes/windows/")):
+            continue
         if new_resources and path in new_resources:
-            entries[new_resources[path]] = (source / path).read_bytes()
             continue
         if path.startswith(BRANDING):
             filename = path.removeprefix(BRANDING)
@@ -188,8 +233,11 @@ def package(daily, xpi, output):
         with zipfile.ZipFile(daily / ARCHIVE) as pristine:
             resources = get_entries(
                 pristine, source=SOURCE, base=BASE, packaged_base=DAILY, includes=includes,
-                new_resources={MODULE_DIR + n: "modules/gloda/" + n for n in SEMANTIC_MODULES},
-                manifests=(module_manifest,),
+                new_resources={
+                    **{MODULE_DIR + n: "modules/gloda/" + n for n in SEMANTIC_MODULES},
+                    **new_calendar_resources(),
+                },
+                manifests=(module_manifest, CALENDAR_BUILD, *CALENDAR_MANIFESTS),
             )
             with zipfile.ZipFile(stage / ARCHIVE, "w", compression=zipfile.ZIP_DEFLATED) as packed:
                 for item in pristine.infolist():

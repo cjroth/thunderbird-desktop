@@ -745,6 +745,23 @@ export const CalendarTestUtils = {
   },
 
   /**
+   * Choose which sections are displayed in the Today Pane.
+   *
+   * @param {Window} win - Main window containing the Today Pane.
+   * @param {"events"|"tasks"|"both"|"day"} view - Today Pane view to display.
+   */
+  async selectTodayPaneView(win, view) {
+    const picker = win.document.getElementById("today-pane-header");
+    const popup = picker.menupopup;
+    const shown = BrowserTestUtils.waitForPopupEvent(popup, "shown");
+    EventUtils.synthesizeMouseAtCenter(picker, {}, win);
+    await shown;
+    const hidden = BrowserTestUtils.waitForPopupEvent(popup, "hidden");
+    popup.activateItem(popup.querySelector(`menuitem[value="${view}"]`));
+    await hidden;
+  },
+
+  /**
    * Ensures the calendar tab is open
    *
    * @param {Window} win
@@ -911,6 +928,31 @@ export const CalendarTestUtils = {
     const promise = this.waitForEventDialog("view");
     EventUtils.synthesizeMouseAtCenter(item, { clickCount: 2 }, win);
     return promise;
+  },
+
+  /**
+   * Wait for the in-window reader or editor to finish opening. The native
+   * editor loads its controls in a separate document after the dialog opens.
+   *
+   * @param {Window} win - The main Thunderbird window.
+   * @param {"view"|"edit"} mode - The surface to wait for.
+   * @returns {Promise<HTMLDialogElement>}
+   */
+  async waitForEventPopover(win, mode) {
+    const id = mode == "view" ? "calendarDialog" : "calendar-event-popover";
+    const dialog = await BrowserTestUtils.waitForMutationCondition(
+      win.document.documentElement,
+      { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] },
+      () => win.document.querySelector(`#${id}[open]`),
+      { msg: `The event ${mode} popover should be open` }
+    );
+    if (mode == "edit") {
+      await TestUtils.waitForCondition(
+        () => dialog.querySelector("#calendar-event-popover-editor")?.contentWindow?.onLoad?.hasLoaded,
+        "The embedded calendar editor should finish loading"
+      );
+    }
+    return dialog;
   },
 
   async _editNewItem(win, target, type) {

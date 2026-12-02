@@ -1,6 +1,7 @@
 [DEFAULT]
 dupe-manifest = true
 prefs = [
+  "calendar.event.popover.enabled=false",
   "calendar.item.promptDelete=false",
   "calendar.timezone.local=UTC",
   "calendar.timezone.useSystemTimezone=false",

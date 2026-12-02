@@ -99,8 +99,9 @@ function simulateDragToColumn(eventBox, day, hour) {
   // scrolling the view.
   const sourceTop = Math.round(sourceRect.top + sourceRect.height / 2);
   const sourceLeft = sourceRect.left + leftOffset;
-  // Keep track of the exact offset.
-  const topOffset = sourceTop - sourceRect.top;
+  // The list item starts at the scheduled time. Its event card is inset.
+  const slot = eventBox.closest(".multiday-event-listitem");
+  const topOffset = sourceTop - slot.getBoundingClientRect().top;
 
   EventUtils.synthesizeMouseAtPoint(
     sourceLeft,

@@ -40,20 +40,32 @@ add_setup(async function () {
 });
 
 add_task(async function testTodayPane() {
-  const todayHeader = document.getElementById("today-pane-header");
-  Assert.equal(todayHeader.getAttribute("index"), "2");
+  const pane = document.getElementById("today-pane-panel");
+  if (pane.collapsed) {
+    const toggle = document.getElementById("calendar-status-todaypane-button");
+    EventUtils.synthesizeMouseAtCenter(toggle, {}, window);
+    registerCleanupFunction(() => EventUtils.synthesizeMouseAtCenter(toggle, {}, window));
+  }
 
-  const todayNext = document.getElementById("today-pane-cycler-next");
-  EventUtils.synthesizeMouseAtCenter(todayNext, {}, window);
-  Assert.equal(todayHeader.getAttribute("index"), "0");
+  const todayHeader = document.getElementById("today-pane-header");
+  Assert.ok(BrowserTestUtils.isVisible(todayHeader), "The Today Pane picker should be visible");
+  Assert.ok(!todayHeader.disabled, "Mail should offer all Today Pane views");
+  Assert.equal(todayHeader.value, "events", "The agenda should be selected");
+
+  const newEvent = document.getElementById("todaypane-new-event-button");
+  await CalendarTestUtils.selectTodayPaneView(window, "both");
+  Assert.equal(todayHeader.value, "both", "Both sections should be selected");
+  Assert.ok(BrowserTestUtils.isVisible(newEvent), "A new event should be available");
   checkTelemetry("unifinder-todo-tree");
 
-  EventUtils.synthesizeMouseAtCenter(todayNext, {}, window);
-  Assert.equal(todayHeader.getAttribute("index"), "1");
+  await CalendarTestUtils.selectTodayPaneView(window, "tasks");
+  Assert.equal(todayHeader.value, "tasks", "Tasks should be selected");
+  Assert.ok(BrowserTestUtils.isHidden(newEvent), "Tasks should hide the new event button");
   checkTelemetry();
 
-  EventUtils.synthesizeMouseAtCenter(todayNext, {}, window);
-  Assert.equal(todayHeader.getAttribute("index"), "2");
+  await CalendarTestUtils.selectTodayPaneView(window, "events");
+  Assert.equal(todayHeader.value, "events", "The agenda should be selected");
+  Assert.ok(BrowserTestUtils.isVisible(newEvent), "A new event should be available");
   checkTelemetry();
 });
 

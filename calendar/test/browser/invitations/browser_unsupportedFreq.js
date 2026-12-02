@@ -21,6 +21,7 @@ let calendar;
  * Initialize account, identity and calendar.
  */
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
   const account = MailServices.accounts.createAccount();
   account.incomingServer = MailServices.accounts.createIncomingServer(
     "receiver",

@@ -273,7 +273,7 @@ const syncChangesTest = {
     }
 
     if (document.getElementById("agenda-panel").collapsed) {
-      EventUtils.synthesizeMouseAtCenter(document.getElementById("today-pane-cycler-next"), {});
+      await CalendarTestUtils.selectTodayPaneView(window, "events");
     }
   },
 

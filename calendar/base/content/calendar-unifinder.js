@@ -137,11 +137,11 @@ function unifinderDoubleClick(event) {
   const calendarEvent = getUnifinderView().getItemAtCoordinates(event.clientX, event.clientY);
   if (calendarEvent) {
     if (Services.prefs.getBoolPref("calendar.events.defaultActionEdit", true)) {
-      modifyEventWithDialog(calendarEvent, true);
+      modifyEventWithDialog(calendarEvent, true, null, null, event);
       return;
     }
 
-    openEventDialogForViewing(calendarEvent);
+    openEventDialogForViewing(calendarEvent, event);
   } else {
     createEventWithDialog();
   }

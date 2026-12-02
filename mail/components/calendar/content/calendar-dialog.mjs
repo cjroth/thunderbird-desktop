@@ -36,6 +36,8 @@ const { extractJoinLink } = ChromeUtils.importESModule(
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  openCalendarSubdialog:
+    "chrome://calendar/content/calendar-event-subdialog.mjs",
   openLinkExternally: "resource:///modules/LinkHelper.sys.mjs",
   getAttachmentIcon:
     "moz-src:///comm/mail/components/calendar/modules/CalendarAttachmentUtils.sys.mjs",
@@ -154,6 +156,11 @@ export class CalendarDialog extends CalendarEventDialogSourceMixin(
 
       this.container = document.getElementById("calendarDisplayBox");
       this.#title = this.querySelector(".calendar-dialog-title");
+      if (this.dataset.eventPopover) {
+        this.querySelector(
+          "#expandingDescription calendar-dialog-row"
+        ).classList.add("labelless");
+      }
     }
 
     document.l10n.translateFragment(this);
@@ -231,6 +238,7 @@ export class CalendarDialog extends CalendarEventDialogSourceMixin(
    */
   #commandHandlers = {
     "#deleteEvent": () => this.#deleteEvent(),
+    "#eventReminderSettings": () => this.#editReminders(),
   };
 
   handleEvent(event) {
@@ -314,8 +322,9 @@ export class CalendarDialog extends CalendarEventDialogSourceMixin(
   async show(event) {
     const calendarDisplayBox = document.getElementById("calendarDisplayBox");
     const calendarDisplayBoxRect = calendarDisplayBox?.getBoundingClientRect();
-    this.container =
-      calendarDisplayBoxRect?.width > 0 && calendarDisplayBoxRect.height > 0
+    this.container = this.dataset.eventPopover
+      ? document.getElementById("tabmail-container") ?? document.documentElement
+      : calendarDisplayBoxRect?.width > 0 && calendarDisplayBoxRect.height > 0
         ? calendarDisplayBox
         : (document.getElementById("tabpanelcontainer") ??
           document.documentElement);
@@ -339,8 +348,10 @@ export class CalendarDialog extends CalendarEventDialogSourceMixin(
     const recurrenceSelector = identity.recurrenceId
       ? `[data-recurrence-id="${identity.recurrenceId}"]`
       : "";
-    const selector = `#view-box > :not([hidden]) [data-event-id="${event.id}"]${recurrenceSelector}`;
-    this.trigger = document.querySelector(selector);
+    const selector = `#view-box > :not([hidden]) [data-event-id="${CSS.escape(event.id)}"]${recurrenceSelector}`;
+    if (!this.trigger?.isConnected) {
+      this.trigger = document.querySelector(selector);
+    }
 
     // We did it, we have an event to display \o/.
     this.#subviewManager.showDefaultSubview();
@@ -465,6 +476,25 @@ export class CalendarDialog extends CalendarEventDialogSourceMixin(
       ) &&
       event.calendar.getProperty("capabilities.events.supported") !== false;
     this.querySelector("#edit").hidden = !canEdit;
+    if (this.dataset.eventPopover) {
+      const writable = cal.acl.isCalendarWritable(calendar);
+      const canSetAlarms =
+        canEdit ||
+        (attendee &&
+          writable &&
+          cal.acl.userCanRespondToInvitation(event) &&
+          calendar.getProperty("capabilities.alarms.oninvitations.supported") !==
+            false);
+      const reminderSettings = this.querySelector("#eventReminderSettings");
+      reminderSettings.hidden =
+        !canSetAlarms ||
+        calendar.getProperty("capabilities.alarms.maxCount") === 0;
+      const deleteAction = this.querySelector("#deleteEvent");
+      deleteAction.hidden =
+        !writable || !cal.acl.userCanDeleteItemsFromCalendar(calendar);
+      this.querySelector(".menu-button").hidden =
+        deleteAction.hidden && reminderSettings.hidden;
+    }
   }
 
   onCalendarEventRouteCleared() {
@@ -708,13 +738,18 @@ export class CalendarDialog extends CalendarEventDialogSourceMixin(
     // If the event is recurring, we still need to show the prompt.
     if (promptPref || isRecurring) {
       const returnValue = { value: CANCEL, isRecurring, type: "delete" };
-      window.openDialog(
-        "chrome://messenger/content/calendarPrompt.xhtml",
-        "_blank",
-        "centerscreen,chrome,titlebar,modal",
-        returnValue
-      );
+      const promptURL = "chrome://messenger/content/calendarPrompt.xhtml";
+      if (Services.prefs.getBoolPref("calendar.event.popover.enabled", true)) {
+        await lazy.openCalendarSubdialog(this, promptURL, returnValue);
+      } else {
+        window.openDialog(
+          promptURL, "_blank", "centerscreen,chrome,titlebar,modal", returnValue
+        );
+      }
       response = returnValue.value;
+      if (response == CANCEL) {
+        return;
+      }
     }
 
     this.close();
@@ -763,6 +798,14 @@ export class CalendarDialog extends CalendarEventDialogSourceMixin(
    * calendar.event.createEditDialog.enabled pref is true.
    */
   async #editEvent() {
+    if (this.dataset.eventPopover) {
+      const item = this.#event;
+      const anchor = this.trigger;
+      this.close();
+      // eslint-disable-next-line no-undef
+      modifyEventWithDialog(item, true, null, null, anchor);
+      return;
+    }
     const calendar = cal.manager.getCalendarById(
       this.getAttribute("calendar-id")
     );
@@ -815,6 +858,21 @@ export class CalendarDialog extends CalendarEventDialogSourceMixin(
     }
   }
 
+  /** Open the calendar's reminder editor with the event's existing alarms. */
+  #editReminders() {
+    return lazy.openCalendarSubdialog(
+      this,
+      "chrome://calendar/content/calendar-event-dialog-reminder.xhtml",
+      {
+        item: this.#event,
+        calendar: this.#event.calendar,
+        reminders: this.#reminders,
+        timezone: this.#event.startDate.timezone,
+        onOk: reminders => this.#updateReminders(reminders),
+      }
+    );
+  }
+
   /**
    * Updates the reminders for the current event.
    *
@@ -829,8 +887,11 @@ export class CalendarDialog extends CalendarEventDialogSourceMixin(
     });
 
     try {
-      await this.#applyNewEvent(newEvent);
+      if (!(await this.#applyNewEvent(newEvent, { responseMode: Ci.calIItipItem.NONE }))) {
+        return;
+      }
       this.#reminders = reminders;
+      this.querySelector("calendar-dialog-reminders-row").setReminders(reminders);
     } catch (error) {
       // Reset reminders to original list of reminders in case of error.
       this.querySelector("calendar-dialog-reminders-row").setReminders(

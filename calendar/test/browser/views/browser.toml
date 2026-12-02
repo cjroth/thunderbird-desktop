@@ -6,6 +6,7 @@ environment = [
 ]
 head = "head.js"
 prefs = [
+  "calendar.event.popover.enabled=false",
   "calendar.item.promptDelete=false",
   "calendar.timezone.local=UTC",
   "calendar.timezone.useSystemTimezone=false",

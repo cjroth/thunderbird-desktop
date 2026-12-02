@@ -433,7 +433,7 @@ add_task(async function testTodayPaneMinidayWithTodaySelected() {
   const dayLabel = document.getElementById("datevalue-label");
   const weekdayLabel = document.getElementById("weekdayNameLabel");
   Assert.equal(dayLabel.value, today.day);
-  Assert.equal(weekdayLabel.value, today.shortWeekdayName);
+  Assert.equal(weekdayLabel.value, today.weekdayName);
   checkMinimonthToday("miniday", today);
   checkMinimonthSelected("miniday", today);
   Assert.ok(TodayPane.showsToday);
@@ -443,7 +443,7 @@ add_task(async function testTodayPaneMinidayWithTodaySelected() {
   info("selecting yesterday");
   EventUtils.synthesizeMouseAtCenter(document.getElementById("previous-day-button"), {}, window);
   Assert.equal(dayLabel.value, yesterday.day);
-  Assert.equal(weekdayLabel.value, yesterday.shortWeekdayName);
+  Assert.equal(weekdayLabel.value, yesterday.weekdayName);
   checkMinimonthToday("miniday", today);
   checkMinimonthSelected("miniday", yesterday);
   Assert.ok(!TodayPane.showsToday);
@@ -461,7 +461,7 @@ add_task(async function testTodayPaneMinidayWithTodaySelected() {
   info("emitting midnight update");
   CalMetronome.emit("day");
   Assert.equal(dayLabel.value, today.day);
-  Assert.equal(weekdayLabel.value, today.shortWeekdayName);
+  Assert.equal(weekdayLabel.value, today.weekdayName);
   checkMinimonthToday("miniday", today);
   checkMinimonthSelected("miniday", today);
   Assert.ok(TodayPane.showsToday);
@@ -482,7 +482,7 @@ add_task(async function testTodayPaneMinidayWithTodayNotSelected() {
   const dayLabel = document.getElementById("datevalue-label");
   const weekdayLabel = document.getElementById("weekdayNameLabel");
   Assert.equal(dayLabel.value, today.day);
-  Assert.equal(weekdayLabel.value, today.shortWeekdayName);
+  Assert.equal(weekdayLabel.value, today.weekdayName);
   checkMinimonthToday("miniday", today);
   checkMinimonthSelected("miniday", today);
   Assert.ok(TodayPane.showsToday);
@@ -493,7 +493,7 @@ add_task(async function testTodayPaneMinidayWithTodayNotSelected() {
   EventUtils.synthesizeMouseAtCenter(document.getElementById("previous-day-button"), {}, window);
   EventUtils.synthesizeMouseAtCenter(document.getElementById("previous-day-button"), {}, window);
   Assert.equal(dayLabel.value, dayBeforeYesterday.day);
-  Assert.equal(weekdayLabel.value, dayBeforeYesterday.shortWeekdayName);
+  Assert.equal(weekdayLabel.value, dayBeforeYesterday.weekdayName);
   checkMinimonthToday("miniday", today);
   checkMinimonthSelected("miniday", dayBeforeYesterday);
   Assert.ok(!TodayPane.showsToday);
@@ -510,7 +510,7 @@ add_task(async function testTodayPaneMinidayWithTodayNotSelected() {
   info("emitting midnight update");
   CalMetronome.emit("day");
   Assert.equal(dayLabel.value, dayBeforeYesterday.day);
-  Assert.equal(weekdayLabel.value, dayBeforeYesterday.shortWeekdayName);
+  Assert.equal(weekdayLabel.value, dayBeforeYesterday.weekdayName);
   checkMinimonthToday("miniday", today);
   checkMinimonthSelected("miniday", dayBeforeYesterday);
   Assert.ok(!TodayPane.showsToday);
@@ -518,6 +518,26 @@ add_task(async function testTodayPaneMinidayWithTodayNotSelected() {
   Assert.equal(TodayPane.agenda.endDate.compare(yesterday.calDate), 0);
 
   EventUtils.synthesizeMouseAtCenter(document.getElementById("today-button"), {}, window);
+}).skip(closeToRealMidnight);
+
+add_task(async function test_sidebarDayGridFollowsMidnight() {
+  const picker = document.getElementById("today-pane-header");
+  const originalView = picker.value;
+  await CalendarTestUtils.selectTodayPaneView(window, "day");
+  try {
+    const grid = document.getElementById("today-day-view");
+    // Simulate the date displayed just before the real midnight notification.
+    grid.setDateRange(yesterday.calDate, yesterday.calDate);
+    Assert.equal(grid.dayColumns[0].date.compare(yesterday.calDate), 0);
+    CalMetronome.emit("day");
+    Assert.equal(
+      grid.dayColumns[0].date.compare(today.calDate),
+      0,
+      "The next day should replace yesterday in the sidebar at midnight"
+    );
+  } finally {
+    await CalendarTestUtils.selectTodayPaneView(window, originalView);
+  }
 }).skip(closeToRealMidnight);
 
 /**

@@ -8,7 +8,7 @@
  *          checkRadioControlAppmenu,
  *          updateUnitLabelPlural, updateMenuLabelsPlural,
  *          getOptimalMinimumWidth, getOptimalMinimumHeight,
- *          setupAttendanceMenu, syncCheckedFromCommands
+ *          setupAttendanceMenu, syncCheckedFromCommands, openEventEditorDialog
  */
 
 /* import-globals-from ../../../mail/base/content/globalOverlay.js */
@@ -16,6 +16,33 @@
 
 var { cal } = ChromeUtils.importESModule("resource:///modules/calendar/calUtils.sys.mjs");
 var { XPCOMUtils } = ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs");
+
+/**
+ * Open a secondary calendar picker in the same surface as the event editor.
+ *
+ * @param {string} url - The chrome URL of the picker.
+ * @param {object} args - Arguments expected by the picker.
+ * @param {string} [features] - Window features for standalone editors.
+ * @returns {Promise<void>|undefined} In-window pickers close asynchronously.
+ */
+function openEventEditorDialog(
+  url,
+  args,
+  features = "chrome,titlebar,modal,resizable,centerscreen"
+) {
+  const owner = window.browsingContext.embedderElement?.closest(
+    "#calendar-event-popover, .calendar-event-subdialog"
+  );
+  if (owner) {
+    const { openCalendarSubdialog } = ChromeUtils.importESModule(
+      "chrome://calendar/content/calendar-event-subdialog.mjs"
+    );
+    window.setCursor("auto");
+    return openCalendarSubdialog(owner, url, args);
+  }
+  window.openDialog(url, "_blank", features, args);
+  return undefined;
+}
 
 /**
  * This function unconditionally disables the element for

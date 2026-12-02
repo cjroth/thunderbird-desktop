@@ -126,6 +126,9 @@ calendar-dialog-menu-duplicate =
 calendar-dialog-menu-delete =
   .label = Delete event
 
+calendar-dialog-menu-reminders =
+  .label = Reminders…
+
 calendar-dialog-menu-print =
   .label = Print
 

@@ -200,14 +200,17 @@ function InitEditMessagesMenu() {
   const dbView = chromeBrowser?.contentWindow.gDBView;
   const numSelected = dbView?.numSelected;
 
+  const mailDelete =
+    deleteController?.wrappedJSObject && !window.calendarController?.focusedDayView;
   const deleteMenuItem = document.getElementById("menu_delete");
-  if (deleteController?.wrappedJSObject && folderTreeActive) {
+  deleteMenuItem.removeEventListener("command", deleteMenuItemCommandHandler);
+  if (mailDelete && folderTreeActive) {
     const value = folderIsNewsgroup
       ? "menu-edit-unsubscribe-newsgroup"
       : "menu-edit-delete-folder";
     document.l10n.setAttributes(deleteMenuItem, value);
     deleteMenuItem.setAttribute("command", "cmd_deleteFolder");
-  } else if (deleteController?.wrappedJSObject && numSelected) {
+  } else if (mailDelete && numSelected) {
     const areIMAPDeleted = dbView
       ?.getSelectedMsgHdrs()
       .every(msg => msg.flags & Ci.nsMsgMessageFlags.IMAPDeleted);

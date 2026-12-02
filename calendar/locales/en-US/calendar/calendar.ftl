@@ -1382,3 +1382,37 @@ calendar-window-title-base = { -brand-full-name }
 #   $calendarName (String) - Calendar name as given by the user.
 #   $location (String) - The calendar server location.
 calendar-auth-enter-user-password-for-calendar = “{ $calendarName }” ({ $location }) is requesting your username and password.
+
+event-popover-close =
+    .aria-label = Close event editor
+    .title = Close
+event-popover-options = More options
+event-popover-save = Save
+event-popover-send = Save and send
+event-popover-discard-question = Discard changes?
+event-popover-keep = Keep editing
+event-popover-discard = Discard
+event-popover-title-input =
+    .placeholder = Add a title
+event-popover-location-input =
+    .placeholder = Add a location
+
+event-popover-this-event = This occurrence
+event-popover-all-events = Entire series
+
+event-popover-start =
+    .value = Starts
+event-popover-end =
+    .value = Ends
+event-popover-calendar =
+    .value = Calendar
+event-popover-location =
+    .value = Location
+event-popover-scheduling = Scheduling settings
+event-popover-duration =
+    .label = Keep event duration
+    .tooltiptext = Keep the duration when changing the end time
+event-popover-link-address =
+    .aria-label = Web address
+    .placeholder = https://example.com
+event-popover-attach-link = Attach link

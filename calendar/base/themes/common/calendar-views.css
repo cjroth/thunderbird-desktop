@@ -275,7 +275,7 @@ calendar-event-box .event-name-label {
   white-space: nowrap;
 }
 
-:is(calendar-day-view, calendar-week-view) .event-name-label {
+:is(calendar-day-view, calendar-week-view, calendar-today-view) .event-name-label {
   white-space: normal;
 }
 
@@ -320,7 +320,7 @@ calendar-event-box .event-name-label {
 
 /* Multiday view */
 
-:is(calendar-day-view, calendar-week-view) {
+:is(calendar-day-view, calendar-week-view, calendar-today-view) {
   flex: 1 auto;
   display: grid;
   block-size: 0;
@@ -534,6 +534,22 @@ calendar-header-container {
   padding: var(--calendar-slot-inset);
   box-sizing: border-box;
   container: calendar-slot / size;
+}
+
+.multiday-column-box-stack {
+  position: relative;
+}
+
+.calendar-draft-range {
+  position: absolute;
+  pointer-events: none;
+  inset-inline: var(--calendar-slot-inset);
+  inset-block: var(--range-start) var(--range-end);
+
+  .multiday-grid-rotated & {
+    inset-block: var(--calendar-slot-inset);
+    inset-inline: var(--range-start) var(--range-end);
+  }
 }
 
 .multiday-events-overflow-item {
@@ -773,21 +789,25 @@ calendar-event-column,
 
 .fgdragbox {
   -moz-box-orient: inherit;
+  position: relative;
   display: none;
 
   &[dragging="true"] {
     display: flex;
-    background: var(--viewDragboxBackground);
-    border: 5px var(--viewBackground);
-    opacity: 0.5;
     min-block-size: 2px;
     min-inline-size: 2px;
+
+    &:not(.calendar-time-selection) {
+      background: var(--viewDragboxBackground);
+      opacity: 0.5;
+    }
   }
 }
 
 .fgdragcontainer {
   -moz-box-orient: inherit;
   display: none;
+  pointer-events: none;
 
   &[dragging="true"] {
     display: flex;
@@ -804,6 +824,61 @@ calendar-event-column,
   text-align: center;
   overflow: hidden;
   color: var(--viewDragboxColor);
+}
+
+.fgdragbox-range {
+  display: none;
+}
+
+.calendar-time-selection {
+  --selection-accent: var(--desk-accent, var(--selected-item-color));
+  --selection-fill: color-mix(in srgb, var(--selection-accent) 18%, var(--viewBackground));
+  box-sizing: border-box;
+  flex: none;
+  border: 1px solid var(--selection-accent);
+  border-inline-start-width: 3px;
+  border-radius: var(--border-radius-small);
+  background: var(--selection-fill);
+  color: var(--desk-ink, var(--viewDragboxColor));
+  pointer-events: none;
+
+  & > .fgdragbox-range:not(:empty) {
+    display: block;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    overflow: hidden;
+    padding-block: 1px;
+    padding-inline: 5px;
+    border-radius: var(--border-radius-small);
+    background-color: var(--selection-fill);
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  @media (prefers-contrast), (forced-colors: active) {
+    --selection-accent: Highlight;
+    --selection-fill: Highlight;
+    color: HighlightText;
+  }
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+  }
+}
+
+.fgdragcontainer[orient="vertical"] > .calendar-time-selection {
+  margin-inline: var(--calendar-slot-inset);
+}
+
+.fgdragcontainer[orient="horizontal"] > .calendar-time-selection {
+  margin-block: var(--calendar-slot-inset);
 }
 
 .timeIndicator {
@@ -1189,7 +1264,7 @@ calendar-event-box .calendar-item-container > .location-desc:not([hidden]) {
 }
 
 @container calendar-slot (min-width: 15rem) and (min-height: 4.75rem) {
-  calendar-day-view .timed-event-calendar {
+  :is(calendar-day-view, calendar-today-view) .timed-event-calendar {
     display: flex;
     align-items: center;
     gap: 5px;
@@ -1207,7 +1282,7 @@ calendar-event-box .calendar-item-container > .location-desc:not([hidden]) {
 }
 
 @media (prefers-contrast: no-preference) {
-  #view-box {
+  :is(#view-box, #today-day-view) {
     --viewBorderColor: color-mix(in srgb, var(--desk-ink) 11%, var(--desk-surface));
     --viewTimeBoxColor: var(--desk-muted);
     --viewTodayBackground: color-mix(in srgb, var(--desk-accent) 3%, var(--desk-surface));
@@ -1531,8 +1606,7 @@ calendar-month-day-box-item {
 
 calendar-event-box[invitation-status="NEEDS-ACTION"],
 calendar-editable-item[invitation-status="NEEDS-ACTION"],
-calendar-month-day-box-item[invitation-status="NEEDS-ACTION"],
-.agenda-listitem[status="NEEDS-ACTION"] .agenda-listitem-details {
+calendar-month-day-box-item[invitation-status="NEEDS-ACTION"] {
   outline: 2px dotted black;
   outline-offset: -2px;
   opacity: 0.6;
@@ -1543,26 +1617,22 @@ calendar-editable-item[invitation-status="TENTATIVE"],
 calendar-month-day-box-item[invitation-status="TENTATIVE"],
 calendar-event-box[status="TENTATIVE"],
 calendar-editable-item[status="TENTATIVE"],
-calendar-month-day-box-item[status="TENTATIVE"],
-.agenda-listitem[status="TENTATIVE"] .agenda-listitem-details {
+calendar-month-day-box-item[status="TENTATIVE"] {
   opacity: 0.6;
 }
 
 calendar-event-box[invitation-status="DECLINED"],
 calendar-editable-item[invitation-status="DECLINED"],
 calendar-month-day-box-item[invitation-status="DECLINED"],
-.agenda-listitem[status="DECLINED"] .agenda-listitem-details,
 calendar-event-box[status="CANCELLED"],
 calendar-editable-item[status="CANCELLED"],
-calendar-month-day-box-item[status="CANCELLED"],
-.agenda-listitem[status="CANCELLED"] .agenda-listitem-details {
+calendar-month-day-box-item[status="CANCELLED"] {
   opacity: 0.5;
 }
 
 calendar-month-day-box-item[status="CANCELLED"],
 calendar-event-box[status="CANCELLED"],
-calendar-editable-item[status="CANCELLED"],
-.agenda-listitem[status="CANCELLED"] .agenda-event-start .agenda-listitem-details {
+calendar-editable-item[status="CANCELLED"] {
   text-decoration: line-through;
 }
 
@@ -1728,7 +1798,7 @@ calendar-editable-item[status="CANCELLED"],
 }
 
 @media (prefers-contrast: no-preference) {
-  #view-box {
+  :is(#view-box, #today-day-view) {
     --viewBackground: var(--desk-surface);
     --viewCalendarHeaderBackground: var(--desk-canvas);
     --viewMonthDayBoxLabelColor: var(--desk-ink);

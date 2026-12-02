@@ -4,27 +4,6 @@
 
 @import url(chrome://calendar/skin/shared/today-pane.css);
 
-#today-pane-panel > .sidebar-header {
-  block-size: 1.5em;
-  min-block-size: 32px;
-}
-
-:root[lwtheme] #today-pane-panel > .sidebar-header {
-  text-shadow: none;
-}
-
-.today-closebutton > .toolbarbutton-text {
-  display: none;
-}
-
-.monthlabel {
-  margin-block-end: 1px;
-}
-
-#todaypane-new-event-button > .toolbarbutton-text {
-  margin-inline-start: 0;
-}
-
 #today-pane-splitter {
   min-block-size: 5px;
 }

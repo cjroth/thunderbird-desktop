@@ -14,7 +14,6 @@ var { cal } = ChromeUtils.importESModule("resource:///modules/calendar/calUtils.
 var TodayPane = {
   _showsToday: false,
   isLoaded: false,
-  paneViews: null,
   start: null,
   cwlabel: null,
   previousMode: null,
@@ -33,13 +32,13 @@ var TodayPane = {
   async onLoad() {
     this.isLoaded = true;
 
-    TodayPane.paneViews = [
-      TodayPane.l10n.formatValueSync("events-and-tasks"),
-      TodayPane.l10n.formatValueSync("tasks-only"),
-      TodayPane.l10n.formatValueSync("events-only"),
-    ];
-
     this.agenda = document.getElementById("agenda");
+    this.dayView = document.getElementById("today-day-view");
+    getViewBox().addEventListener("dayselect", () => {
+      if (this.isVisible && document.getElementById("todo-tab-panel").isVisible()) {
+        this.updateCalendarToDoUnifinder();
+      }
+    });
 
     TodayPane.updateDisplay();
     TodayPane.updateSplitterState();
@@ -53,6 +52,7 @@ var TodayPane = {
    * Unload handler, cleans up the today pane on window unload.
    */
   onUnload() {
+    TodayPane.dayView?.deactivate();
     Services.obs.removeObserver(TodayPane, "defaultTimezoneChanged");
   },
 
@@ -67,7 +67,7 @@ var TodayPane = {
 
   /**
    * Sets up the label for the switcher that allows switching between today pane
-   * views. (event+task, task only, event only)
+   * views and activates the sections appropriate for the current space.
    */
   updateDisplay() {
     if (!this.isLoaded) {
@@ -75,44 +75,30 @@ var TodayPane = {
     }
     let agendaIsVisible = document.getElementById("agenda-panel").isVisible(gCurrentMode);
     const todoIsVisible = document.getElementById("todo-tab-panel").isVisible(gCurrentMode);
-    let index = 2;
-    if (agendaIsVisible && todoIsVisible) {
-      index = 0;
-    } else if (!agendaIsVisible && todoIsVisible) {
-      index = 1;
-    } else if (agendaIsVisible && !todoIsVisible) {
-      index = 2;
-    } else {
-      // agendaIsVisible == false && todoIsVisible == false:
-      // In this case something must have gone wrong
-      // - probably in the previous session - and no pane is displayed.
-      // We set a default by only displaying agenda-pane.
+    const dayIsVisible = document.getElementById("today-day-panel").isVisible(gCurrentMode);
+    const todayIsVisible = this.isVisible;
+    if (!agendaIsVisible && !todoIsVisible && !dayIsVisible && todayIsVisible) {
+      // Restore the agenda when no section was enabled in the saved layout.
       agendaIsVisible = true;
-      document.getElementById("agenda-panel").setVisible(agendaIsVisible);
-      index = 2;
+      document.getElementById("agenda-panel").setVisible(true);
     }
-    const todayHeader = document.getElementById("today-pane-header");
-    todayHeader.setAttribute("index", index);
-    todayHeader.setAttribute("value", this.paneViews[index]);
 
-    const strings = [
-      "calendar-today-pane-show-events-and-tasks",
-      "calendar-today-pane-show-tasks-only",
-      "calendar-today-pane-show-events-only",
-    ];
-    document.l10n.setAttributes(
-      document.getElementById("today-pane-cycler-prev"),
-      strings[(index + 2) % 3]
+    const viewPicker = document.getElementById("today-pane-header");
+    if (dayIsVisible) {
+      viewPicker.value = "day";
+    } else if (todoIsVisible) {
+      viewPicker.value = agendaIsVisible ? "both" : "tasks";
+    } else {
+      viewPicker.value = "events";
+    }
+    const tasksAvailable = document.getElementById("todo-tab-panel").isVisibleInMode(gCurrentMode);
+    for (const item of viewPicker.querySelectorAll('[value="tasks"], [value="both"]')) {
+      item.hidden = !tasksAvailable;
+    }
+    document.getElementById("todaypane-new-event-button").hidden = !(
+      agendaIsVisible || dayIsVisible
     );
-    document.l10n.setAttributes(
-      document.getElementById("today-pane-cycler-next"),
-      strings[(index + 1) % 3]
-    );
-
-    const todayPaneSplitter = document.getElementById("today-pane-splitter");
-    todayPaneSplitter.hidden = index != 0;
-    const todayIsVisible = document.getElementById("today-pane-panel").isVisible();
-
+    document.getElementById("today-pane-splitter").hidden = !(agendaIsVisible && todoIsVisible);
     // Disable or enable the today pane menuitems that have an attribute
     // name="minidisplay" depending on the visibility of elements.
     const menupopup = document.getElementById("calTodayPaneMenuPopup");
@@ -134,16 +120,28 @@ var TodayPane = {
         }
       }
       if (todoIsVisible) {
-        // Add listener to update the date filters.
-        getViewBox().addEventListener("dayselect", () => {
-          this.updateCalendarToDoUnifinder();
-        });
         this.updateCalendarToDoUnifinder();
       }
     }
 
     if (agendaIsVisible) {
       this.agenda.ensureInitialized();
+    }
+    if (
+      dayIsVisible &&
+      todayIsVisible &&
+      !document.documentElement.hasAttribute("calendar-deactivated")
+    ) {
+      if (!this.dayView.isInitialized) {
+        this.dayView.ensureInitialized();
+        this.dayView.controller = calendarViewController;
+        this.dayView.rotated = false;
+        this.dayView.tasksInView = false;
+      }
+      this.dayView.goToDay();
+      this.dayView.activate();
+    } else {
+      this.dayView.deactivate();
     }
   },
 
@@ -193,7 +191,7 @@ var TodayPane = {
         switchCalendarView("day", true);
       } else if (aEvent.target.id == "currentWeek-label") {
         switchCalendarView("week", true);
-      } else if (aEvent.target.parentNode.id == "monthNameContainer") {
+      } else if (aEvent.target.id == "monthNameContainer") {
         switchCalendarView("month", true);
       } else {
         return;
@@ -343,29 +341,18 @@ var TodayPane = {
   },
 
   /**
-   * Cycle the view shown in the today pane (event+task, event, task).
+   * Display the requested Today Pane sections for the current space.
    *
-   * @param {boolean} aCycleForward - If true, the views are cycled in the
-   *   forward direction, otherwise in the opposite direction.
+   * @param {"events"|"day"|"tasks"|"both"} view - Sections to show.
    */
-  cyclePaneView(aCycleForward) {
-    if (this.paneViews == null) {
-      return;
-    }
-    let index = parseInt(document.getElementById("today-pane-header").getAttribute("index"), 10);
-    index = index + aCycleForward;
-    const nViewLen = this.paneViews.length;
-    if (index >= nViewLen) {
-      index = 0;
-    } else if (index == -1) {
-      index = nViewLen - 1;
-    }
+  setPaneView(view) {
     const agendaPanel = document.getElementById("agenda-panel");
     const todoPanel = document.getElementById("todo-tab-panel");
-    const isTodoPanelVisible = index != 2 && todoPanel.isVisibleInMode(gCurrentMode);
-    const isAgendaPanelVisible = index != 1 && agendaPanel.isVisibleInMode(gCurrentMode);
-    todoPanel.setVisible(isTodoPanelVisible);
-    agendaPanel.setVisible(isAgendaPanelVisible);
+    agendaPanel.setVisible(view == "events" || view == "both");
+    todoPanel.setVisible(
+      (view == "tasks" || view == "both") && todoPanel.isVisibleInMode(gCurrentMode)
+    );
+    document.getElementById("today-day-panel").setVisible(view == "day");
     this.updateDisplay();
   },
 
@@ -407,7 +394,7 @@ var TodayPane = {
 
     document
       .getElementById("weekdayNameLabel")
-      .setAttribute("value", cal.dtz.formatter.shortWeekdayNames[this.start.weekday]);
+      .setAttribute("value", cal.dtz.formatter.weekdayNames[this.start.weekday]);
 
     const monthnamelabel = document.getElementById("monthNameContainer");
     monthnamelabel.value = cal.dtz.formatter.formatMonthShort(this.start.year, this.start.month);

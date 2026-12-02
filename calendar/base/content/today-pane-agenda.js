@@ -275,11 +275,12 @@
        * Opens the UI for editing the selected event.
        */
       editSelectedItem() {
+        const anchor = this.getRowAtIndex(this.selectedIndex)?.detailsElement;
         if (Services.prefs.getBoolPref("calendar.events.defaultActionEdit", true)) {
-          modifyEventWithDialog(this.selectedItem, true);
+          modifyEventWithDialog(this.selectedItem, true, null, null, anchor);
           return;
         }
-        openEventDialogForViewing(this.selectedItem);
+        openEventDialogForViewing(this.selectedItem, anchor);
       }
 
       /**
@@ -369,7 +370,7 @@
         button.title = [item.title, cal.dtz.formatter.formatItemInterval(item), item.calendar.name]
           .filter(Boolean)
           .join("\n");
-        button.addEventListener("click", () => openEventDialogForViewing(item));
+        button.addEventListener("click", () => openEventDialogForViewing(item, button));
         if (item.title) {
           title.textContent = item.title;
         } else {
@@ -478,13 +479,26 @@
       this.relativeElement = this.querySelector(".agenda-listitem-relative");
       this.overlapElement = this.querySelector(".agenda-listitem-overlap");
 
-      this.detailsElement.addEventListener("dblclick", () => {
+      const activate = () => {
         if (Services.prefs.getBoolPref("calendar.events.defaultActionEdit", true)) {
-          modifyEventWithDialog(this.item, true);
+          modifyEventWithDialog(this.item, true, null, null, this.detailsElement);
           return;
         }
-        openEventDialogForViewing(this.item);
+        openEventDialogForViewing(this.item, this.detailsElement);
+      };
+      this.detailsElement.addEventListener("click", event => {
+        if (
+          event.button == 0 &&
+          event.detail <= 1 &&
+          !event.shiftKey &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          Services.prefs.getBoolPref("calendar.event.popover.enabled", true)
+        ) {
+          activate();
+        }
       });
+      this.detailsElement.addEventListener("dblclick", activate);
     }
 
     connectedCallback() {

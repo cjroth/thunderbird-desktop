@@ -66,7 +66,7 @@
         if (this.mDate) {
           this.calendarView.selectedDay = this.mDate;
         }
-        this.calendarView.controller.createNewEvent();
+        this.calendarView.controller.createNewEvent(null, null, null, false, this);
       });
       this.monthDayLabels = monthDayLabels;
 
@@ -283,7 +283,7 @@
 
     onDblClick(event) {
       event.stopPropagation();
-      this.calendarView.controller.createNewEvent();
+      this.calendarView.controller.createNewEvent(null, null, null, false, this);
     }
 
     onClick(event) {

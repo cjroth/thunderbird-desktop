@@ -9,6 +9,10 @@ var CalAlarmMonitor = Cc["@mozilla.org/calendar/alarm-monitor;1"].getService(
   Ci.calIAlarmServiceObserver
 );
 
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
+});
+
 add_task(async function () {
   const calendar = CalendarTestUtils.createCalendar();
   registerCleanupFunction(() => {

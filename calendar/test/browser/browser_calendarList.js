@@ -39,6 +39,10 @@ async function withMockPromptService(response, callback) {
   Services.prompt = realPrompt;
 }
 
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
+});
+
 add_task(async () => {
   function checkProperties(index, expected) {
     info(`checking the properties of the row at index ${index}`);

@@ -35,14 +35,20 @@ var calendarViewController = {
    *
    * @see calICalendarViewController
    */
-  createNewEvent(calendar, startTime, endTime, forceAllday) {
-    // if we're given both times, skip the dialog
-    if (startTime && endTime && !startTime.isDate && !endTime.isDate) {
+  createNewEvent(calendar, startTime, endTime, forceAllday, trigger) {
+    // The legacy drag interaction creates the event and edits its title in the grid.
+    if (
+      !Services.prefs.getBoolPref("calendar.event.popover.enabled", true) &&
+      startTime &&
+      endTime &&
+      !startTime.isDate &&
+      !endTime.isDate
+    ) {
       const item = new CalEvent();
       setDefaultItemValues(item, calendar, startTime, endTime);
       doTransaction("add", item, item.calendar, null, null);
     } else {
-      createEventWithDialog(calendar, startTime, null, null, null, forceAllday);
+      createEventWithDialog(calendar, startTime, endTime, null, null, forceAllday, [], trigger);
     }
   },
 
@@ -62,7 +68,7 @@ var calendarViewController = {
    *
    * @see calICalendarViewController
    */
-  modifyOccurrence(occurrence, newStartTime, newEndTime, newTitle) {
+  modifyOccurrence(occurrence, newStartTime, newEndTime, newTitle, trigger) {
     // if modifying this item directly (e.g. just dragged to new time),
     // then do so; otherwise pop up the dialog
     if (newStartTime || newEndTime || newTitle) {
@@ -99,7 +105,7 @@ var calendarViewController = {
 
       doTransaction("modify", instance, instance.calendar, occurrence, null);
     } else {
-      modifyEventWithDialog(occurrence, true);
+      modifyEventWithDialog(occurrence, true, null, null, trigger);
     }
   },
 
@@ -392,19 +398,23 @@ function goToDate(date) {
 
 /**
  * Deletes items currently selected in the view and clears selection.
+ *
+ * @param {calICalendarView} [view] - The view whose selection owns the command.
  */
-function deleteSelectedEvents() {
-  const selectedItems = currentView().getSelectedItems();
+function deleteSelectedEvents(view = currentView()) {
+  const selectedItems = view.getSelectedItems();
   calendarViewController.deleteOccurrences(selectedItems, false, false);
   // clear selection
-  currentView().setSelectedItems([], true);
+  view.setSelectedItems([], true);
 }
 
 /**
  * Open the items currently selected in the view.
+ *
+ * @param {calICalendarView} [view] - The view whose selection owns the command.
  */
-function viewSelectedEvents() {
-  const items = currentView().getSelectedItems();
+function viewSelectedEvents(view = currentView()) {
+  const items = view.getSelectedItems();
   if (items.length >= 1) {
     openEventDialogForViewing(items[0]);
   }
@@ -412,9 +422,11 @@ function viewSelectedEvents() {
 
 /**
  * Edit the items currently selected in the view with the event dialog.
+ *
+ * @param {calICalendarView} [view] - The view whose selection owns the command.
  */
-function editSelectedEvents() {
-  const selectedItems = currentView().getSelectedItems();
+function editSelectedEvents(view = currentView()) {
+  const selectedItems = view.getSelectedItems();
   if (selectedItems && selectedItems.length >= 1) {
     modifyEventWithDialog(selectedItems[0], true);
   }

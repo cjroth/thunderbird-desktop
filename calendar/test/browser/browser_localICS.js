@@ -24,6 +24,10 @@ var calendarFile = Services.dirsvc.get("TmpD", Ci.nsIFile);
 calendarFile.append(calendarName + ".ics");
 const TASK_TITLE = `${calendarName}-task`;
 
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
+});
+
 add_task(async function testLocalICS() {
   await CalendarTestUtils.setCalendarView(window, "day");
   await createCalendarUsingDialog(calendarName, { network: {} });

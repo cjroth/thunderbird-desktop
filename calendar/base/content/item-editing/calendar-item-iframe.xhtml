@@ -35,6 +35,7 @@
     <link rel="stylesheet" href="chrome://messenger/skin/contextMenu.css" />
     <link rel="stylesheet" href="chrome://calendar/skin/shared/dialogs/calendar-event-dialog.css" />
     <link rel="stylesheet" href="chrome://messenger/skin/themeableDialog.css" />
+    <link rel="stylesheet" href="chrome://calendar/skin/shared/dialogs/calendar-event-popover.css" />
 
     <link rel="localization" href="toolkit/global/textActions.ftl" />
     <link rel="localization" href="calendar/calendar.ftl" />
@@ -540,6 +541,13 @@
       </html:tr>
 
       <!-- Recurrence -->
+      <html:tr id="event-grid-options-row" class="event-popover-only">
+        <html:td colspan="2">
+          <html:button id="event-popover-options" type="button" aria-expanded="false"
+                       data-l10n-id="event-popover-options" />
+        </html:td>
+      </html:tr>
+
       <html:tr id="event-grid-recurrence-row">
         <html:th>
           <label
@@ -785,6 +793,75 @@
         </html:td>
       </html:tr>
 
+      <html:tr class="event-popover-only event-option">
+        <html:td colspan="2">
+          <hbox class="event-popover-extra-actions">
+            <button command="cmd_attendees" label="&event.invite.attendees.label;" />
+            <button command="cmd_attach_url" label="&event.attachments.popup.attachPage.label;" />
+          </hbox>
+          <html:form id="event-link-form" class="event-link-form" hidden="hidden">
+            <html:input type="url" required="required" data-l10n-id="event-popover-link-address" />
+            <html:button type="submit" class="button" data-l10n-id="event-popover-attach-link" />
+          </html:form>
+        </html:td>
+      </html:tr>
+      <html:tr class="event-popover-only event-option">
+        <html:td colspan="2">
+          <html:button id="event-popover-scheduling" type="button" aria-expanded="false"
+                       data-l10n-id="event-popover-scheduling" />
+        </html:td>
+      </html:tr>
+      <html:tr class="event-popover-only event-option scheduling-option">
+        <html:th><html:label for="event-popover-privacy">&event.menu.options.privacy.label;</html:label></html:th>
+        <html:td>
+          <html:select id="event-popover-privacy" data-config="privacy" disable-on-readonly="true">
+            <html:option value="">&event.menu.options.priority.notspecified.label;</html:option>
+            <html:option value="PUBLIC">&event.menu.options.privacy.public.label;</html:option>
+            <html:option value="PRIVATE">&event.menu.options.privacy.private.label;</html:option>
+            <html:option value="CONFIDENTIAL">&event.menu.options.privacy.confidential.label;</html:option>
+          </html:select>
+        </html:td>
+      </html:tr>
+      <html:tr class="event-popover-only event-option scheduling-option">
+        <html:th><html:label for="event-popover-showTimeAs">&event.menu.options.show.time.label;</html:label></html:th>
+        <html:td>
+          <html:select id="event-popover-showTimeAs" data-config="showTimeAs" disable-on-readonly="true">
+            <html:option value="">&event.menu.options.priority.notspecified.label;</html:option>
+            <html:option value="OPAQUE">&event.menu.options.show.time.busy.label;</html:option>
+            <html:option value="TRANSPARENT">&event.menu.options.show.time.free.label;</html:option>
+          </html:select>
+        </html:td>
+      </html:tr>
+      <html:tr class="event-popover-only event-option scheduling-option">
+        <html:th><html:label for="event-popover-status">&newevent.status.label;</html:label></html:th>
+        <html:td>
+          <html:select id="event-popover-status" data-config="status" disable-on-readonly="true">
+            <html:option value="NONE">&event.menu.options.priority.notspecified.label;</html:option>
+            <html:option value="TENTATIVE">&newevent.status.tentative.label;</html:option>
+            <html:option value="CONFIRMED">&newevent.status.confirmed.label;</html:option>
+            <html:option value="CANCELLED">&newevent.eventStatus.cancelled.label;</html:option>
+          </html:select>
+        </html:td>
+      </html:tr>
+      <html:tr class="event-popover-only event-option scheduling-option">
+        <html:th><html:label for="event-popover-priority">&event.menu.options.priority2.label;</html:label></html:th>
+        <html:td>
+          <html:select id="event-popover-priority" data-config="priority" disable-on-readonly="true">
+            <html:option value="0">&event.menu.options.priority.notspecified.label;</html:option>
+            <html:option value="1">&event.menu.options.priority.high.label;</html:option>
+            <html:option value="5">&event.menu.options.priority.normal.label;</html:option>
+            <html:option value="9">&event.menu.options.priority.low.label;</html:option>
+          </html:select>
+        </html:td>
+      </html:tr>
+      <html:tr class="event-popover-only event-option scheduling-option">
+        <html:td colspan="2">
+          <hbox class="event-popover-extra-actions">
+            <checkbox id="event-popover-duration" data-l10n-id="event-popover-duration" />
+            <checkbox id="event-popover-timezone" label="&event.menu.options.timezone2.label;" />
+          </hbox>
+        </html:td>
+      </html:tr>
       <html:tr id="event-grid-link-separator" class="separator" hidden="hidden">
         <html:td colspan="2"></html:td>
       </html:tr>

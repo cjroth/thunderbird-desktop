@@ -11,6 +11,7 @@ var { VCardUtils } = ChromeUtils.importESModule(
 );
 
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
   const card1 = personalBook.addCard(createContact("victor", "test"));
   personalBook.addCard(createContact("romeo", "test", undefined, ""));
   const card3 = personalBook.addCard(createContact("oscar", "test"));

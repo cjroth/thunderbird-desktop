@@ -13,23 +13,25 @@
                    class="hide-when-calendar-deactivated"
                    mode="mail,calendar,task,chat,calendarEvent,calendarTask"
                    collapsedinmodes="mail"
-                   modewidths="200,200,200,200,200,200"
+                   modewidths="292,292,292,292,292,292"
                    refcontrol="calendar_toggle_todaypane_command"
                    persist="modewidths collapsedinmodes">
   <box class="sidebar-header" align="center">
-    <label id="today-pane-header"/>
+    <menulist id="today-pane-header"
+              class="today-pane-view"
+              data-l10n-id="calendar-today-pane-view"
+              oncommand="TodayPane.setPaneView(this.value);">
+      <menupopup>
+        <menuitem value="events" data-l10n-id="calendar-today-pane-view-events"/>
+        <menuitem value="day" data-l10n-id="calendar-today-pane-view-day"/>
+        <menuitem value="tasks" data-l10n-id="calendar-today-pane-view-tasks"/>
+        <menuitem value="both" data-l10n-id="calendar-today-pane-view-both"/>
+      </menupopup>
+    </menulist>
     <spacer flex="1"/>
-    <calendar-modebox mode="mail,calendar,chat,calendarEvent,calendarTask">
-      <toolbarbutton id="today-pane-cycler-prev"
-                     dir="prev"
-                     class="today-pane-cycler"
-                     oncommand="TodayPane.cyclePaneView(-1);"/>
-      <toolbarbutton id="today-pane-cycler-next"
-                     dir="next"
-                     class="today-pane-cycler"
-                     oncommand="TodayPane.cyclePaneView(1);"/>
-    </calendar-modebox>
-    <spacer id="buttonspacer"/>
+    <toolbarbutton id="todaypane-new-event-button"
+                   data-l10n-id="calendar-newevent-button"
+                   command="calendar_new_event_todaypane_command"/>
     <toolbarbutton id="today-closer"
                    class="today-closebutton close-icon"
                    data-l10n-id="calendar-today-pane-close-button"
@@ -80,66 +82,57 @@
                         hidden="hidden" />
             </hbox>
           </stack>
-          <vbox flex="1">
-            <hbox pack="center">
-              <label id="weekdayNameLabel"
-                     ondblclick="TodayPane.onDoubleClick(event);"
-                     flex="1"/>
-              <hbox pack="end">
-                <toolbarbutton id="previous-day-button"
-                               class="miniday-nav-buttons"
-                               tooltiptext="&onedaybackward.tooltip;"
-                               onmousedown="TodayPane.onMousedown(event, -1);"
-                               dir="-1"/>
-                <toolbarbutton id="today-button"
-                               class="miniday-nav-buttons"
-                               tooltiptext="&showToday.tooltip;"
-                               oncommand="TodayPane.setDay(cal.dtz.now());"/>
-                <toolbarbutton id="next-day-button"
-                               class="miniday-nav-buttons"
-                               tooltiptext="&onedayforward.tooltip;"
-                               onmousedown="TodayPane.onMousedown(event, 1);"
-                               dir="1"/>
-              </hbox>
-            </hbox>
-            <hbox pack="start">
-              <label id="monthNameContainer" class="monthlabel"
+          <vbox class="miniday-date-labels">
+            <label id="weekdayNameLabel"
+                   crop="end"
+                   ondblclick="TodayPane.onDoubleClick(event);"/>
+            <hbox class="miniday-month-week">
+              <label id="monthNameContainer" crop="end"
                      ondblclick="TodayPane.onDoubleClick(event);"/>
-              <label id="currentWeek-label" class="monthlabel"
+              <label id="currentWeek-label"
                      ondblclick="TodayPane.onDoubleClick(event);"/>
-              <spacer flex="1"/>
             </hbox>
           </vbox>
-          <toolbarbutton id="miniday-dropdown-button"
-                         tooltiptext="&showselectedday.tooltip;"
-                         type="menu"
-                         wantdropmarker="true">
-            <panel id="miniday-month-panel" position="after_end"
-                   onpopupshown="this.firstElementChild.focusCalendar();">
-              <calendar-minimonth id="miniday-dropdown-minimonth"
-                                  flex="1"
-                                  onchange="TodayPane.setDaywithjsDate(this.value);
-                                            document.getElementById('miniday-month-panel').hidePopup();"/>
-            </panel>
-          </toolbarbutton>
+          <hbox class="miniday-controls" align="center">
+            <toolbarbutton id="previous-day-button"
+                           class="miniday-nav-buttons"
+                           tooltiptext="&onedaybackward.tooltip;"
+                           onmousedown="TodayPane.onMousedown(event, -1);"
+                           oncommand="if (event.inputSource == MouseEvent.MOZ_SOURCE_KEYBOARD) TodayPane.advance(-1);"
+                           dir="-1"/>
+            <toolbarbutton id="today-button"
+                           class="miniday-nav-buttons"
+                           tooltiptext="&showToday.tooltip;"
+                           oncommand="TodayPane.setDay(cal.dtz.now());"/>
+            <toolbarbutton id="next-day-button"
+                           class="miniday-nav-buttons"
+                           tooltiptext="&onedayforward.tooltip;"
+                           onmousedown="TodayPane.onMousedown(event, 1);"
+                           oncommand="if (event.inputSource == MouseEvent.MOZ_SOURCE_KEYBOARD) TodayPane.advance(1);"
+                           dir="1"/>
+            <toolbarbutton id="miniday-dropdown-button"
+                           data-l10n-id="calendar-today-pane-choose-date"
+                           type="menu">
+              <panel id="miniday-month-panel" position="after_end"
+                     onpopupshown="this.firstElementChild.focusCalendar();">
+                <calendar-minimonth id="miniday-dropdown-minimonth"
+                                    flex="1"
+                                    onchange="TodayPane.setDaywithjsDate(this.value);
+                                              document.getElementById('miniday-month-panel').hidePopup();"/>
+              </panel>
+            </toolbarbutton>
+          </hbox>
         </hbox>
       </calendar-modebox>
       <vbox id="agenda-container" tooltip="itemTooltip">
-        <hbox id="agenda-toolbar" class="themeable-brighttext">
-          <toolbarbutton id="todaypane-new-event-button"
-                         mode="mail"
-                         iconsize="small"
-                         orient="horizontal"
-                         data-l10n-id="calendar-newevent-button"
-                         command="calendar_new_event_todaypane_command"/>
-        </hbox>
         <html:ul is="agenda-list" id="agenda" role="listbox"></html:ul>
         <template id="agenda-listitem" xmlns="http://www.w3.org/1999/xhtml">
           <div class="agenda-date-header"></div>
           <div class="agenda-listitem-details">
-            <div class="agenda-listitem-calendar"></div>
+            <time class="agenda-listitem-time"></time>
+            <span class="agenda-listitem-day-label" data-l10n-id="calendar-view-all-day-label"></span>
+            <span class="agenda-listitem-calendar"></span>
             <div class="agenda-listitem-details-inner">
-              <time class="agenda-listitem-time"></time>
               <span class="agenda-listitem-title"></span>
               <span class="agenda-listitem-relative"></span>
             </div>
@@ -147,6 +140,12 @@
           </div>
         </template>
       </vbox>
+    </calendar-modevbox>
+    <calendar-modevbox id="today-day-panel" flex="1"
+                       mode="mail,calendar,task,chat,calendarEvent,calendarTask"
+                       collapsedinmodes="mail,calendar,task,chat,calendarEvent,calendarTask"
+                       persist="collapsedinmodes">
+      <calendar-today-view id="today-day-view" tabindex="-1" aria-labelledby="today-pane-header"/>
     </calendar-modevbox>
     <splitter id="today-pane-splitter" persist="hidden" orient="vertical"/>
     <calendar-modevbox id="todo-tab-panel"

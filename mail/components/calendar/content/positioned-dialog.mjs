@@ -67,7 +67,10 @@ export class PositionedDialog extends HTMLDialogElement {
    *
    * @type {ResizeObserver}
    */
-  #resizeObserver = new ResizeObserver(() => {
+  #resizeObserver = new ResizeObserver(() => this.requestPositionUpdate());
+
+  /** Reposition after the dialog size or its anchor changes. */
+  requestPositionUpdate() {
     if (!this.open || this.#resizeFrame !== null) {
       return;
     }
@@ -82,7 +85,14 @@ export class PositionedDialog extends HTMLDialogElement {
 
       this.#update();
     });
-  });
+  }
+
+  // The calendar grid can scroll without resizing either the event or its card.
+  #onAnchorScroll = event => {
+    if (this.trigger && event.target.contains(this.trigger)) {
+      this.requestPositionUpdate();
+    }
+  };
 
   /**
    * The trigger element the dialog was opened relative to.
@@ -150,6 +160,10 @@ export class PositionedDialog extends HTMLDialogElement {
 
     this.#update();
     this.#resizeObserver.observe(this);
+    if (this.dataset.eventPopover) {
+      this.#resizeObserver.observe(this.container);
+      document.addEventListener("scroll", this.#onAnchorScroll, true);
+    }
   }
 
   /**
@@ -192,6 +206,7 @@ export class PositionedDialog extends HTMLDialogElement {
 
   close() {
     this.#resizeObserver.disconnect();
+    document.removeEventListener("scroll", this.#onAnchorScroll, true);
 
     if (this.#resizeFrame !== null) {
       window.cancelAnimationFrame(this.#resizeFrame);

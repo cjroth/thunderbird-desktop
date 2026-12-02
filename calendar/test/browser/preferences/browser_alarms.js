@@ -21,6 +21,10 @@ var { MockFilePicker } = ChromeUtils.importESModule(
 const l10n = new Localization(["calendar/calendar.ftl", "calendar/calendar-alarms.ftl"], true);
 const DEFVALUE = 43;
 
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
+});
+
 add_task(async function testDefaultAlarms() {
   // These preferences are changed through the Settings UI in tests below. Clear
   // existing user values so their original state is restored when the test ends.

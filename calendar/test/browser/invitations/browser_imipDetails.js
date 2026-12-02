@@ -14,6 +14,7 @@ let message;
 let calendarEvent;
 
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
   const account = MailServices.accounts.createLocalMailAccount();
   const identity = MailServices.accounts.createIdentity();
 

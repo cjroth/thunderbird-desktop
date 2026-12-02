@@ -91,19 +91,24 @@ function checkEvent(row, { dateHeader, time, title, relative, overlap, classes =
 
   const calendarElement = row.querySelector(".agenda-listitem-calendar");
   const timeElement = row.querySelector(".agenda-listitem-time");
+  Assert.ok(
+    BrowserTestUtils.isVisible(calendarElement),
+    "Each event should show its calendar color"
+  );
+  const dayLabel = row.querySelector(".agenda-listitem-day-label");
+  Assert.equal(
+    BrowserTestUtils.isVisible(dayLabel),
+    row.item.startDate.isDate,
+    "Only all-day events should show the all-day label"
+  );
   if (time) {
-    Assert.ok(BrowserTestUtils.isVisible(calendarElement), "calendar is visible");
     Assert.ok(BrowserTestUtils.isVisible(timeElement), "time is visible");
     if (time instanceof CalDateTime || time instanceof Ci.calIDateTime) {
       time = cal.dtz.formatter.formatTime(time);
     }
     Assert.equal(timeElement.textContent, time, "time has correct value");
-  } else if (time === "") {
-    Assert.ok(BrowserTestUtils.isVisible(calendarElement), "calendar is visible");
-    Assert.ok(BrowserTestUtils.isHidden(timeElement), "time is hidden");
   } else {
-    Assert.ok(BrowserTestUtils.isHidden(calendarElement), "calendar is hidden");
-    Assert.ok(BrowserTestUtils.isHidden(timeElement), "time is hidden");
+    Assert.ok(BrowserTestUtils.isHidden(timeElement), "An empty start time should be hidden");
   }
 
   const titleElement = row.querySelector(".agenda-listitem-title");
@@ -735,8 +740,7 @@ add_task(async function testRelativeTime() {
 });
 
 /**
- * Tests the today pane opens events in the summary dialog for both
- * non-recurring and recurring events.
+ * Both one-off and recurring agenda entries open their summary in place.
  */
 add_task(async function testOpenEvent() {
   const noRepeatEvent = new CalEvent();
@@ -773,18 +777,19 @@ add_task(async function testOpenEvent() {
       "event title is correct"
     );
 
-    const dialogWindowPromise = CalendarTestUtils.waitForEventDialog();
-    EventUtils.synthesizeMouseAtCenter(TodayPane.agenda.rows[0], { clickCount: 2 });
-
-    const dialogWindow = await dialogWindowPromise;
-    const docUri = dialogWindow.document.documentURI;
-    Assert.strictEqual(
-      docUri,
-      "chrome://calendar/content/calendar-summary-dialog.xhtml",
-      "event summary dialog shown"
+    EventUtils.synthesizeMouseAtCenter(
+      TodayPane.agenda.rows[0].querySelector(".agenda-listitem-details"),
+      {},
+      window
+    );
+    const dialog = await CalendarTestUtils.waitForEventPopover(window, "view");
+    Assert.equal(
+      dialog.querySelector(".calendar-dialog-title").textContent,
+      event.title,
+      "The in-window summary should show the selected agenda event"
     );
 
-    await BrowserTestUtils.closeWindow(dialogWindow);
+    EventUtils.synthesizeMouseAtCenter(dialog.querySelector(".close-button"), {}, window);
     await calendar.deleteItem(addedEvent);
   }
 });
@@ -795,30 +800,23 @@ add_task(async function testOpenEvent() {
  */
 add_task(async function testNewEvent() {
   async function checkEventDialogDate() {
-    const dialogWindowPromise = CalendarTestUtils.waitForEventDialog("edit");
     EventUtils.synthesizeMouseAtCenter(newEventButton, {}, window);
-    await dialogWindowPromise.then(async function (dialogWindow) {
-      const iframe = dialogWindow.document.querySelector("#calendar-item-panel-iframe");
-      const iframeDocument = iframe.contentDocument;
-      if (iframeDocument.readyState != "complete") {
-        await new Promise(resolve => iframe.addEventListener("load", resolve, { once: true }));
-      }
-
-      await new Promise(resolve => dialogWindow.requestAnimationFrame(resolve));
-      const startDate = iframeDocument.getElementById("event-starttime");
-      Assert.equal(
-        startDate._datepicker._inputField.value,
-        formatDate(expectedDate),
-        "date should match the expected date"
-      );
-      Assert.equal(
-        startDate._timepicker._inputField.value,
-        formatTime(expectedDate),
-        "time should be the next hour after now"
-      );
-
-      await BrowserTestUtils.closeWindow(dialogWindow);
-    });
+    const dialog = await CalendarTestUtils.waitForEventPopover(window, "edit");
+    const iframe = dialog.querySelector("#calendar-event-popover-editor");
+    const startDate = iframe.contentDocument.getElementById("event-starttime");
+    Assert.equal(
+      startDate._datepicker._inputField.value,
+      formatDate(expectedDate),
+      "The editor should use the selected date"
+    );
+    Assert.equal(
+      startDate._timepicker._inputField.value,
+      formatTime(expectedDate),
+      "The editor should use the next hour after now"
+    );
+    const closed = BrowserTestUtils.waitForEvent(dialog, "close");
+    EventUtils.synthesizeMouseAtCenter(dialog.querySelector("#event-popover-close"), {}, window);
+    await closed;
   }
 
   const newEventButton = document.getElementById("todaypane-new-event-button");
@@ -850,4 +848,10 @@ add_task(async function testNewEvent() {
   expectedDate.hour++;
   expectedDate.resetTo(2018, 8, 1, expectedDate.hour, 0, 0, cal.dtz.UTC);
   await checkEventDialogDate();
+
+  // The day grid is pinned to today even when the agenda is browsing the past.
+  await CalendarTestUtils.selectTodayPaneView(window, "day");
+  expectedDate = cal.dtz.getDefaultStartDate();
+  await checkEventDialogDate();
+  await CalendarTestUtils.selectTodayPaneView(window, "events");
 }).skip(new Date().getUTCHours() == 23);

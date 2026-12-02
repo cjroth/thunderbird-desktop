@@ -225,6 +225,7 @@ async function testDeleteUndoRedo(undoId, redoId) {
  * Ensure the menu bar is visible and navigate the calendar view to today.
  */
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
   registerCleanupFunction(() => {
     CalendarTestUtils.removeCalendar(calendar);
   });

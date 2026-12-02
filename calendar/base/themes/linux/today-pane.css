@@ -7,16 +7,3 @@
 #today-pane-splitter {
   appearance: none;
 }
-
-#today-pane-panel > .sidebar-header {
-  block-size: 1.5em;
-  min-block-size: 35px;
-}
-
-.miniday-nav-buttons {
-  max-inline-size: 19px;
-}
-
-#today-button {
-  max-inline-size: none;
-}

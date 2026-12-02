@@ -778,3 +778,242 @@ li[is="calendar-dialog-attachment"] {
   block-size: 100%;
   border: 0;
 }
+
+/* The reader and editor sit on the same surface as the selected event. */
+:is(#calendarDialog, #calendar-event-popover) {
+  --event-popover-inset: 20px;
+  --event-popover-surface: var(--desk-surface, var(--color-surface-base));
+  --event-popover-line: var(--desk-line, var(--color-surface-border));
+  --event-popover-muted: var(--desk-muted, var(--color-text-secondary));
+  color: var(--desk-ink, var(--color-text-base));
+  background: var(--event-popover-surface);
+  border: 1px solid var(--event-popover-line);
+  border-radius: 12px;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 16%), 0 2px 6px rgb(0 0 0 / 8%);
+  font-family: var(--desk-font, system-ui);
+}
+
+#calendarDialog {
+  --calendar-dialog-row-padding-inline: var(--event-popover-inset);
+  --calendar-dialog-row-content-gap: 3px;
+  --calendar-dialog-gap: 6px;
+  --calendar-dialog-top-bar-height: 0px;
+  --calendar-dialog-title-bar-padding-block: 12px;
+  max-inline-size: calc(100vw - 16px);
+  overflow-x: hidden;
+
+  & .titlebar {
+    gap: 7px;
+    border-block-end: 1px solid var(--event-popover-line);
+    padding-block-end: 15px;
+  }
+
+  & .calendar-name {
+    color: var(--event-popover-muted);
+    font-size: 0.92rem;
+    font-weight: 550;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+
+  & .calendar-dialog-title {
+    font-size: 1.5rem;
+    font-weight: 620;
+    letter-spacing: -0.035em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  & .title-button-container {
+    margin: 0;
+    align-items: center;
+    gap: 4px;
+  }
+
+  & .button.edit-button {
+    text-transform: none;
+    font-size: 0.95rem;
+    font-weight: 550;
+    border: 0;
+    border-radius: 6px;
+    color: var(--desk-accent, AccentColor);
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    padding: 5px 11px;
+
+    &:hover {
+      background: color-mix(in srgb, currentColor 19%, transparent);
+    }
+  }
+
+  & calendar-dialog-date-row {
+    padding-block: 6px;
+    background: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .footer {
+    block-size: auto;
+    padding-inline: var(--event-popover-inset);
+  }
+}
+
+#calendar-event-popover {
+  position: fixed;
+  z-index: 999;
+  box-sizing: border-box;
+  inline-size: min(430px, calc(100vw - 16px));
+  max-inline-size: calc(100vw - 16px);
+  max-block-size: calc(100vh - 16px);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+#calendarDialog[data-event-popover] {
+  --calendar-dialog-row-column-gap: 12px;
+
+  & .titlebar {
+    gap: 5px;
+    border: 0;
+    padding-block: 12px 7px;
+  }
+
+  & .calendar-dialog-title {
+    font-size: 1.65rem;
+    letter-spacing: -0.03em;
+    line-height: 1.28;
+  }
+
+  & .button.edit-button {
+    min-block-size: 26px;
+    box-shadow: none;
+  }
+
+  & #calendarDialogMainSubview {
+    gap: 11px;
+    padding-block: 4px 19px;
+  }
+
+  & calendar-dialog-date-row {
+    padding-block: 0;
+  }
+
+  & :is(.icon-description, .icon-date-time, .icon-location, .icon-reminder) {
+    color: var(--event-popover-muted);
+  }
+
+  & .divider::after {
+    content: none;
+  }
+
+  & #descriptionRow {
+    border-block-start: 1px solid var(--event-popover-line);
+    margin-block-start: 2px;
+    padding-block-start: 12px;
+    color: var(--event-popover-muted);
+  }
+
+  & .plain-text-description {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  & calendar-dialog-reminders-row:has(#reminderList:empty),
+  & calendar-dialog-reminders-row :is(.delete-button, calendar-dialog-create-reminder-form) {
+    display: none;
+  }
+}
+
+.event-popover-surface {
+  display: flex;
+  flex-direction: column;
+  max-block-size: calc(100vh - 20px);
+
+  & > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px calc(var(--event-popover-inset) - 5px) 3px var(--event-popover-inset);
+    gap: 10px;
+  }
+
+  & h2 {
+    margin: 0;
+    color: var(--event-popover-muted);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font: 600 1rem/1.4 var(--desk-font, system-ui);
+
+    &::before {
+      content: "";
+      inline-size: 12px;
+      block-size: 12px;
+      background-color: currentColor;
+      mask: var(--icon-calendar) center / contain no-repeat;
+    }
+  }
+
+  & #event-popover-close {
+    flex: none;
+    background-image: var(--icon-close);
+    margin: 0;
+    color: var(--event-popover-muted);
+  }
+
+  & > iframe {
+    display: block;
+    min-block-size: 50px;
+    max-block-size: max(90px, calc(100vh - 120px));
+    inline-size: 100%;
+    border: 0;
+  }
+
+  & > footer {
+    min-block-size: 48px;
+    padding: 7px var(--event-popover-inset);
+    border-block-start: 1px solid var(--event-popover-line);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+
+    & > span {
+      margin-inline-end: auto;
+    }
+
+    & > button {
+      margin: 0;
+      min-block-size: 30px;
+      border-radius: 6px;
+    }
+  }
+
+  & #event-popover-save {
+    margin-inline-start: auto;
+    padding-inline: 18px;
+  }
+
+  &:not(.confirm-discard) :is(footer > span, #event-popover-keep, #event-popover-discard),
+  &.confirm-discard #event-popover-save {
+    display: none;
+  }
+}
+
+.event-popover-scope {
+  padding: 18px var(--event-popover-inset);
+
+  & h2 {
+    font-size: 1.18rem;
+    line-height: 1.3;
+    margin: 0 0 12px;
+  }
+}
+
+.event-popover-scope-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}

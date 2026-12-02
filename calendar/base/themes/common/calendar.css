@@ -229,6 +229,8 @@
 }
 
 #calendar-panel {
+  /* Scroll long task filters and calendar lists within the available height. */
+  contain: size;
   min-block-size: 0;
   overflow-y: auto;
 }
@@ -604,5 +606,35 @@
 
   :root[lwtheme] #today-splitter.calendar-sidebar-splitter {
     background-image: none;
+  }
+}
+
+.calendar-event-subdialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+
+  &::backdrop {
+    background: transparent;
+  }
+
+  & .dialogOverlay[topmost="true"] {
+    justify-content: center;
+  }
+
+  & .dialogBox {
+    max-inline-size: calc(100% - 24px);
+    max-block-size: calc(100% - 24px);
+    margin: 0;
+    overflow: auto;
+    background: var(--layout-background-1);
   }
 }

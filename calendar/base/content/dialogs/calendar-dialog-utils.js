@@ -9,7 +9,7 @@
  *          openAttachmentFromItemSummary,
  */
 
-/* globals enableElementWithLock, disableElementWithLock */ // calendar-ui-utils.js
+/* globals enableElementWithLock, disableElementWithLock, openEventEditorDialog */ // calendar-ui-utils.js
 /* globals updateEntryDate, updateDueDate */ // calendar-item-iframe.js
 
 var { cal } = ChromeUtils.importESModule("resource:///modules/calendar/calUtils.sys.mjs");
@@ -171,10 +171,8 @@ function editReminder(
   window.setCursor("wait");
 
   // open the dialog modally
-  openDialog(
+  return openEventEditorDialog(
     "chrome://calendar/content/calendar-event-dialog-reminder.xhtml",
-    "_blank",
-    "chrome,titlebar,modal,resizable,centerscreen",
     args
   );
 }

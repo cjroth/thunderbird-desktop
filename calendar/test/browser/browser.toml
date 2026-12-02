@@ -53,6 +53,8 @@ run-if = [
 
 ["browser_eventDisplay_weekView.js"]
 
+["browser_eventPopover.js"]
+
 ["browser_eventUndoRedo.js"]
 
 ["browser_icsCacheToggleGhost.js"]
@@ -82,6 +84,8 @@ tags = ["notifications"]
 ["browser_taskUndoRedo.js"]
 
 ["browser_todayPane.js"]
+
+["browser_todayPaneDayView.js"]
 
 ["browser_todayPane_dragAndDrop.js"]
 run-if = [

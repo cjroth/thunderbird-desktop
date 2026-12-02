@@ -191,6 +191,9 @@ function setLocaleDefaultPreferences() {
  * Called at midnight to tell us to redraw date-specific widgets.
  */
 function doMidnightUpdate() {
+  if (TodayPane.dayView?.isActive) {
+    TodayPane.dayView.goToDay();
+  }
   if (TodayPane.showsToday) {
     // Select today.
     TodayPane.setDay(cal.dtz.now());
@@ -233,6 +236,9 @@ function doMidnightUpdate() {
  * any.
  */
 function updateTimeIndicatorPosition() {
+  if (TodayPane.dayView?.isActive) {
+    TodayPane.dayView.updateTimeIndicatorPosition();
+  }
   const view = currentView();
   if (!view?.isInitialized) {
     // Ensure that we don't attempt to update a view that isn't ready. Calendar

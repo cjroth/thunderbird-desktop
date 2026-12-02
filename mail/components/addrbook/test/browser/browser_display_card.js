@@ -20,6 +20,7 @@ var { AddrBookCard } = ChromeUtils.importESModule(
 );
 
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
   // Card 0.
   personalBook.addCard(
     VCardUtils.vCardToAbCard("BEGIN:VCARD\r\nEND:VCARD\r\n")

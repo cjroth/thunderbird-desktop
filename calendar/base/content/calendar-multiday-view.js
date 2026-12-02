@@ -7,7 +7,7 @@
 /* import-globals-from widgets/mouseoverPreviews.js */
 /* import-globals-from calendar-ui-utils.js */
 
-/* global calendarNavigationBar, currentView, gCurrentMode, getSelectedCalendar,
+/* global calendarNavigationBar, currentView, gCurrentMode, getCalendarForNewItem,
    invokeEventDragSession, modifyEventWithDialog, MozElements, MozXULElement,
    timeIndicator */
 
@@ -154,12 +154,12 @@
             <box class="timeIndicator" hidden="hidden"/>
             <html:ol class="multiday-events-list"></html:ol>
             <html:div class="multiday-events-overflow"></html:div>
-            <box class="fgdragcontainer" flex="1">
+            <box class="fgdragcontainer" flex="1" aria-hidden="true">
               <box class="fgdragspacer">
                 <spacer flex="1"/>
                 <label class="fgdragbox-label fgdragbox-startlabel"/>
               </box>
-              <box class="fgdragbox"/>
+              <box class="fgdragbox"><html:span class="fgdragbox-range"/></box>
               <label class="fgdragbox-label fgdragbox-endlabel"/>
             </box>
           </stack>
@@ -222,13 +222,20 @@
       this.eventsListElement.setAttribute("aria-label", lazy.l10n.formatValueSync("events-only"));
 
       this.addEventListener("dblclick", event => {
-        if (event.button != 0) {
+        if (event.button != 0 || Services.prefs.getBoolPref("calendar.event.popover.enabled", true)) {
           return;
         }
 
         if (this.calendarView.controller) {
           event.stopPropagation();
-          this.calendarView.controller.createNewEvent(null, this.getMouseDateTime(event), null);
+          const start = this.getMouseDateTime(event);
+          this.calendarView.controller.createNewEvent(
+            null,
+            start,
+            null,
+            false,
+            this.hourBoxes[start.hour]
+          );
         }
       });
 
@@ -245,22 +252,13 @@
         // Select this column.
         this.calendarView.selectedDay = this.date;
 
-        // If the selected calendar is readOnly, we don't want any sweeping.
-        const calendar = getSelectedCalendar();
-        if (
-          !cal.acl.isCalendarWritable(calendar) ||
-          calendar.getProperty("capabilities.events.supported") === false
-        ) {
-          return;
-        }
-
         if (event.button == 2) {
           // Set a selected datetime for the context menu.
           this.calendarView.selectedDateTime = this.getMouseDateTime(event);
           return;
         }
         // Only start sweeping out an event if the left button was clicked.
-        if (event.button != 0) {
+        if (event.button != 0 || !getCalendarForNewItem(cal.item.isEventCalendar)) {
           return;
         }
 
@@ -270,38 +268,23 @@
           mouseMinuteOffset: 0,
           offset: null,
           shadows: null,
-          limitStartMin: null,
-          limitEndMin: null,
           jumpedColumns: 0,
+          isSelecting: false,
+          pressedMinute: this.getMouseMinute(event),
         };
 
         // Snap interval: 15 minutes or 1 minute if modifier key is pressed.
         this.mDragState.origMin = snapMinute(
-          this.getMouseMinute(event),
+          this.mDragState.pressedMinute,
           event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey ? 1 : 15
         );
-
-        if (this.getAttribute("orient") == "vertical") {
-          this.mDragState.origLoc = event.clientY;
-          this.mDragState.limitEndMin = this.mDragState.origMin;
-          this.mDragState.limitStartMin = this.mDragState.origMin;
-          this.fgboxes.dragspacer.setAttribute(
-            "height",
-            this.mDragState.origMin * this.pixelsPerMinute
-          );
-        } else {
-          this.mDragState.origLoc = event.clientX;
-          this.fgboxes.dragspacer.setAttribute(
-            "width",
-            this.mDragState.origMin * this.pixelsPerMinute
-          );
-        }
 
         document.calendarEventColumnDragging = this;
 
         window.addEventListener("mousemove", this.onEventSweepMouseMove);
         window.addEventListener("mouseup", this.onEventSweepMouseUp);
-        window.addEventListener("keypress", this.onEventSweepKeypress);
+        window.addEventListener("keydown", this.onEventSweepKeydown);
+        window.addEventListener("blur", this.onEventSweepBlur);
       });
 
       /**
@@ -347,6 +330,10 @@
     }
 
     set date(val) {
+      if (this.#date && this.#date.compare(val) != 0) {
+        // The view recycles columns when navigating to another week.
+        this.querySelector(".calendar-draft-range")?.remove();
+      }
       this.#date = val;
       this.updateHourBoxAccessibility();
     }
@@ -383,6 +370,7 @@
         this.mFgboxes = {
           box: this.querySelector(".fgdragcontainer"),
           dragbox: this.querySelector(".fgdragbox"),
+          range: this.querySelector(".fgdragbox-range"),
           dragspacer: this.querySelector(".fgdragspacer"),
           startlabel: this.querySelector(".fgdragbox-startlabel"),
           endlabel: this.querySelector(".fgdragbox-endlabel"),
@@ -430,6 +418,50 @@
      */
     findElementForEventItem(eventItem) {
       return this.eventDataMap.get(eventItem.hashId)?.element;
+    }
+
+    /**
+     * Paint the part of an unsaved timed event that falls on this column.
+     * The time grid represents wall-clock minutes, including on DST boundaries.
+     *
+     * @param {calIDateTime} start
+     * @param {calIDateTime} end
+     * @returns {?HTMLElement} The draft segment, if the range intersects this day.
+     */
+    showDraftRange(start, end) {
+      const midnight = this.date.clone();
+      midnight.isDate = false;
+      const tomorrow = midnight.clone();
+      tomorrow.day++;
+      if (start.compare(tomorrow) >= 0 || end.compare(midnight) <= 0) {
+        return null;
+      }
+      const localStart = start.getInTimezone(midnight.timezone);
+      const localEnd = end.getInTimezone(midnight.timezone);
+      const from = start.compare(midnight) <= 0 ? 0 : localStart.hour * 60 + localStart.minute;
+      const to = end.compare(tomorrow) >= 0 ? MINUTES_IN_DAY : localEnd.hour * 60 + localEnd.minute;
+      if (to <= from) {
+        return null;
+      }
+
+      const block = document.createElement("div");
+      block.classList.add("calendar-draft-range", "calendar-time-selection");
+      block.setAttribute("aria-hidden", "true");
+      block.style.setProperty("--range-start", `${(100 * from) / MINUTES_IN_DAY}%`);
+      block.style.setProperty("--range-end", `${(100 * (MINUTES_IN_DAY - to)) / MINUTES_IN_DAY}%`);
+      const label = document.createElement("span");
+      label.className = "fgdragbox-range";
+      const startsHere = start.compare(midnight) >= 0;
+      const endsHere = end.compare(tomorrow) <= 0;
+      if (startsHere || endsHere) {
+        label.textContent = cal.dtz.formatter.formatTimeInterval(
+          startsHere ? localStart : null,
+          endsHere ? localEnd : null
+        );
+      }
+      block.append(label);
+      this.hourBoxContainer.parentNode.append(block);
+      return block;
     }
 
     /**
@@ -694,12 +726,12 @@
           "acceltext",
           cal.dtz.formatter.formatTimeInterval(dates.startDate, dates.endDate)
         );
-        option.addEventListener("command", event => {
+        option.addEventListener("command", () => {
           this.calendarView.setSelectedItems([item]);
           if (Services.prefs.getBoolPref("calendar.events.defaultActionEdit", true)) {
-            this.calendarView.controller.modifyOccurrence(item);
+            this.calendarView.controller.modifyOccurrence(item, null, null, null, button);
           } else {
-            this.calendarView.controller.viewOccurrence(item, event);
+            this.calendarView.controller.viewOccurrence(item, button);
           }
         });
         menu.appendChild(option);
@@ -1079,21 +1111,18 @@
      */
     clearDragging() {
       for (const col of this.calendarView.getEventColumns()) {
-        col.fgboxes.dragbox.removeAttribute("dragging");
-        col.fgboxes.box.removeAttribute("dragging");
-        // We remove the height and width attributes as well.
-        // In particular, this means we won't accidentally preserve the height
-        // attribute if we switch to the rotated view, or the width if we
-        // switch back.
-        col.fgboxes.dragbox.removeAttribute("width");
-        col.fgboxes.dragbox.removeAttribute("height");
-        col.fgboxes.dragspacer.removeAttribute("width");
-        col.fgboxes.dragspacer.removeAttribute("height");
+        const { dragbox, box, dragspacer } = col.fgboxes;
+        dragbox.removeAttribute("dragging");
+        box.removeAttribute("dragging");
+        dragbox.removeAttribute("style");
+        dragspacer.removeAttribute("style");
       }
 
+      this.calendarView.clearMagicScroll();
       window.removeEventListener("mousemove", this.onEventSweepMouseMove);
       window.removeEventListener("mouseup", this.onEventSweepMouseUp);
-      window.removeEventListener("keypress", this.onEventSweepKeypress);
+      window.removeEventListener("keydown", this.onEventSweepKeydown);
+      window.removeEventListener("blur", this.onEventSweepBlur);
       document.calendarEventColumnDragging = null;
       this.mDragState = null;
     }
@@ -1116,14 +1145,16 @@
       }
 
       const { startMin, endMin, offset, shadows } = this.mDragState;
-      const jsTime = new Date();
       const formatter = cal.dtz.formatter;
-      if (!startStr) {
-        jsTime.setHours(0, startMin, 0);
-        startStr = formatter.formatTime(cal.dtz.jsDateToDateTime(jsTime, cal.dtz.floating));
-      }
-      jsTime.setHours(0, endMin, 0);
-      const endStr = formatter.formatTime(cal.dtz.jsDateToDateTime(jsTime, cal.dtz.floating));
+      const startTime = this.date.clone();
+      startTime.isDate = false;
+      startTime.minute = startMin;
+      const endTime = this.date.clone();
+      endTime.isDate = false;
+      endTime.minute = endMin;
+      startStr ??= formatter.formatTime(startTime);
+      const endStr = formatter.formatTime(endTime, endMin == MINUTES_IN_DAY);
+      const isSelection = this.mDragState.dragType == "new";
 
       const allColumns = this.calendarView.getEventColumns();
       const thisIndex = allColumns.indexOf(this);
@@ -1138,45 +1169,45 @@
 
       for (let i = 0; i < allColumns.length; i++) {
         const fgboxes = allColumns[i].fgboxes;
-        if (i == startIndex) {
-          fgboxes.dragbox.setAttribute("dragging", "true");
-          fgboxes.box.setAttribute("dragging", "true");
-          fgboxes.dragspacer.style[sizeProp] = `${startMin * pixPerMin}px`;
-          fgboxes.dragbox.style[sizeProp] = `${
-            ((i == endIndex ? endMin : MINUTES_IN_DAY) - startMin) * pixPerMin
-          }px`;
-          fgboxes.startlabel.value = startStr;
-          fgboxes.endlabel.value = i == endIndex ? endStr : "";
-        } else if (i == endIndex) {
-          fgboxes.dragbox.setAttribute("dragging", "true");
-          fgboxes.box.setAttribute("dragging", "true");
-          fgboxes.dragspacer.style[sizeProp] = "0";
-          fgboxes.dragbox.style[sizeProp] = `${endMin * pixPerMin}px`;
-          fgboxes.startlabel.value = "";
-          fgboxes.endlabel.value = endStr;
-        } else if (i > startIndex && i < endIndex) {
-          fgboxes.dragbox.setAttribute("dragging", "true");
-          fgboxes.box.setAttribute("dragging", "true");
-          fgboxes.dragspacer.style[sizeProp] = "0";
-          fgboxes.dragbox.style[sizeProp] = `${MINUTES_IN_DAY * pixPerMin}px`;
-          fgboxes.startlabel.value = "";
-          fgboxes.endlabel.value = "";
-        } else {
+        const start = i == startIndex ? startMin : 0;
+        const end = i == endIndex ? endMin : MINUTES_IN_DAY;
+        if (i < startIndex || i > endIndex || (isSelection && start == end)) {
           fgboxes.dragbox.removeAttribute("dragging");
           fgboxes.box.removeAttribute("dragging");
+          continue;
+        }
+        fgboxes.dragbox.setAttribute("dragging", "true");
+        fgboxes.box.setAttribute("dragging", "true");
+        fgboxes.dragbox.classList.toggle("calendar-time-selection", isSelection);
+        fgboxes.dragspacer.style[sizeProp] = `${start * pixPerMin}px`;
+        fgboxes.dragbox.style[sizeProp] = `${(end - start) * pixPerMin}px`;
+        const startLabel = i == startIndex ? startStr : "";
+        const endLabel = i == endIndex ? endStr : "";
+        fgboxes.startlabel.value = isSelection ? "" : startLabel;
+        fgboxes.endlabel.value = isSelection ? "" : endLabel;
+        if (isSelection) {
+          fgboxes.range.textContent =
+            startIndex == endIndex
+              ? formatter.formatTimeInterval(startTime, endTime)
+              : startLabel || endLabel;
         }
       }
     }
 
-    onEventSweepKeypress(event) {
+    onEventSweepBlur() {
+      document.calendarEventColumnDragging?.clearDragging();
+    }
+
+    onEventSweepKeydown(event) {
       const col = document.calendarEventColumnDragging;
       if (col && event.key == "Escape") {
         col.clearDragging();
+        event.preventDefault();
       }
     }
 
     // Event sweep handlers.
-    onEventSweepMouseMove(event) {
+    onEventSweepMouseMove(event, newcol = null) {
       const col = document.calendarEventColumnDragging;
       if (!col) {
         return;
@@ -1187,7 +1218,9 @@
       // FIXME: Use mouseenter and mouseleave to detect column changes since
       // they fire when scrolling changes the mouse target, but mousemove does
       // not.
-      const newcol = col.calendarView.findEventColumnThatContains(event.target);
+      newcol ??= col.calendarView.findEventColumnThatContains(
+        document.elementFromPoint(event.clientX, event.clientY)
+      );
       // If we leave the view, then stop our internal sweeping and start a
       // real drag session. Someday we need to fix the sweep to soely be a
       // drag session, no sweeping.
@@ -1204,7 +1237,7 @@
         // targets will ask for selected items in order to pull the data from
         // the packets. that's why we need to make sure at least the currently
         // dragged event is contained in the set of selected items.
-        const selectedItems = this.getSelectedItems();
+        const selectedItems = col.calendarView.getSelectedItems();
         if (!selectedItems.some(aItem => aItem.hashId == item.hashId)) {
           col.calendarView.setSelectedItems([event.ctrlKey ? item.parentItem : item]);
         }
@@ -1236,9 +1269,9 @@
           }
           dragState.limitStartMin = limitStartMin;
         } else if (dragState.dragType == "new") {
-          dragState.limitEndMin -= MINUTES_IN_DAY * jumpedColumns;
-          dragState.limitStartMin -= MINUTES_IN_DAY * jumpedColumns;
-          dragState.jumpedColumns += jumpedColumns;
+          // Shadows span visible columns; work weeks may skip weekend dates.
+          const columns = col.calendarView.getEventColumns();
+          dragState.jumpedColumns = columns.indexOf(newcol) - columns.indexOf(dragState.origColumn);
         }
 
         // Move drag state to the new column.
@@ -1249,7 +1282,7 @@
         // because they use document.calendarEventColumnDragging.
       }
 
-      col.updateDragPosition(event.clientX, event.clientY);
+      (newcol ?? col).updateDragPosition(event.clientX, event.clientY);
     }
 
     /**
@@ -1265,6 +1298,18 @@
       if (!col) {
         return;
       }
+      const dragState = col.mDragState;
+      const rawMinute = col.getMouseMinute({ clientX, clientY });
+      if (dragState.dragType == "new" && !dragState.isSelecting) {
+        if (
+          col == dragState.origColumn &&
+          Math.abs(rawMinute - dragState.pressedMinute) * col.pixelsPerMinute < 3
+        ) {
+          return;
+        }
+        dragState.isSelecting = true;
+      }
+
       // If we scroll, we call this method again using the same mouse positions.
       // NOTE: if the magic scroll makes the mouse move over a different column,
       // this won't be updated until another mousemove.
@@ -1272,26 +1317,31 @@
         this.updateDragPosition(clientX, clientY)
       );
 
-      const dragState = col.mDragState;
-
-      let mouseMinute = this.getMouseMinute({ clientX, clientY });
-      if (mouseMinute < 0) {
-        mouseMinute = 0;
-      } else if (mouseMinute > MINUTES_IN_DAY) {
-        mouseMinute = MINUTES_IN_DAY;
-      }
-      const snappedMouseMinute = snapMinute(
+      const mouseMinute = Math.min(Math.max(rawMinute, 0), MINUTES_IN_DAY);
+      let snappedMouseMinute = snapMinute(
         mouseMinute - dragState.mouseMinuteOffset,
         dragState.snapIntMin
       );
 
       let deltamin = snappedMouseMinute - dragState.origMin;
-
       let shadowElements;
       if (dragState.dragType == "new") {
         // Extend deltamin in a linear way over the columns.
         deltamin += MINUTES_IN_DAY * dragState.jumpedColumns;
-        if (deltamin < 0) {
+        if (!deltamin) {
+          // Both ends can snap to the same instant, including the shared
+          // midnight of adjacent columns. Hidden weekend days still count.
+          const expectedDay = dragState.origColumn.date.clone();
+          expectedDay.day += dragState.jumpedColumns;
+          if (expectedDay.compare(col.date) == 0) {
+            const goBack =
+              snappedMouseMinute == MINUTES_IN_DAY ||
+              (snappedMouseMinute > 0 && rawMinute < dragState.pressedMinute);
+            deltamin = goBack ? -dragState.snapIntMin : dragState.snapIntMin;
+            snappedMouseMinute += deltamin;
+          }
+        }
+        if (dragState.jumpedColumns < 0 || (!dragState.jumpedColumns && deltamin < 0)) {
           // Create a new event modifying the start. End time is fixed.
           shadowElements = {
             shadows: 1 - dragState.jumpedColumns,
@@ -1355,19 +1405,50 @@
     }
 
     onEventSweepMouseUp(event) {
-      const col = document.calendarEventColumnDragging;
-      if (!col) {
+      let col = document.calendarEventColumnDragging;
+      if (!col || event.button != 0) {
         return;
       }
 
       const dragState = col.mDragState;
+      const usePopover = Services.prefs.getBoolPref("calendar.event.popover.enabled", true);
+      if (dragState.dragType == "new") {
+        const releasedColumn = col.calendarView.findEventColumnThatContains(
+          document.elementFromPoint(event.clientX, event.clientY)
+        );
+        if (!releasedColumn) {
+          col.clearDragging();
+          return;
+        }
+        // A fast release may arrive before the final mousemove.
+        col.onEventSweepMouseMove(event, releasedColumn);
+        col = document.calendarEventColumnDragging;
+      }
 
       col.clearDragging();
-      col.calendarView.clearMagicScroll();
 
-      // If the user didn't sweep out at least a few pixels, ignore
-      // unless we're in a different column.
-      if (dragState.origColumn == col) {
+      // The selected calendar or its permissions can change during the gesture.
+      let destination;
+      if (dragState.dragType == "new") {
+        destination = getCalendarForNewItem(cal.item.isEventCalendar);
+        if (!destination) {
+          return;
+        }
+      }
+      if (dragState.dragType == "new" && !dragState.isSelecting) {
+        if (usePopover && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+          const start = col.getMouseDateTime(event);
+          col.calendarView.controller.createNewEvent(
+            destination,
+            start,
+            null,
+            false,
+            col.hourBoxes[start.hour]
+          );
+        }
+        return;
+      }
+      if (dragState.dragType != "new" && dragState.origColumn == col) {
         const position = col.getAttribute("orient") == "vertical" ? event.clientY : event.clientX;
         if (Math.abs(position - dragState.origLoc) < 3) {
           return;
@@ -1459,10 +1540,9 @@
         // immediately create an element that the user can type a title into
         // without creating a calendar item until they submit the title. Then
         // we won't need any special flag for addEvent.
-        if (draggedForward) {
-          dragState.origColumn.newEventNeedsEditing = true;
-        } else {
-          col.newEventNeedsEditing = true;
+        if (!usePopover) {
+          const startColumn = draggedForward ? dragState.origColumn : col;
+          startColumn.newEventNeedsEditing = true;
         }
       } else if (dragState.dragType == "move") {
         // Figure out the new date-times of the event by adding the duration
@@ -1508,10 +1588,13 @@
       }
 
       if (dragState.dragType == "new") {
-        // We won't pass a calendar, since the display calendar is the
-        // composite anyway. createNewEvent() will use the selected
-        // calendar.
-        col.calendarView.controller.createNewEvent(null, newStart, newEnd);
+        col.calendarView.controller.createNewEvent(
+          destination,
+          newStart,
+          newEnd,
+          false,
+          usePopover ? col.fgboxes.dragbox : col.hourBoxes[newEnd.hour]
+        );
       } else if (
         dragState.dragType == "move" ||
         dragState.dragType == "modify-start" ||
@@ -1640,7 +1723,8 @@
 
       window.addEventListener("mousemove", this.onEventSweepMouseMove);
       window.addEventListener("mouseup", this.onEventSweepMouseUp);
-      window.addEventListener("keypress", this.onEventSweepKeypress);
+      window.addEventListener("keydown", this.onEventSweepKeydown);
+      window.addEventListener("blur", this.onEventSweepBlur);
     }
 
     /**
@@ -1915,7 +1999,7 @@
 
     onDblClick(event) {
       if (event.button == 0) {
-        this.calendarView.controller.createNewEvent(null, this.date, null, true);
+        this.calendarView.controller.createNewEvent(null, this.date, null, true, this);
       }
     }
 

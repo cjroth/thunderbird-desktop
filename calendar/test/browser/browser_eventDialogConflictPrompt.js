@@ -14,6 +14,10 @@ registerCleanupFunction(() => {
   CalendarTestUtils.removeCalendar(calendar);
 });
 
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
+});
+
 /**
  * An item modified outside the open event dialog, while the dialog holds local
  * changes of its own, should prompt for which set of changes to keep.

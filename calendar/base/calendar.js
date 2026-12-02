@@ -150,6 +150,9 @@ pref("calendar.view.showTodayPaneStatusLabel", true);
 // occurrence of a repeating item in calFilter
 pref("calendar.filter.maxiterations", 50);
 
+// Open calendar events in a card beside their source.
+pref("calendar.event.popover.enabled", true);
+
 // Edit events and tasks in a tab rather than a window.
 pref("calendar.item.editInTab", false);
 

@@ -26,6 +26,10 @@ async function ensureTodayPane() {
   await TestUtils.waitForCondition(() => todayPane.isVisible(), "today pane not visible in time");
 }
 
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
+});
+
 /**
  * Tests dropping a message from the message pane on to the today pane brings
  * up the new event dialog.

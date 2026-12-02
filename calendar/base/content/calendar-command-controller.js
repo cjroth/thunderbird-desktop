@@ -121,15 +121,34 @@ var calendarController = {
       case "calendar_new_event_todaypane_command":
         return CalendarNewEventsCommandEnabled;
       case "calendar_modify_focused_item_command":
+      case "calendar_modify_event_command": {
+        const grid = this.focusedDayView;
+        if (grid) {
+          const items = grid.getSelectedItems();
+          return items.length > 0 && canEditSelectedItems(items);
+        }
         return this.item_selected && canEditSelectedItems();
-      case "calendar_modify_event_command":
-        return this.item_selected && canEditSelectedItems();
+      }
       case "calendar_view_event_command":
-        return this.item_selected;
+        return this.focusedDayView
+          ? !!this.focusedDayView.getSelectedItems().length
+          : this.item_selected;
       case "calendar_delete_focused_item_command":
+      case "calendar_delete_event_command": {
+        const grid = this.focusedDayView;
+        if (grid) {
+          const items = grid.getSelectedItems();
+          return (
+            items.length > 0 &&
+            items.every(
+              item =>
+                cal.acl.isCalendarWritable(item.calendar) &&
+                cal.acl.userCanDeleteItemsFromCalendar(item.calendar)
+            )
+          );
+        }
         return CalendarDeleteCommandEnabled && this.selected_items_writable;
-      case "calendar_delete_event_command":
-        return CalendarDeleteCommandEnabled && this.selected_items_writable;
+      }
       case "calendar_new_todo_command":
       case "calendar_new_todo_context_command":
       case "calendar_new_todo_todaypane_command":
@@ -268,17 +287,37 @@ var calendarController = {
         if (!newStart) {
           newStart = cal.dtz.getDefaultStartDate(currentView().selectedDay);
         }
-        createEventWithDialog(getSelectedCalendar(), newStart, null, null, null, newStart.isDate);
+        createEventWithDialog(
+          getSelectedCalendar(),
+          newStart,
+          null,
+          null,
+          null,
+          newStart.isDate,
+          [],
+          document.getElementById("calendar-view-context-menu")?.triggerNode
+        );
         break;
       }
       case "calendar_new_event_todaypane_command":
-        createEventWithDialog(getSelectedCalendar(), cal.dtz.getDefaultStartDate(TodayPane.start));
+        createEventWithDialog(
+          getSelectedCalendar(),
+          cal.dtz.getDefaultStartDate(
+            TodayPane.dayView?.isActive ? cal.dtz.now() : TodayPane.start
+          ),
+          null,
+          null,
+          null,
+          false,
+          [],
+          document.getElementById("todaypane-new-event-button")
+        );
         break;
       case "calendar_modify_event_command":
-        editSelectedEvents();
+        editSelectedEvents(this.focusedDayView ?? currentView());
         break;
       case "calendar_view_event_command":
-        viewSelectedEvents();
+        viewSelectedEvents(this.focusedDayView ?? currentView());
         break;
       case "calendar_modify_focused_item_command": {
         const focusedElement = document.commandDispatcher.focusedElement;
@@ -286,13 +325,13 @@ var calendarController = {
           TodayPane.agenda.editSelectedItem();
         } else if (focusedElement && focusedElement.className == "calendar-task-tree") {
           modifyTaskFromContext();
-        } else if (this.isInMode("calendar")) {
-          editSelectedEvents();
+        } else if (this.focusedDayView || this.isInMode("calendar")) {
+          editSelectedEvents(this.focusedDayView ?? currentView());
         }
         break;
       }
       case "calendar_delete_event_command":
-        deleteSelectedEvents();
+        deleteSelectedEvents(this.focusedDayView ?? currentView());
         break;
       case "calendar_delete_focused_item_command": {
         const focusedElement = document.commandDispatcher.focusedElement;
@@ -300,8 +339,8 @@ var calendarController = {
           TodayPane.agenda.deleteSelectedItem(false);
         } else if (focusedElement && focusedElement.className == "calendar-task-tree") {
           deleteToDoCommand(false);
-        } else if (this.isInMode("calendar")) {
-          deleteSelectedEvents();
+        } else if (this.focusedDayView || this.isInMode("calendar")) {
+          deleteSelectedEvents(this.focusedDayView ?? currentView());
         }
         break;
       }
@@ -488,6 +527,12 @@ var calendarController = {
   /**
    * Condition Helpers
    */
+
+  /** The sidebar grid when it owns focus, independent of the selected tab. */
+  get focusedDayView() {
+    const grid = TodayPane.dayView;
+    return grid?.contains(document.activeElement) ? grid : null;
+  },
 
   // These attributes will be set up manually.
   item_selected: false,
@@ -764,9 +809,10 @@ function setupContextItemType(aEvent, aItems) {
 /**
  * Tests whether the items currently selected can be edited in the event dialog.
  * Invitations are not considered editable here.
+ *
+ * @param {calIItemBase[]} [items] - Selected items to check.
  */
-function canEditSelectedItems() {
-  const items = currentView().getSelectedItems();
+function canEditSelectedItems(items = currentView().getSelectedItems()) {
   return items.every(item => {
     const calendar = item.calendar;
     return (

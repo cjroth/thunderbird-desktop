@@ -92,7 +92,10 @@
         return;
       }
       this.#isInitialized = true;
-      Glean.calendar.viewInitialized[this.id].add(1);
+      // This metric tracks the primary calendar views by their registered labels.
+      if (this.parentElement.id == "view-box") {
+        Glean.calendar.viewInitialized[this.id].add(1);
+      }
 
       this.weekStartOffset = Services.prefs.getIntPref("calendar.week.start");
       this.calICalendarView = this.getCustomInterfaceCallback(Ci.calICalendarView);

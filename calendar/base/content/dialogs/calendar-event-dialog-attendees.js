@@ -495,11 +495,10 @@ var dateTimePickerUI = {
     };
 
     // Open the dialog modally
-    openDialog(
+    openEventEditorDialog(
       "chrome://calendar/content/calendar-event-dialog-timezone.xhtml",
-      "_blank",
-      "chrome,titlebar,modal,resizable",
-      args
+      args,
+      "chrome,titlebar,modal,resizable"
     );
   },
   /**

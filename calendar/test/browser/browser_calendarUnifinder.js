@@ -13,6 +13,10 @@ ChromeUtils.defineESModuleGetters(this, {
   CalRecurrenceInfo: "resource:///modules/CalRecurrenceInfo.sys.mjs",
 });
 
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
+});
+
 /**
  * Tests clicking on events opens in the summary dialog for both
  * non-recurring and recurring events.

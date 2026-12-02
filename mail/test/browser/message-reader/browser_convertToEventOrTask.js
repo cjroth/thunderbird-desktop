@@ -33,6 +33,7 @@ var { CalendarTestUtils } = ChromeUtils.importESModule(
 var folder;
 
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
   folder = await create_folder("ConvertToEvent");
   // Enable home calendar.
   cal.manager.getCalendars()[0].setProperty("disabled", false);

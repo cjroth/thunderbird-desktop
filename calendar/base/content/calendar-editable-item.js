@@ -79,6 +79,22 @@
           return;
         }
 
+        if (
+          this.mOccurrence?.isEvent() &&
+          Services.prefs.getBoolPref("calendar.event.popover.enabled", true) &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          !event.altKey
+        ) {
+          this.select(event);
+          event.stopPropagation();
+          if (event.detail <= 1) {
+            this.activate(event);
+          }
+          return;
+        }
+
         // If the left button was used and the item is already selected
         // and there are no multiple items selected start
         // the 'single click edit' timeout. Otherwise select the item too.
@@ -250,7 +266,7 @@
 
       const item = event.ctrlKey ? this.mOccurrence.parentItem : this.mOccurrence;
       if (Services.prefs.getBoolPref("calendar.events.defaultActionEdit", true)) {
-        this.calendarView.controller.modifyOccurrence(item);
+        this.calendarView.controller.modifyOccurrence(item, null, null, null, this);
         return;
       }
       this.calendarView.controller.viewOccurrence(item, event);

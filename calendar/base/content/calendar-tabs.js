@@ -22,6 +22,47 @@ var calendarTabMonitor = {
   onTabPersist() {},
   onTabRestored() {},
 
+  // The sidebar is outside the tab panel. While it has focus, sending a
+  // command to the underlying tab could delete mail or a different event.
+  supportsCommand(command) {
+    if (
+      calendarController.focusedDayView &&
+      ["cmd_delete", "cmd_shiftDelete", "button_delete", "cmd_cut", "cmd_copy"].includes(command)
+    ) {
+      return true;
+    }
+    return null;
+  },
+
+  isCommandEnabled(command) {
+    if (!this.supportsCommand(command)) {
+      return null;
+    }
+    // Let Gecko's text controller handle editing an event title.
+    if (document.activeElement.matches("input, textarea")) {
+      return false;
+    }
+    if (command == "cmd_copy") {
+      return !!calendarController.focusedDayView.getSelectedItems().length;
+    }
+    return calendarController.isCommandEnabled("calendar_delete_focused_item_command");
+  },
+
+  doCommand(command) {
+    const enabled = this.isCommandEnabled(command);
+    if (enabled === null) {
+      return false;
+    }
+    if (enabled) {
+      if (command == "cmd_copy" || command == "cmd_cut") {
+        copyToClipboard(calendarController.focusedDayView.getSelectedItems(), command == "cmd_cut");
+      } else {
+        calendarController.doCommand("calendar_delete_focused_item_command");
+      }
+    }
+    return true;
+  },
+
   onTabSwitched(aNewTab, aOldTab) {
     // Unfortunately, tabmail doesn't provide a hideTab function on the tab
     // type definitions. To make sure the commands are correctly disabled,

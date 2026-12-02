@@ -2,206 +2,188 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-:root[lwt-tree-brighttext] #today-pane-panel {
-  --toolbarbutton-background-color-hover: var(
-    --lwt-toolbarbutton-hover-background,
-    rgba(255, 255, 255, 0.25)
-  );
-  --toolbarbutton-hover-bordercolor: var(
-    --lwt-toolbarbutton-hover-background,
-    rgba(255, 255, 255, 0.5)
-  );
-  --toolbarbutton-background-color-active: var(
-    --lwt-toolbarbutton-active-background,
-    rgba(255, 255, 255, 0.4)
-  );
-  --toolbarbutton-active-bordercolor: var(
-    --lwt-toolbarbutton-active-background,
-    rgba(255, 255, 255, 0.7)
-  );
-  --toolbarbutton-active-boxshadow: 0 0 0 1px
-    var(--lwt-toolbarbutton-active-background, rgba(255, 255, 255, 0.4)) inset;
-}
-
-.today-subpane {
-  border-block-end-color: var(--sidebar-border);
-  border-block-end-style: solid;
-  border-block-end-width: 1px;
-  padding: 0;
-}
-
-#buttonspacer {
-  inline-size: 5px;
-}
-
 #today-pane-panel {
-  background-color: var(--color-surface-base);
+  --agenda-gutter: 16px;
+  --agenda-row-padding: 6px;
+  --agenda-control: 26px;
+  --agenda-time-width: 5em;
+  container: today-pane / inline-size;
+  color: var(--desk-ink);
+  background: var(--desk-surface);
+  font-family: var(--desk-font);
 }
 
-:root[lwtheme] #today-pane-panel {
-  background-color: var(--lwt-accent-color);
-  color: var(--lwt-text-color);
+:root[uidensity="compact"] #today-pane-panel {
+  --agenda-gutter: 12px;
+  --agenda-row-padding: 4px;
+  --agenda-control: 24px;
 }
 
-#today-pane-panel > * {
-  color: var(--color-text-base);
+:root[uidensity="touch"] #today-pane-panel {
+  --agenda-row-padding: 9px;
+  --agenda-control: 32px;
 }
 
 #today-pane-panel > .sidebar-header {
   appearance: none;
-  background-color: var(--layout-background-0);
-  border-block-end: 1px solid var(--sidebar-border);
+  padding: 8px var(--agenda-gutter);
+  gap: 4px;
+  min-block-size: 44px;
+  background: var(--desk-surface);
+  color: var(--desk-ink);
+  border-block-end: 1px solid var(--desk-line);
+  text-shadow: none;
 }
 
-:root[lwt-tree] #today-pane-panel > .sidebar-header {
-  background-color: transparent;
+.today-pane-view {
+  appearance: none;
+  min-inline-size: 0;
+  margin: 0;
+  margin-inline-start: -5px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: 650 1.08rem/1.2 var(--desk-font);
+
+  &::part(label-box) {
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  &[disabled="true"] {
+    opacity: 1;
+
+    &::part(dropmarker) {
+      visibility: hidden;
+    }
+  }
+}
+
+#today-closer,
+#todaypane-new-event-button,
+.miniday-nav-buttons,
+#miniday-dropdown-button {
+  appearance: none;
+  -moz-user-focus: normal;
+  -moz-context-properties: stroke, fill;
+  stroke: currentColor;
+  color: var(--desk-muted);
+  margin: 0;
+  padding: 0;
+  block-size: var(--agenda-control);
+  min-inline-size: var(--agenda-control);
+  justify-content: center;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+}
+
+#today-pane-panel :is(.today-pane-view, toolbarbutton):not([disabled]):is(:hover, [open]) {
+  background-color: var(--desk-canvas);
+  color: var(--desk-ink);
+}
+
+#today-pane-panel :is(.today-pane-view, toolbarbutton):focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: -2px;
+}
+
+#todaypane-new-event-button {
+  list-style-image: var(--icon-add);
+  color: var(--desk-accent);
+  background: var(--desk-accent-soft);
+  font-weight: 600;
+  padding-inline: 6px;
+  gap: 4px;
+}
+
+#todaypane-new-event-button > :is(.toolbarbutton-text, .toolbarbutton-icon),
+.miniday-controls .toolbarbutton-icon {
+  margin: 0;
+  padding: 0;
+}
+
+#today-closer > .toolbarbutton-text,
+.miniday-controls .toolbarbutton-text,
+#miniday-dropdown-button > .toolbarbutton-menu-dropmarker {
+  display: none;
+}
+
+#today-minimonth-box:not([collapsed]) {
+  background-color: var(--desk-surface);
+  border-block-end: 1px solid var(--desk-line);
 }
 
 #mini-day-image {
-  background-color: hsla(0, 0%, 50%, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px var(--agenda-gutter);
+  background: var(--desk-sidebar);
+  border-block-end: 1px solid var(--desk-line);
 }
 
-:root[lwt-tree] #mini-day-image {
-  background-color: transparent;
-}
-
-.today-pane-cycler {
-  appearance: none;
-  border-radius: var(--button-border-radius);
-  padding-inline: 5px;
-  -moz-context-properties: stroke;
-  stroke: currentColor;
-  list-style-image: var(--icon-nav-right);
-  -moz-user-focus: normal;
-
-  &:hover {
-    background-color: light-dark(hsla(0, 0%, 0%, 0.1), hsla(0, 0%, 100%, 0.1));
-    color: inherit;
-  }
-
-  &:hover:active {
-    background-color: light-dark(hsla(0, 0%, 0%, 0.2), hsla(0, 0%, 100%, 0.2));
-    color: inherit;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--focus-outline-color);
-    outline-offset: -2px;
-  }
-
-  &[dir="prev"]:-moz-locale-dir(ltr) > .toolbarbutton-icon,
-  &[dir="next"]:-moz-locale-dir(rtl) > .toolbarbutton-icon {
-    transform: scaleX(-1);
-  }
-}
-
-#today-closer {
-  margin-inline-end: 3px;
-  -moz-user-focus: normal;
-
-  &:focus-visible {
-    outline: 2px solid var(--focus-outline-color);
-    outline-offset: -2px;
-  }
-}
-
-:root[lwtheme] #today-pane-panel > vbox {
-  text-shadow: none;
-  background-color: var(--layout-background-0);
-}
-
-:root[lwt-tree] #today-pane-panel > vbox {
-  background-color: var(--lwt-accent-color);
-}
-
-:root[lwt-tree-brighttext] #today-pane-panel > vbox {
-  background-image: linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05));
-}
-
-:root[lwt-tree] #agenda-panel > modebox {
-  background-color: var(--sidebar-background);
-}
-
-#today-minimonth-box {
-  background-color: var(--layout-background-1);
-}
-
-:root[lwt-tree] #today-minimonth-box {
-  background-color: var(--sidebar-background);
-}
-
-#weekdayNameLabel {
-  font-family:
-    Trebuchet MS,
-    Lucida Grande,
-    Arial,
-    Helvetica,
-    sans-serif;
-  padding-block-start: 4px;
-  font-weight: bold;
-  font-size: 18px;
-}
-
-.monthlabel {
-  margin-inline-end: 0;
+#dateContainer {
+  flex: none;
+  align-self: center;
+  border-radius: 8px;
+  background: var(--desk-accent-soft);
+  color: var(--desk-accent);
 }
 
 .dateValue {
-  font-family:
-    Arial,
-    Helvetica,
-    Trebuchet MS,
-    Lucida Grande,
-    sans-serif;
-  margin-block: initial;
-  font-size: 36px;
-  font-weight: bold;
-  inline-size: 1em;
+  margin: 0;
+  min-inline-size: 1.65em;
+  line-height: 1.65;
+  font-size: 1.65rem;
+  font-weight: 600;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 #dragCenter-image-container {
   pointer-events: none;
 }
 
-.miniday-nav-buttons {
-  margin-block-start: 2px;
-  min-inline-size: 19px;
-  -moz-user-focus: normal;
-  -moz-context-properties: stroke, fill-opacity;
-  list-style-image: var(--icon-nav-right-sm);
-  stroke: currentColor;
-  fill-opacity: var(--toolbarbutton-icon-fill-opacity);
+.miniday-date-labels {
+  flex: 1;
+  min-inline-size: 0;
+  gap: 2px;
 
-  &[disabled] {
-    opacity: 0.3;
-  }
-
-  & > .toolbarbutton-icon {
-    margin: 1px;
+  & label {
+    margin: 0;
   }
 }
 
-.miniday-nav-buttons,
-#miniday-dropdown-button {
-  appearance: none;
-  -moz-user-focus: normal;
-  border: 1px solid transparent;
-  border-radius: var(--button-border-radius);
+#weekdayNameLabel {
+  font-weight: 650;
+  font-size: 1rem;
+}
 
-  &:not([disabled]):hover {
-    background-color: var(--toolbarbutton-background-color-hover);
-    border-color: var(--toolbarbutton-hover-bordercolor);
-    box-shadow: var(--toolbarbutton-hover-boxshadow);
-    color: inherit;
-    outline: none;
+.miniday-month-week {
+  flex-wrap: wrap;
+  column-gap: 5px;
+  font-size: 0.85rem;
+  color: var(--desk-muted);
+}
 
-    &:active {
-      background-color: var(--toolbarbutton-background-color-active);
-      border-color: var(--toolbarbutton-active-bordercolor);
-      box-shadow: var(--toolbarbutton-active-boxshadow);
-      transition-duration: 10ms;
-    }
+#currentWeek-label {
+  border-inline-start: 1px solid var(--desk-line);
+  padding-inline-start: 5px;
+}
+
+.miniday-controls {
+  flex: none;
+}
+
+.miniday-nav-buttons {
+  list-style-image: var(--icon-nav-right-sm);
+
+  &[disabled] {
+    opacity: 0.5;
   }
 }
 
@@ -210,78 +192,56 @@
   list-style-image: var(--icon-nav-left-sm);
 }
 
-.miniday-nav-buttons:focus-visible:not(:hover),
-#miniday-dropdown-button:focus-visible:not(:hover) {
-  outline: 2px solid var(--focus-outline-color);
-  outline-offset: -2px;
-}
-
 #today-button {
   list-style-image: var(--icon-nav-today);
 }
 
 #miniday-dropdown-button {
-  inline-size: 18px;
-  margin: 2px;
-  -moz-user-focus: normal;
-  background-image: var(--icon-nav-down-sm);
-  background-repeat: no-repeat;
-  background-position: center;
-  -moz-context-properties: stroke;
-  stroke: currentColor;
-
-  #miniday-dropdown-button > .toolbarbutton-icon,
-  #miniday-dropdown-button > .toolbarbutton-text,
-  .miniday-nav-buttons > .toolbarbutton-text {
-    display: none;
-  }
-
-  #miniday-dropdown-button > .toolbarbutton-menu-dropmarker::part(icon) {
-    inline-size: 12px;
-    block-size: 12px;
-  }
+  list-style-image: var(--icon-calendar);
+  margin-inline-start: 4px;
 }
 
-#agenda-toolbar {
-  border: none;
-  padding: 4px 1px;
-}
+@container today-pane (max-width: 19rem) {
+  #today-pane-panel > .sidebar-header {
+    padding-inline: 8px;
+  }
 
-#todaypane-new-event-button {
-  appearance: none;
-  -moz-user-focus: normal;
-  border: 1px solid transparent;
-  border-radius: var(--button-border-radius);
-  margin: 2px 3px 1px;
-  list-style-image: var(--icon-new-event);
-  -moz-context-properties: fill, stroke, fill-opacity;
-  fill: color-mix(in srgb, currentColor 20%, transparent);
-  stroke: currentColor;
-  fill-opacity: var(--toolbarbutton-icon-fill-opacity);
+  #today-day-view .multiday-timebar {
+    min-inline-size: 0;
+  }
 
-  &:not([disabled]):hover {
-    background: var(--toolbarbutton-background-color-hover);
-    border-color: var(--toolbarbutton-hover-bordercolor);
-    box-shadow: var(--toolbarbutton-hover-boxshadow);
-    color: inherit;
-    outline: none;
+  #today-day-view :is(.multiday-timebar-time, .multiday-header-corner) {
+    padding-inline: 4px;
+  }
 
-    &:active {
-      background: var(--toolbarbutton-background-color-active);
-      border-color: var(--toolbarbutton-active-bordercolor);
-      box-shadow: var(--toolbarbutton-active-boxshadow);
-      transition-duration: 10ms;
+  #todaypane-new-event-button {
+    padding-inline: 0;
+
+    & > .toolbarbutton-text {
+      display: none;
     }
   }
 
-  &:focus-visible:not(:hover) {
-    outline: 2px solid var(--focus-outline-color);
-    outline-offset: var(--focus-outline-offset);
+  #mini-day-image {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
   }
 
-  & > .toolbarbutton-text {
-    padding-inline-start: 5px;
+  .miniday-controls {
+    grid-column: 1 / -1;
+    justify-content: space-between;
   }
+}
+
+#today-day-panel,
+#today-day-view {
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+#today-day-view .multiday-grid {
+  grid-template-columns: min-content minmax(0, 1fr) min-content;
 }
 
 #today-pane-splitter {
@@ -305,16 +265,16 @@
 }
 
 #show-completed-checkbox-box {
-  padding-block-start: 3px;
-  padding-inline-start: 5px;
+  padding: 8px var(--agenda-gutter);
+  border-block-end: 1px solid var(--desk-line);
 }
 
 #agenda-container {
   flex: 1 auto;
   display: flex;
   flex-direction: column;
-  min-block-size: 7em; /* Show at least the #agenda-toolbar and a part of the events. */
-  block-size: 0; /* Allow shrinking with flexbox emulation. */
+  min-block-size: 4em;
+  block-size: 0;
 }
 
 #agenda {
@@ -322,129 +282,165 @@
   overflow: auto;
   block-size: 0;
   margin: 0;
-  padding: 3px 6px;
+  padding: 0 calc(var(--agenda-gutter) - 6px) var(--agenda-gutter);
   list-style: none;
-  background-color: var(--layout-background-1);
-  border-block-start: 1px solid var(--sidebar-border);
-  --selected-background: var(--selected-item-color);
-  --selected-foreground: var(--selected-item-text-color);
+  scrollbar-width: thin;
+  background-color: var(--desk-surface);
 }
 
-:root[lwt-tree] #agenda {
-  --selected-background: var(--sidebar-highlight-background-color, hsla(0, 0%, 80%, 0.3));
-  --selected-foreground: var(--sidebar-highlight-text-color, var(--sidebar-color));
-}
-
-:root[lwt-tree-brighttext] #agenda {
-  --selected-background: var(--sidebar-highlight-background-color, rgba(249, 249, 250, 0.1));
-}
-
-.agenda-date-header,
-.agenda-listitem-details {
-  padding: 6px;
-}
-
-:root[uidensity="compact"] :is(.agenda-date-header, .agenda-listitem-details) {
-  padding: 3px;
-}
-
-:root[uidensity="touch"] :is(.agenda-date-header, .agenda-listitem-details) {
-  padding: 12px;
-}
-
-.agenda-date-header {
-  margin-block-start: 9px;
-  margin-inline: -6px;
-  padding-inline: 6px !important;
-  background-color: var(--button-background-color);
-  font-weight: bold;
-}
-
-.agenda-listitem:first-child .agenda-date-header {
-  margin-block-start: -3px;
-}
-
-.agenda-listitem-details {
+.agenda-date-header:not([hidden]) {
   display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 6px 4px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--desk-ink);
+
+  &::after {
+    content: "";
+    flex: 1;
+    border-block-start: 1px solid var(--desk-line);
+  }
+
+  &[data-l10n-id="calendar-today"] {
+    color: var(--desk-accent);
+  }
+}
+
+.agenda-listitem-details {
+  display: grid;
+  grid-template-columns: var(--agenda-time-width) 3px minmax(0, 1fr) auto;
   align-items: baseline;
-  border-radius: 3px;
+  column-gap: 6px;
+  padding: var(--agenda-row-padding) 6px;
+  border-radius: 5px;
+  line-height: 1.35;
+
+  &:hover {
+    background: var(--desk-canvas);
+  }
 }
 
-.agenda-listitem-all-day .agenda-listitem-details {
-  margin-block: 1px;
-  padding-inline: 8px;
-  background-color: var(--item-backcolor);
-  color: var(--item-forecolor);
+.agenda-listitem-time,
+.agenda-listitem-day-label {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--desk-muted);
 }
 
-.agenda-listitem-past .agenda-listitem-details {
-  opacity: 0.5;
-}
-
-#agenda:focus .agenda-listitem.selected .agenda-listitem-details {
-  background-color: var(--selected-background);
-  color: var(--selected-foreground);
-  opacity: unset; /* Overrides .agenda-listitem-past */
-}
-
-.agenda-listitem-all-day :is(.agenda-listitem-calendar, .agenda-listitem-time) {
+.agenda-listitem-time:empty,
+.agenda-listitem:not(.agenda-listitem-all-day) .agenda-listitem-day-label {
   display: none;
 }
 
 .agenda-listitem-calendar {
-  inline-size: 10px;
-  block-size: 10px;
-  margin-inline-end: 6px;
-  display: inline-block;
-  border-radius: 5px;
-  background-color: var(--item-backcolor);
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  margin-block-start: 0.22em;
+  block-size: 0.94em;
+  border-radius: 3px;
+  background: var(--item-backcolor);
 }
 
 .agenda-listitem-details-inner {
-  flex: 1;
+  grid-column: 3;
+  overflow-wrap: anywhere;
 }
 
-.agenda-listitem-time {
-  margin-inline-end: 3px;
-  font-weight: 600;
+.agenda-listitem-title {
+  font-weight: 500;
 }
 
-.agenda-listitem-time:empty {
-  display: none;
+.agenda-listitem-relative:not(:empty) {
+  display: inline-block;
+  font-size: 0.82rem;
+  color: var(--desk-muted);
 }
 
-.agenda-listitem-relative {
-  font-size: 0.85em;
-  white-space: nowrap;
-}
-
-.agenda-listitem:not(.selected, .agenda-listitem-now) .agenda-listitem-relative {
-  opacity: 0.75;
-}
-
-.agenda-listitem-relative:empty {
-  display: none;
+.agenda-listitem-now .agenda-listitem-details {
+  background: var(--desk-accent-soft);
 }
 
 .agenda-listitem-now .agenda-listitem-relative {
-  padding: 1px 4px;
-  border-radius: 12px;
-  background-color: var(--viewTodayLabelBackground);
-  color: var(--viewTodayLabelColor);
-  font-weight: bold;
+  color: var(--desk-accent);
+  font-weight: 600;
 }
 
-#agenda:focus .agenda-listitem-now.selected .agenda-listitem-relative {
-  background-color: var(--selected-foreground);
-  color: var(--selected-background);
+.agenda-listitem-past .agenda-listitem-title,
+.agenda-listitem:is([status="DECLINED"], [status="CANCELLED"]) .agenda-listitem-title {
+  color: var(--desk-muted);
+}
+
+.agenda-listitem:is([status="DECLINED"], [status="CANCELLED"]) .agenda-listitem-title {
+  text-decoration: line-through;
+}
+
+.agenda-listitem:is([status="TENTATIVE"], [status="NEEDS-ACTION"]) .agenda-listitem-calendar {
+  background: transparent;
+  border-inline-start: 3px dashed var(--item-backcolor);
+}
+
+#agenda:focus .agenda-listitem.selected .agenda-listitem-details {
+  background: var(--desk-accent-soft);
+  outline: 1px solid var(--desk-accent);
+  outline-offset: -1px;
 }
 
 .agenda-listitem-overlap {
-  margin-inline-start: 6px;
+  align-self: start;
+  inline-size: 1em;
+  block-size: 1em;
   -moz-context-properties: stroke;
   stroke: currentColor;
 }
 
-.agenda-listitem-overlap:not([src]) {
+.agenda-listitem-overlap:not([src]),
+.agenda-listitem-relative:empty {
   display: none;
+}
+
+@container today-pane (max-width: 19rem) {
+  .agenda-listitem-details {
+    grid-template-columns: 3px auto minmax(0, 1fr) auto;
+    row-gap: 1px;
+  }
+
+  .agenda-listitem-details-inner {
+    display: contents;
+  }
+
+  .agenda-listitem-title {
+    grid-column: 2 / 4;
+    grid-row: 1;
+  }
+
+  .agenda-listitem-calendar {
+    grid-column: 1;
+  }
+
+  .agenda-listitem-time,
+  .agenda-listitem-day-label {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .agenda-listitem-relative {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .agenda-listitem-overlap {
+    grid-column: 4;
+    grid-row: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .agenda-listitem-calendar {
+    background: CanvasText;
+  }
 }

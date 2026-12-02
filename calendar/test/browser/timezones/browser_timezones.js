@@ -47,6 +47,7 @@ async function setTimezone(timezone) {
 const calendarViewsInitialState = CalendarTestUtils.saveCalendarViewsState(window);
 
 add_setup(async () => {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
   registerCleanupFunction(async () => {
     await CalendarTestUtils.restoreCalendarViewsState(window, calendarViewsInitialState);
   });

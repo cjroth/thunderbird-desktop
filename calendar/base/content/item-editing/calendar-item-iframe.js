@@ -40,7 +40,6 @@ ChromeUtils.defineESModuleGetters(this, {
 });
 
 window.addEventListener("load", onLoad);
-window.addEventListener("unload", onEventDialogUnload);
 
 var cloudFileAccounts;
 try {
@@ -241,7 +240,11 @@ function canNotifyAttendees(aCalendar, aItem) {
  * @param {string} aMessage.command - The name of a function to call
  */
 function sendMessage(aMessage) {
-  parent.postMessage(aMessage, "*");
+  if (window.arguments?.[0]?.inPopover) {
+    window.arguments[0].onPopoverMessage(aMessage);
+  } else {
+    parent.postMessage(aMessage, "*");
+  }
 }
 
 /**
@@ -348,10 +351,14 @@ function onLoad() {
     }
   }
 
-  document.l10n.setAttributes(
-    document.getElementById("item-title"),
-    item.isEvent() ? "new-event-input" : "new-task-input"
-  );
+  if (args.inPopover) {
+    initializePopoverForm();
+  } else {
+    document.l10n.setAttributes(
+      document.getElementById("item-title"),
+      item.isEvent() ? "new-event-input" : "new-task-input"
+    );
+  }
 
   window.onAcceptCallback = args.onOk;
   window.mode = args.mode;
@@ -417,7 +424,12 @@ function onLoad() {
 
   gMainWindow.setCursor("auto");
 
-  document.getElementById("item-title").select();
+  const title = document.getElementById("item-title");
+  if (args.inPopover && args.mode != "new") {
+    title.setSelectionRange(title.value.length, title.value.length);
+  } else {
+    title.select();
+  }
 
   // This causes the app to ask if the window should be closed when the
   // application is closed.
@@ -425,6 +437,7 @@ function onLoad() {
 
   // This stops the editor from loading remote HTTP(S) content.
   Services.obs.addObserver(eventDialogRequestObserver, "http-on-modify-request");
+  window.addEventListener("unload", onEventDialogUnload, { once: true });
 
   // Normally, Enter closes a <dialog>. We want this to rather on Ctrl+Enter.
   // Stopping event propagation doesn't seem to work, so just overwrite the
@@ -456,6 +469,7 @@ function onLoad() {
   editor.document.execCommand("defaultparagraphseparator", false, "br");
 
   onLoad.hasLoaded = true;
+  args.onPopoverReady?.();
 }
 // Set a variable to allow or prevent actions before the dialog is done loading.
 onLoad.hasLoaded = false;
@@ -464,6 +478,80 @@ function onEventDialogUnload() {
   Services.obs.removeObserver(eventDialogRequestObserver, "http-on-modify-request");
   Services.obs.removeObserver(eventDialogQuitObserver, "quit-application-requested");
   eventDialogCalendarObserver.cancel();
+}
+
+/**
+ * Present the same controls in reading and tab order for the compact editor.
+ * Reusing the controls also preserves changes to hidden settings on save.
+ */
+function initializePopoverForm() {
+  const options = document.getElementById("event-popover-options");
+  const disclosure = document.getElementById("event-grid-options-row");
+  // Keep date widgets connected: their picker bindings own live frames.
+  const endRow = document.getElementById("event-grid-enddate-row");
+  endRow.after(
+    document.getElementById("event-grid-allday-row"),
+    document.getElementById("event-grid-location-row"),
+    document.getElementById("item-calendar").closest("tr")
+  );
+  disclosure.after(document.getElementById("event-grid-category-row"));
+  for (const [label, id] of [
+    ['label[control="event-starttime"]', "event-popover-start"],
+    ['label[control="event-endtime"]', "event-popover-end"],
+    ["#item-calendar-label", "event-popover-calendar"],
+    ["#item-location-label", "event-popover-location"],
+  ]) {
+    document.l10n.setAttributes(document.querySelector(label), id);
+  }
+  const settings = document.getElementById("event-popover-scheduling");
+  settings.addEventListener("click", () => {
+    const expanded = document.documentElement.classList.toggle("event-scheduling-expanded");
+    settings.setAttribute("aria-expanded", expanded);
+  });
+  const details = document.getElementById("event-grid-tab-vbox");
+  const linkForm = document.getElementById("event-link-form");
+  const linkInput = linkForm.querySelector("input");
+  linkForm.addEventListener("submit", event => {
+    event.preventDefault();
+    addURLAttachment(linkInput.value);
+    linkForm.reset();
+    linkForm.hidden = true;
+    document.getElementById("event-grid-tab-attachments").focus();
+  });
+  linkForm.addEventListener("keydown", event => {
+    if (event.key == "Escape") {
+      event.preventDefault();
+      linkForm.reset();
+      linkForm.hidden = true;
+      document.querySelector('.event-popover-extra-actions [command="cmd_attach_url"]').focus();
+    }
+  });
+  details.inert = true;
+  options.addEventListener("click", () => {
+    const expanded = document.documentElement.classList.toggle("event-options-expanded");
+    options.setAttribute("aria-expanded", expanded);
+    details.inert = !expanded;
+  });
+  document.l10n.setAttributes(document.getElementById("item-title"), "event-popover-title-input");
+  document.l10n.setAttributes(
+    document.getElementById("item-location"),
+    "event-popover-location-input"
+  );
+  for (const select of document.querySelectorAll("select[data-config]")) {
+    select.addEventListener("change", () => {
+      const key = select.dataset.config;
+      const value = key == "priority" ? Number(select.value) : select.value;
+      gConfig[key] = value;
+      updateConfigState({ [key]: value });
+    });
+  }
+  const duration = document.getElementById("event-popover-duration");
+  duration.checked = document.getElementById("keepduration-button").getAttribute("keep") == "true";
+  duration.addEventListener("command", toggleKeepDuration);
+  document.getElementById("event-popover-timezone").addEventListener("command", event => {
+    gTimezonesEnabled = event.target.checked; // eslint-disable-line
+    updateDateTime();
+  });
 }
 
 /**
@@ -1503,13 +1591,30 @@ function loadRepeat(aRepeatType, aUntilDate, aItem) {
  *   prompting for changes with the custom dialog.
  */
 function updateReminder(aSuppressDialogs) {
+  const reminderList = document.querySelector(".item-alarm");
+  const timezone = window.gStartTimezone || window.gEndTimezone;
+  if (
+    window.arguments[0].inPopover &&
+    !aSuppressDialogs &&
+    reminderList.value == "custom" &&
+    reminderList.hasAttribute("last-value")
+  ) {
+    editReminder(
+      reminderList,
+      window.calendarItem,
+      window.gLastAlarmSelection,
+      getCurrentCalendar(),
+      timezone
+    ).then(() => updateReminder(true));
+    return;
+  }
   window.gLastAlarmSelection = commonUpdateReminder(
-    document.querySelector(".item-alarm"),
+    reminderList,
     window.calendarItem,
     window.gLastAlarmSelection,
     getCurrentCalendar(),
     document.querySelector(".reminder-details"),
-    window.gStartTimezone || window.gEndTimezone,
+    timezone,
     aSuppressDialogs
   );
   updateAccept();
@@ -2036,11 +2141,10 @@ function editAttendees() {
   args.onOk = callback;
 
   // open the dialog modally
-  openDialog(
+  openEventEditorDialog(
     "chrome://calendar/content/calendar-event-dialog-attendees.xhtml",
-    "_blank",
-    "chrome,titlebar,modal,resizable",
-    args
+    args,
+    "chrome,titlebar,modal,resizable"
   );
 }
 
@@ -2081,6 +2185,31 @@ function updateConfigState(aArg) {
     }
   }
 
+  if (window.arguments[0].inPopover) {
+    for (const select of document.querySelectorAll("select[data-config]")) {
+      const key = select.dataset.config;
+      if (!Object.hasOwn(aArg, key)) {
+        continue;
+      }
+      const value = aArg[key];
+      // RFC 5545 allows nine priority levels. The native menu groups these
+      // into high, normal and low while preserving the actual stored level.
+      select.value = key == "priority" ? value || 0 : value ?? "";
+      if (key == "priority") {
+        if (value > 0 && value < 5) {
+          select.value = 1;
+        } else if (value > 5) {
+          select.value = 9;
+        }
+        select.closest("tr").hidden = !aArg.hasPriority;
+      } else if (key == "privacy") {
+        select.closest("tr").hidden = !aArg.hasPrivacy;
+        for (const option of select.options) {
+          option.hidden = Boolean(option.value && !aArg.privacyValues.includes(option.value));
+        }
+      }
+    }
+  }
   sendMessage({ command: "updateConfigState", argument: aArg });
 }
 
@@ -2151,6 +2280,12 @@ function loadCloudProviders() {
  * Prompts the user to attach an url to this item.
  */
 async function attachURL() {
+  if (window.arguments[0].inPopover) {
+    const form = document.getElementById("event-link-form");
+    form.hidden = false;
+    form.querySelector("input").focus();
+    return;
+  }
   const result = { value: "http://" };
   const [title, description] = await document.l10n.formatValues([
     { id: "specify-link-location" },
@@ -2168,8 +2303,17 @@ async function attachURL() {
     return;
   }
 
+  addURLAttachment(result.value);
+}
+
+/**
+ * Add a URL accepted by the attachment editor and reveal it in the list.
+ *
+ * @param {string} url - An absolute URL.
+ */
+function addURLAttachment(url) {
   const attachment = new CalAttachment();
-  attachment.uri = Services.io.newURI(result.value);
+  attachment.uri = Services.io.newURI(url);
   addAttachment(attachment);
   // we switch to the attachment tab if it is not already displayed
   // to allow the user to see the attachment was added
@@ -2693,10 +2837,8 @@ function editRepeat() {
   window.setCursor("wait");
 
   // open the dialog modally
-  openDialog(
+  return openEventEditorDialog(
     "chrome://calendar/content/calendar-event-dialog-recurrence.xhtml",
-    "_blank",
-    "chrome,titlebar,modal,resizable,centerscreen",
     args
   );
 }
@@ -2713,7 +2855,7 @@ function editRepeat() {
  *   being called from the item-repeat menu list. It allows to detect a change
  *   from the "custom" option.
  */
-function updateRepeat(aSuppressDialogs, aItemRepeatCall) {
+async function updateRepeat(aSuppressDialogs, aItemRepeatCall) {
   function setUpEntrydateForTask(item) {
     // if this item is a task, we need to make sure that it has
     // an entry-date, otherwise we can't create a recurrence.
@@ -2764,7 +2906,10 @@ function updateRepeat(aSuppressDialogs, aItemRepeatCall) {
     // don't pop up the dialog if aSuppressDialogs was specified or if
     // called during initialization of the dialog.
     if (!aSuppressDialogs && repeatMenu.hasAttribute("last-value")) {
-      editRepeat();
+      const closed = editRepeat();
+      if (closed) {
+        await closed;
+      }
     }
 
     // Assign gUntilDate on the first run or when returning from the
@@ -3413,10 +3558,8 @@ function editTimezone(aElementId, aDateTime, aCallback) {
   };
 
   // open the dialog modally
-  openDialog(
+  openEventEditorDialog(
     "chrome://calendar/content/calendar-event-dialog-timezone.xhtml",
-    "_blank",
-    "chrome,titlebar,modal,resizable,centerscreen",
     args
   );
 }
@@ -3585,6 +3728,7 @@ function updateDateTime() {
   updateRepeatDetails();
 
   gIgnoreUpdate = false;
+  window.arguments?.[0]?.onDraftRangeChange?.(gStartTime, gEndTime);
 }
 
 /**

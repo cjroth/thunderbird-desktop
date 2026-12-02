@@ -29,8 +29,9 @@ async function getDayBoxItem(attrSelector) {
 /**
  * Switches to the view to the calendar.
  */
-add_setup(function () {
-  return CalendarTestUtils.setCalendarView(window, "month");
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [["calendar.event.popover.enabled", false]] });
+  await CalendarTestUtils.setCalendarView(window, "month");
 });
 
 /**
