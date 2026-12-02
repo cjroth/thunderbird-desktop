@@ -649,6 +649,8 @@ export class SmtpServer {
     listener
   ) {
     const client = await this._getNextClient();
+    // A pooled client may have disconnected during the previous send's retry.
+    client.isRetry = false;
     const { resolve, promise } = Promise.withResolvers();
     let requestCancelled = false;
     let stopNotified = false;

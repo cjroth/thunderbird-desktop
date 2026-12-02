@@ -7,51 +7,54 @@ const { TestUtils } = ChromeUtils.importESModule(
 );
 
 /**
- * Send a message and wait until both the request and the socket have finished.
+ * Send each message through the same pool and wait for the request and socket to finish.
  *
  * @param {Function} Handler - Fake SMTP handler that closes during delivery.
- * @param {nsresult} expectedStatus - Expected terminal status.
+ * @param {...nsresult} expectedStatuses - Expected terminal status for each send.
  */
-async function checkDisconnect(Handler, expectedStatus) {
+async function checkDisconnect(Handler, ...expectedStatuses) {
   const server = setupServerDaemon(daemon => new Handler(daemon));
   server.start();
   const smtp = getBasicSmtpServer(server.port);
   const identity = getSmtpIdentity("sender@example.invalid", smtp);
-  const statuses = [];
   try {
-    smtp.sendMailMessage(
-      do_get_file("data/message1.eml"),
-      MailServices.headerParser.parseEncodedHeaderW(
-        "recipient@example.invalid"
-      ),
-      [],
-      identity,
-      identity.email,
-      null,
-      null,
-      false,
-      Cc["@mozilla.org/messengercompose/computils;1"]
-        .createInstance(Ci.nsIMsgCompUtils)
-        .msgGenerateMessageId(identity, null),
-      {
-        onSendStart() {},
-        onSendStop(serverURI, status) {
-          statuses.push(status);
-        },
-      }
-    );
+    for (const expectedStatus of expectedStatuses) {
+      const statuses = [];
+      smtp.sendMailMessage(
+        do_get_file("data/message1.eml"),
+        MailServices.headerParser.parseEncodedHeaderW(
+          "recipient@example.invalid"
+        ),
+        [],
+        identity,
+        identity.email,
+        null,
+        null,
+        false,
+        Cc["@mozilla.org/messengercompose/computils;1"]
+          .createInstance(Ci.nsIMsgCompUtils)
+          .msgGenerateMessageId(identity, null),
+        {
+          onSendStart() {},
+          onSendStop(serverURI, status) {
+            statuses.push(status);
+          },
+        }
+      );
 
-    await TestUtils.waitForCondition(
-      () =>
-        statuses.length &&
-        smtp.wrappedJSObject._freeConnections[0]?.socket.readyState == "closed",
-      "The interrupted request should finish and release its closed connection"
-    );
-    Assert.deepEqual(
-      statuses,
-      [expectedStatus],
-      "One terminal delivery status"
-    );
+      await TestUtils.waitForCondition(
+        () =>
+          statuses.length &&
+          smtp.wrappedJSObject._freeConnections[0]?.socket.readyState ==
+            "closed",
+        "The interrupted request should finish and release its closed connection"
+      );
+      Assert.deepEqual(
+        statuses,
+        [expectedStatus],
+        "One terminal delivery status"
+      );
+    }
   } finally {
     server.stop();
     MailServices.outgoingServer.deleteServer(smtp);
@@ -101,4 +104,36 @@ add_task(async function testCloseAfterAcceptance() {
     }
   }
   await checkDisconnect(CloseAfterAcceptance, Cr.NS_OK);
+});
+
+add_task(async function testNewMessageRetriesAfterInterruptedRetry() {
+  let attempts = 0;
+  class InterruptFirstRetry extends SMTP_RFC2821_handler {
+    MAIL(args) {
+      attempts++;
+      switch (attempts) {
+        case 1:
+        case 3:
+          return "451 Try again later";
+        case 2:
+          this.closing = true;
+          return "";
+        default:
+          return super.MAIL(args);
+      }
+    }
+
+    onMultiline(line) {
+      if (this.expectingData && line == ".") {
+        this.closing = true;
+      }
+      return super.onMultiline(line);
+    }
+  }
+  await checkDisconnect(
+    InterruptFirstRetry,
+    Cr.NS_ERROR_NET_INTERRUPT,
+    Cr.NS_OK
+  );
+  Assert.equal(attempts, 4, "Each message should get one retry");
 });
